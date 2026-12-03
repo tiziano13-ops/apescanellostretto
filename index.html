@@ -579,7 +579,7 @@ function rowHTML(p){const s=data.get(key(p)),r=s?s[nowIdx(s)]:null,k=rate(r);
  return `<button class="row" data-k="${esc(key(p))}"><span class="dot" style="background:${RC[k]}"></span><span class="n">${esc(p.n)}<span class="z">${esc(p.z||'Il mio spot')}</span></span><span class="k">${extra}</span></button>`}
 /* migliori finestre di giorno (indice Buono per almeno 2 ore di fila) su tutti gli spot */
 function bestWindows(){const out=[],now=Date.now();
- [...SPOTS,...mine].forEach(p=>{const s=data.get(key(p));if(!s)return;let cur=null;
+ [...SPOTS,...mine].forEach(p=>{const s=data.get(key(p));if(!s||zonaAMP(p))return;let cur=null;
   const close=()=>{if(cur&&cur.n>=2)out.push(cur);cur=null};
   s.forEach(r=>{if(r.ms<now-3600e3){return}const sk=sky(dayStartOf(r.ms));const day=sk.sun.rise&&r.ms>=sk.sun.rise+1800e3&&r.ms<=sk.sun.set-3600e3;
    if(day&&rate(r)===3){if(!cur)cur={p,t0:r.ms,t1:r.ms,n:0,ws:0,hs:0,rm:r.rm};cur.t1=r.ms;cur.n++;cur.ws=Math.max(cur.ws,r.ws||0);cur.hs=Math.max(cur.hs,r.hs||0)}else close()});close()});
@@ -626,7 +626,7 @@ async function showSpot(p){
  const curTile=strait
   ?`<div class="tile rema"><b>Rema (stima)</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}</div></div>`
   :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}</div></div>`;
- let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div><span class="badge b${k}">${RL[k]}</span></div>
+ let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
   <div class="tile${r.unc?' uncb':''}"><b>Vento${r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}</div></div>
   <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}</div></div>
@@ -637,7 +637,7 @@ async function showSpot(p){
   <div class="tile"><b>Luna</b><div class="v">${moonSVG(sk.k,sk.wax).replace('<svg','<svg style="width:24px;height:24px"')}${sk.illum}%</div><div class="x">${sk.name}${sk.maree?` · maree ${sk.maree==='viva'?'vive':'morte'}`:''}</div></div>
  </div>
 ${(()=>{const z=zonaAMP(p);return z?`<div class="win no" style="border-color:${z.c}"><b>Area Marina Protetta Capo Milazzo · ${z.n}</b><br>${z.t}<br><span class="sub">Fonte: Regolamento DM 26/11/2018 n. 153. Il confine sotto costa è approssimato.</span></div>`:''})()}
- <div class="win ${win?'':'no'}">${wtxt}</div>
+ ${zonaAMP(p)?'':`<div class="win ${win?'':'no'}">${wtxt}</div>`}
  <div class="btns">
   ${isSpot?'':(isMine?`<button class="btn" id="del">Elimina dai miei spot</button>`:`<button class="btn p" id="save">Salva nei miei spot</button>`)}
   <button class="btn p" id="logbtn">Registra uscita qui</button>
