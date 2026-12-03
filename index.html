@@ -215,6 +215,31 @@ const divieti=L.layerGroup();
 Object.entries(AMP_MZ).forEach(([z,pts])=>{const i=AMP_INFO[z];L.polygon(pts,{color:i.c,weight:2,fillColor:i.c,fillOpacity:z==='C'?.12:.25,interactive:false}).addTo(divieti)});
 divieti.addTo(map);
 function inPoly(pt,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>pt.lat)!==(yj>pt.lat))&&(pt.lon<(xj-xi)*(pt.lat-yi)/(yj-yi)+xi))ins=!ins}return ins}
+/* VINCOLI VICINI da OpenStreetMap (© contributori OSM, ODbL): spiagge, porti/approdi, rotte dei traghetti entro ~1,2 km.
+   I dati OSM possono essere incompleti: l'assenza di una spiaggia mappata non significa che non ci sia. */
+const OVP=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
+const vinc=L.layerGroup().addTo(map);const vCache=new Map();
+function segDist(p,a,b){const kx=111320*Math.cos(p.lat*Math.PI/180),ky=110540;const ax=(a.lon-p.lon)*kx,ay=(a.lat-p.lat)*ky,bx=(b.lon-p.lon)*kx,by=(b.lat-p.lat)*ky;
+ const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1)));return Math.hypot(ax+t*dx,ay+t*dy)}
+function lineDist(p,g){let m=1e9;for(let i=1;i<g.length;i++)m=Math.min(m,segDist(p,g[i-1],g[i]));return g.length===1?segDist(p,g[0],g[0]):m}
+async function vincoli(p){const k=p.lat.toFixed(2)+','+p.lon.toFixed(2)+'|'+p.lat.toFixed(4)+','+p.lon.toFixed(4);if(vCache.has(k))return vCache.get(k);
+ const r=1200,q=`[out:json][timeout:20];(way(around:${r},${p.lat},${p.lon})["natural"="beach"];way(around:${r},${p.lat},${p.lon})["landuse"="harbour"];way(around:${r},${p.lat},${p.lon})["harbour"];way(around:${r},${p.lat},${p.lon})["leisure"="marina"];way(around:${r},${p.lat},${p.lon})["route"="ferry"];relation(around:${r},${p.lat},${p.lon})["route"="ferry"];);out geom;`;
+ let j=null;for(const ep of OVP){try{const res=await fetch(ep+'?data='+encodeURIComponent(q)); /* GET: così il service worker può salvarlo per l'uso offline */if(res.ok){j=await res.json();break}}catch(e){}}
+ if(!j)return null;const F=[];
+ j.elements.forEach(e=>{const t=e.tags||{};const kind=t.route==='ferry'?'traghetti':t.natural==='beach'?'spiaggia':'porto';
+  const geoms=e.type==='relation'?(e.members||[]).filter(m=>m.geometry).map(m=>m.geometry):[e.geometry||[]];
+  geoms.forEach(g=>{if(g.length)F.push({kind,g,name:t.name||'',closed:g.length>3&&g[0].lat===g[g.length-1].lat&&g[0].lon===g[g.length-1].lon})})});
+ const best={};F.forEach(f=>{const d=f.closed&&f.kind!=='traghetti'&&inPoly(p,f.g.map(x=>[x.lat,x.lon]))?0:lineDist(p,f.g);if(!best[f.kind]||d<best[f.kind].d)best[f.kind]={d,name:f.name}});
+ const out={F,best};vCache.set(k,out);return out}
+function vincoliHTML(v){if(!v)return'<p class="sub">Controllo di spiagge, porti e traghetti non disponibile ora (servizio OpenStreetMap non raggiungibile).</p>';
+ const b=v.best,w=[];
+ if(b.porto)w.push(b.porto.d===0?`<b>Sei dentro un'area portuale</b>${b.porto.name?' ('+esc(b.porto.name)+')':''}: pesca vietata.`:b.porto.d<400?`<b>Porto o approdo a ~${Math.round(b.porto.d)} m</b>${b.porto.name?' ('+esc(b.porto.name)+')':''}: vietata la pesca nelle zone di transito in entrata e uscita.`:'');
+ if(b.traghetti&&b.traghetti.d<400)w.push(`<b>Rotta dei traghetti a ~${Math.round(b.traghetti.d)} m</b>: zona di transito, pericolosa e vietata alla pesca.`);
+ if(b.spiaggia&&b.spiaggia.d<500)w.push(`<b>Spiaggia a ~${Math.round(b.spiaggia.d)} m</b>${b.spiaggia.name?' ('+esc(b.spiaggia.name)+')':''}: se ci sono bagnanti, pesca subacquea vietata entro 500 m.`);
+ const ok=w.filter(Boolean);
+ return `<div class="win ${ok.length?'no':''}">${ok.length?ok.join('<br>'):'Nessuna spiaggia, porto o rotta dei traghetti mappata entro 400–500 m.'}<br><span class="sub">Dati OpenStreetMap, possono essere incompleti: controlla sempre sul posto e le ordinanze della Capitaneria.</span></div>`}
+function drawVincoli(v){vinc.clearLayers();if(!v)return;const st={traghetti:{color:'#7a3cc8',weight:3,dashArray:'6 6'},porto:{color:'#c0262d',weight:2},spiaggia:{color:'#e0a106',weight:4}};
+ v.F.forEach(f=>{const ll=f.g.map(x=>[x.lat,x.lon]);(f.closed&&f.kind==='porto'?L.polygon(ll,{...st.porto,fillOpacity:.15,interactive:false}):L.polyline(ll,{...st[f.kind],interactive:false})).addTo(vinc)})}
 function zonaAMP(p){for(const z of['A','Bs','B1','B2','C'])if(inPoly(p,AMP_MZ[z]))return AMP_INFO[z];return null}
 /* COPERNICUS MARINE (servizio WMTS pubblico): trasparenza dell'acqua (Kd490) e temperatura in profondità */
 const CMW='https://wmts.marine.copernicus.eu/teroWmts?SERVICE=WMTS&VERSION=1.0.0';
@@ -471,7 +496,10 @@ function applyRema(p,s){if(!REMA||!inStrait(p)||!s)return s;const f=remaFactor(p
    VALUTAZIONE
    ===================================================================== */
 /* se i modelli non sono d'accordo si usa il vento più forte dei due (scelta prudente per l'apnea) */
-function rate(r){if(!r||r.ws==null)return 0;const wv=r.hs??0,cu=r.cv??0;
+/* vento contro corrente nello Stretto: onda corta e ripida (es. scirocco contro scendente) */
+function ventoControCorrente(r){if(!r||!r.rm||r.rm==='stanca'||r.cv==null||r.cv<1.5||r.ws==null||r.ws<10)return false;
+ const to=nrm(r.wd+180),d=Math.abs(((to-r.cd+540)%360)-180);return d>120}
+function rate(r){if(!r||r.ws==null)return 0;const wv=r.hs??0,cu=r.cv??0;if(ventoControCorrente(r))return 1;
  const ws=r.unc?Math.max(r.ws,r.ws2):r.ws,wg=r.unc?Math.max(r.wg??0,r.wg2??0):r.wg;
  if(ws<=10&&wg<=16&&wv<=0.4&&cu<=0.6)return 3;
  if(ws<=15&&wg<=22&&wv<=0.8&&cu<=1.2)return 2;return 1}
@@ -624,7 +652,7 @@ async function showSpot(p){
  const ns=strait?stanche(now,now+30*3600e3,(s.off||0)*60000)[0]:null;
  const sk=sky(dayStartOf(now));
  const curTile=strait
-  ?`<div class="tile rema"><b>Rema (stima)</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}</div></div>`
+  ?`<div class="tile rema"${ventoControCorrente(r)?' style="border-color:#d64531;background:#fdecea"':''}><b>Rema (stima)${ventoControCorrente(r)?' · vento contro corrente':''}</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}</div></div>`
   :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}</div></div>`;
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
@@ -638,6 +666,7 @@ async function showSpot(p){
  </div>
 ${(()=>{const z=zonaAMP(p);return z?`<div class="win no" style="border-color:${z.c}"><b>Area Marina Protetta Capo Milazzo · ${z.n}</b><br>${z.t}<br><span class="sub">Fonte: Regolamento DM 26/11/2018 n. 153. Il confine sotto costa è approssimato.</span></div>`:''})()}
  ${zonaAMP(p)?'':`<div class="win ${win?'':'no'}">${wtxt}</div>`}
+ <div id="vinc"><p class="sub">Controllo spiagge, porti e traghetti vicini…</p></div>
  <div class="btns">
   ${isSpot?'':(isMine?`<button class="btn" id="del">Elimina dai miei spot</button>`:`<button class="btn p" id="save">Salva nei miei spot</button>`)}
   <button class="btn p" id="logbtn">Registra uscita qui</button>
@@ -650,6 +679,7 @@ ${(()=>{const z=zonaAMP(p);return z?`<div class="win no" style="border-color:${z
  <h3>Luna e sole</h3>${moonCard()}
  ${disclaimer()}`;
  $('body').innerHTML=h;$('body').scrollTop=0;drawRemaFigs();
+ vincoli(p).then(v=>{if(sel!==p||!$('vinc'))return;$('vinc').innerHTML=vincoliHTML(v);drawVincoli(v)}).catch(()=>{if($('vinc'))$('vinc').innerHTML=vincoliHTML(null)});
  oceano(p).then(async o=>{if(sel!==p||!$('ocean'))return;const d=await depthAt(p).catch(()=>null);$('ocean').innerHTML=oceanoHTML(o,d&&d.m)}).catch(()=>{if($('ocean'))$('ocean').innerHTML='<p class="sub">Dati sott\'acqua non disponibili ora.</p>'});
  depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.round(d.m)} m`;$('depx').textContent=d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
  $('back').onclick=()=>{showList();setSheet('')};
