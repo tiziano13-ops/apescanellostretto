@@ -30,7 +30,25 @@ header small{display:block;font-size:12px;font-weight:500;opacity:.75}
 #map{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 60px);bottom:0;background:#a9d3e0}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--foam);border-radius:18px 18px 0 0;
  box-shadow:0 -6px 24px rgba(0,0,0,.25);max-height:58vh;display:flex;flex-direction:column;transition:max-height .25s}
-#sheet.big{max-height:88vh}#sheet.min{max-height:96px}
+#sheet{max-height:46vh}#sheet.big{max-height:88vh}#sheet.min{max-height:118px}
+/* barra del tempo e pulsanti animazione sopra la mappa */
+#tbar{position:fixed;z-index:900;left:10px;right:62px;top:calc(env(safe-area-inset-top) + 70px);display:flex;align-items:center;gap:8px;background:rgba(10,77,102,.88);color:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#tbar button{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font:700 15px Barlow,sans-serif;cursor:pointer}
+#tbar input{flex:1;accent-color:#ff8a5c;min-height:30px}
+#tlab{flex:none;font:600 14px Barlow,sans-serif;min-width:92px;text-align:right;white-space:nowrap}
+#anim{position:fixed;z-index:900;left:10px;top:calc(env(safe-area-inset-top) + 122px);display:flex;gap:6px}
+#anim button{border:0;border-radius:999px;padding:6px 12px;font:600 13px Barlow,sans-serif;background:rgba(255,255,255,.92);color:var(--sea);box-shadow:0 1px 6px rgba(0,0,0,.2);cursor:pointer;min-height:34px}
+#anim button.on{background:var(--sea);color:#fff}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:450}
+/* segnaposto con i valori in sovraimpressione */
+.mk{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.94);border-radius:999px;padding:2px 8px 2px 3px;font:600 12px/1.2 Barlow,sans-serif;color:#10232b;box-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-9px,-50%)}
+.mk i{width:14px;height:14px;border-radius:50%;border:2px solid #fff;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.mk b{font-weight:700}.mk .rm{color:#1287a8}.mk .rs{color:#e8603c}
+.lo .mk span{display:none}.lo .mk{padding:2px}
+.leaflet-div-icon.mkw{background:none;border:0}
+@media (min-width:900px){
+ #map{right:430px}#sheet,#sheet.min,#sheet.big{top:calc(env(safe-area-inset-top) + 60px);left:auto;right:0;width:430px;max-height:none;border-radius:0;box-shadow:-4px 0 18px rgba(0,0,0,.18)}
+ .grip{display:none}#tbar{right:492px}}
 @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
 .grip{border:0;background:none;width:100%;padding:8px 0 4px;cursor:pointer}
 .grip span{display:block;margin:auto;width:44px;height:5px;border-radius:3px;background:#b6c8ce}
@@ -112,6 +130,8 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
  <button class="hb" id="ref" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
 </header>
 <div id="map"></div>
+<div id="tbar"><button id="tplay" aria-label="Avvia o ferma l'animazione delle previsioni">▶</button><input type="range" id="tsl" min="0" max="95" value="0" aria-label="Ora della previsione"><span id="tlab">Adesso</span></div>
+<div id="anim"><button id="bw" class="on">Vento</button><button id="br" class="on">Rema</button></div>
 <section id="sheet">
  <button class="grip" id="grip" aria-label="Espandi o riduci pannello"><span></span></button>
  <div id="body"><p class="sub">Caricamento…</p></div>
@@ -176,7 +196,10 @@ const dayShort=ms=>new Date(ms).toLocaleDateString('it-IT',{weekday:'short',day:
 /* =====================================================================
    MAPPA
    ===================================================================== */
-const map=L.map('map',{zoomControl:false}).setView([38.12,15.20],9);
+/* la mappa resta nella zona che analizziamo: Stretto, costa tirrenica e ionica della provincia */
+const AREA=L.latLngBounds([[37.70,14.15],[38.50,15.95]]);
+const map=L.map('map',{zoomControl:false,maxBounds:AREA,maxBoundsViscosity:1,minZoom:9,maxZoom:17}).setView([38.12,15.20],9);
+const loCls=()=>map.getContainer().classList.toggle('lo',map.getZoom()<11);map.on('zoomend',loCls);loCls();
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
 const ocean=L.layerGroup([
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Mappa mare © Esri, GEBCO, NOAA'}),
@@ -554,7 +577,7 @@ async function refresh(){
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
   REMA=blendRema(lv||remaFromMoon(res[0].map(r=>r.ms)),O);
   all.forEach((p,i)=>data.set(key(p),applyRema(p,res[i])));
-  drawMarkers();
+  drawMarkers();if(window.FXR)FXR();
   const d=new Date();
   if(navigator.onLine===false){let t=null;try{t=localStorage.getItem('ultimoAgg')}catch(e){}
    $('upd').textContent=`Offline · previsioni salvate${t?' alle '+hm(+t):''}`}
@@ -563,13 +586,17 @@ async function refresh(){
   sel?showSpot(sel):showList();
  }catch(e){$('upd').textContent='Errore di rete';$('body').innerHTML=`<div class="err">Non riesco a scaricare le previsioni (${esc(e.message)}). Controlla la connessione e premi aggiorna.</div>`}
 }
+/* ora scelta con la barra del tempo (per mappa, segnaposto e animazioni) */
+let SELT=Date.now();
+const rowAt=(s,ms)=>{let b=null,d=1e15;s.forEach(r=>{const x=Math.abs(r.ms-ms);if(x<d){d=x;b=r}});return b};
+function mkHTML(p,mine){const s=data.get(key(p));const r=s?rowAt(s,SELT):null;const k=zonaAMP(p)?1:rate(r);
+ let t='';if(r){t=`<b>${f(r.ws)}</b>kn ${f(r.hs,1)}m`;if(r.rm&&r.rm!=='stanca')t+=` <b class="${r.rm==='montante'?'rm':'rs'}">${r.rm==='montante'?'↑':'↓'}${f(r.cv,1)}</b>`;else if(r.rm==='stanca')t+=' <b>stanca</b>'}
+ return `<div class="mk"><i style="background:${mine?'#ff6b4a':RC[k]}"></i><span>${t}</span></div>`}
 function drawMarkers(){
  markers.forEach(m=>m.remove());mineMk.forEach(m=>m.remove());markers=[];mineMk=[];
- SPOTS.forEach(p=>{const s=data.get(key(p)),r=s?rate(s[nowIdx(s)]):0;
-  const m=L.circleMarker([p.lat,p.lon],{radius:9,color:'#fff',weight:2,fillColor:RC[r],fillOpacity:1}).addTo(map);
-  m.bindTooltip(p.n);m.on('click',e=>{L.DomEvent.stopPropagation(e);showSpot(p)});markers.push(m)});
- mine.forEach(p=>{const m=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'spotpin',iconSize:[16,16]})}).addTo(map);
-  m.bindTooltip(p.n);m.on('click',e=>{L.DomEvent.stopPropagation(e);showSpot(p)});mineMk.push(m)});
+ const add=(p,mine)=>{const m=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'mkw',html:mkHTML(p,mine),iconSize:[0,0]}),riseOnHover:true}).addTo(map);
+  m.bindTooltip(p.n,{direction:'top',offset:[0,-10]});m.on('click',e=>{L.DomEvent.stopPropagation(e);showSpot(p)});(mine?mineMk:markers).push(m)};
+ SPOTS.forEach(p=>add(p,false));mine.forEach(p=>add(p,true));
 }
 
 /* =====================================================================
@@ -640,7 +667,7 @@ function bestWindows(){const out=[],now=Date.now();
 function bestHTML(){const w=bestWindows();if(!w.length)return`<h3>Migliori uscite dei prossimi giorni</h3><p class="sub">Nessuna finestra con condizioni buone di giorno nei prossimi ${DAYS} giorni.</p>`;
  return `<h3>Migliori uscite dei prossimi giorni</h3><div class="list">${w.slice(0,9).map(x=>`<button class="row" data-k="${esc(key(x.p))}"><span class="dot" style="background:${RC[3]}"></span><span class="n">${dayName(x.t0)} · ${hm(x.t0)}–${hm(x.t1+3600e3)}<span class="z">${esc(x.p.n)}</span></span><span class="k">vento ≤${f(x.ws)} kn · onda ≤${f(x.hs,1)} m</span></button>`).join('')}</div>`}
 function showList(){
- sel=null;
+ sel=null;if(innerWidth<900&&$('sheet').className!=='big')setSheet('min');
  const groups=['Stretto · Sicilia','Stretto · Calabria','Tirreno','Ionio'];
  let h=`<h2>Oggi sullo Stretto</h2><div class="sub">Tocca uno spot, oppure <b>un punto qualsiasi del mare</b> sulla mappa: nello Stretto vedi la rema proprio in quel punto, con stanche e profondità.</div>
  ${bestHTML()}<h3>Luna, sole e maree</h3>${moonCard()}<h3>Correnti dello Stretto</h3>${remaCard(null,1)}`;
@@ -797,6 +824,49 @@ $('gps').onclick=()=>{if(!navigator.geolocation){$('upd').textContent='GPS non d
   L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2a7fff',fillOpacity:1}).addTo(map)},
   ()=>{$('upd').textContent='Posizione non consentita'},{enableHighAccuracy:true,timeout:10000})};
 
+/* =====================================================================
+   BARRA DEL TEMPO: scorre le previsioni ora per ora (segnaposto e animazioni)
+   ===================================================================== */
+const H0T=()=>Math.floor(Date.now()/3600e3)*3600e3;
+function setHour(h){$('tsl').value=h;SELT=h===0?Date.now():H0T()+h*3600e3;
+ $('tlab').textContent=h===0?'Adesso':`${dayShort(SELT).split(' ').slice(0,2).join(' ')} ${hm(SELT)}`;drawMarkers()}
+$('tsl').max=DAYS*24-1;$('tsl').oninput=e=>setHour(+e.target.value);
+let playT=null;$('tplay').onclick=()=>{if(playT){clearInterval(playT);playT=null;$('tplay').textContent='▶';return}
+ $('tplay').textContent='❚❚';playT=setInterval(()=>{let h=+$('tsl').value+1;if(h>+$('tsl').max)h=0;setHour(h)},700)};
+/* =====================================================================
+   ANIMAZIONI: particelle del vento (bianche) e flusso della rema nello Stretto (blu montante, arancio scendente)
+   Vento: interpolato dagli spot (ICON-2I/ECMWF) all'ora scelta. Rema: calcolo dell'app, solo sul mare dello Stretto.
+   ===================================================================== */
+const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getContainer().appendChild(cv);const cx=cv.getContext('2d');
+ let W=0,H=0,dpr=1,P=[],R=[],on={w:true,r:true},raf=null,last=0;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){on.w=false;on.r=false}
+ function size(){const sz=map.getSize();dpr=Math.min(2,devicePixelRatio||1);W=sz.x;H=sz.y;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(dpr,0,0,dpr,0,0)}
+ /* campo del vento: media pesata (inverso del quadrato della distanza) dei punti con previsione */
+ function windAt(lat,lon){let su=0,sv=0,sw=0;data.forEach((s,k)=>{const[la,lo]=k.split(',').map(Number);const r=rowAt(s,SELT);if(!r||r.ws==null)return;
+   const d2=(la-lat)**2+((lo-lon)*.79)**2+1e-4,w=1/d2,to=(r.wd+180)*Math.PI/180;su+=w*r.ws*Math.sin(to);sv+=w*r.ws*Math.cos(to);sw+=w});
+  return sw?[su/sw,sv/sw]:[0,0]}
+ /* il campo del vento cambia lentamente: lo calcolo su una griglia di 24 px e lo riuso */
+ let grid=null,gT=0;function buildGrid(){const G=24,cols=Math.ceil(W/G)+1,rows=Math.ceil(H/G)+1,g=new Float32Array(cols*rows*2);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const ll=map.containerPointToLatLng([i*G,j*G]);const[u,v]=windAt(ll.lat,ll.lng);g[(j*cols+i)*2]=u;g[(j*cols+i)*2+1]=v}grid={G,cols,rows,g};gT=SELT}
+ const gAt=(x,y)=>{if(!grid)return[0,0];const{G,cols,g}=grid,i=Math.max(0,Math.min(cols-1,Math.round(x/G))),j=Math.max(0,Math.min(grid.rows-1,Math.round(y/G))),k=(j*cols+i)*2;return[g[k],g[k+1]]};
+ let PR=null;loadProf().then(x=>PR=x);
+ const sea=(lat,lon)=>{if(!PR)return true;if(lat<FM.lat0||lat>FM.lat1||lon<FM.lon0||lon>FM.lon1)return false;const y=Math.round((FM.lat1-lat)/FM.step),x=Math.round((lon-FM.lon0)/FM.step);if(y<0||x<0||y>=PR.h||x>=PR.w)return false;const i=(y*PR.w+x)*4;return PR.d[i+3]>0};
+ const spawnW=()=>({x:Math.random()*W,y:Math.random()*H,a:Math.random()*60|0});
+ function spawnR(){for(let t=0;t<20;t++){const x=Math.random()*W,y=Math.random()*H,ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&sea(q.lat,q.lon))return{x,y,a:Math.random()*50|0}}return null}
+ function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;
+  cx.globalCompositeOperation='destination-in';cx.fillStyle='rgba(0,0,0,.90)';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
+  if(on.w){if(!grid||gT!==SELT)buildGrid();cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=1.2;cx.beginPath();
+   const k=.35;P.forEach((q,i)=>{const[u,v]=gAt(q.x,q.y),nx=q.x+u*k,ny=q.y-v*k;cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny;if(++q.a>80||nx<0||ny<0||nx>W||ny>H)P[i]=spawnW()});cx.stroke()}
+  if(on.r&&REMA){const v=remaAt(SELT)||0,dir=v>=0?'#4fc3e8':'#ff8a5c',sp=Math.abs(v)*MS2KN;
+   cx.strokeStyle=dir;cx.lineWidth=2;cx.beginPath();const zf=Math.pow(2,map.getZoom()-11);
+   R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};
+    if(!inStrait(pt)||!sea(pt.lat,pt.lon)||++q.a>60){R[i]=spawnR();return}
+    const fct=remaFactor(pt),ax=(axisDir(pt)+(v>=0?0:180))*Math.PI/180,spd=sp*fct*.9*zf;const nx=q.x+Math.sin(ax)*spd,ny=q.y-Math.cos(ax)*spd;
+    cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny});cx.stroke()}}
+ function reset(){size();cx.clearRect(0,0,W,H);grid=null;P=on.w?[...Array(Math.round(W*H/2600))].map(spawnW):[];R=on.r?[...Array(260)].map(()=>spawnR()):[]}
+ map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[]});map.on('moveend zoomend resize',reset);
+ const btn=(id,k)=>{const b=$(id);b.classList.toggle('on',on[k]);b.onclick=()=>{on[k]=!on[k];b.classList.toggle('on',on[k]);reset()}};btn('bw','w');btn('br','r');
+ setTimeout(()=>{reset();raf=requestAnimationFrame(frame)},300);window.FXR=reset;return{reset}})();
 refresh();
 /* funzionamento senza rete: service worker (solo su sito https) */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
