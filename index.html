@@ -149,7 +149,7 @@ const SPOTS=[
  {n:"Punta Pellaro",z:"Stretto · Calabria",lat:38.015,lon:15.625},
  {n:"Mortelle – Acqualadroni",z:"Tirreno",lat:38.283,lon:15.585},
  {n:"Spadafora – Rometta M.",z:"Tirreno",lat:38.250,lon:15.390},
- {n:"Capo Milazzo",z:"Tirreno",lat:38.280,lon:15.225},
+ {n:"Milazzo – Ponente (fuori AMP)",z:"Tirreno",lat:38.262,lon:15.205}, // spostato: il vecchio punto cadeva nella Zona A dell'AMP
  {n:"Tindari – Oliveri",z:"Tirreno",lat:38.155,lon:15.050},
  {n:"Capo Calavà – Gioiosa M.",z:"Tirreno",lat:38.192,lon:14.925},
  {n:"Capo d'Orlando",z:"Tirreno",lat:38.172,lon:14.745},
@@ -202,6 +202,20 @@ fetch('fondali/isobate.json').then(r=>r.json()).then(js=>{
  isoRefresh()}).catch(()=>{});
 map.on('zoomend',isoRefresh);map.on('overlayadd',e=>{if(e.layer===isobate)isoRefresh()});
 fondali.addTo(map);isobate.addTo(map);
+/* AREE PROTETTE E DIVIETI
+   AMP Capo Milazzo: zonazione dal Regolamento DM 26/11/2018 n. 153, art. 4 (GU n. 55 del 6/3/2019), WGS84.
+   I tratti tra punti "in costa" sono disegnati come linee rette: lungo la riva il confine reale segue la costa. */
+const AMP_MZ={"A":[[38.2768583,15.2176667],[38.2808222,15.2176778],[38.2807944,15.2326444],[38.2768278,15.2326306]],"B1":[[38.2628,15.2366806],[38.2628139,15.2295861],[38.2662694,15.2246667],[38.2681528,15.2246722]],"B2":[[38.270225,15.2246778],[38.2768444,15.2246972],[38.2768028,15.2457361],[38.2672139,15.2489694],[38.2672306,15.2402306]],"Bs":[[38.2681528,15.2246722],[38.2662694,15.2246667],[38.266275,15.2204778],[38.2768583,15.2176667],[38.2768444,15.2246972],[38.270225,15.2246778]],"C":[[38.2541583,15.2345722],[38.2541861,15.2198583],[38.2595389,15.2159278],[38.2827167,15.2159972],[38.2826556,15.2468111],[38.2638278,15.2532389],[38.2638472,15.2441528],[38.2672306,15.2402306],[38.2672139,15.2489694],[38.2768028,15.2457361],[38.2768278,15.2326306],[38.2807944,15.2326444],[38.2808222,15.2176778],[38.2768583,15.2176667],[38.266275,15.2204778],[38.2662694,15.2246667],[38.2628139,15.2295861],[38.2628,15.2366806]]};
+const AMP_INFO={A:{n:'Zona A – riserva integrale',c:'#c0262d',t:'Vietato l\'accesso: niente balneazione, immersioni o pesca di alcun tipo.'},
+ B1:{n:'Zona B – riserva generale',c:'#e8603c',t:'Pesca subacquea non consentita. Pesca con canna solo residenti a Milazzo, autorizzata dal gestore.'},
+ B2:{n:'Zona B – riserva generale',c:'#e8603c',t:'Pesca subacquea non consentita. Pesca con canna solo residenti a Milazzo, autorizzata dal gestore.'},
+ Bs:{n:'Zona Bs – riserva generale speciale',c:'#e8603c',t:'Pesca subacquea e pesca sportiva non consentite; niente balneazione.'},
+ C:{n:'Zona C – riserva parziale',c:'#e0a106',t:'Pesca subacquea non consentita. Pesca con canna solo autorizzata e contingentata dal gestore.'}};
+const divieti=L.layerGroup();
+Object.entries(AMP_MZ).forEach(([z,pts])=>{const i=AMP_INFO[z];L.polygon(pts,{color:i.c,weight:2,fillColor:i.c,fillOpacity:z==='C'?.12:.25,interactive:false}).addTo(divieti)});
+divieti.addTo(map);
+function inPoly(pt,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>pt.lat)!==(yj>pt.lat))&&(pt.lon<(xj-xi)*(pt.lat-yi)/(yj-yi)+xi))ins=!ins}return ins}
+function zonaAMP(p){for(const z of['A','Bs','B1','B2','C'])if(inPoly(p,AMP_MZ[z]))return AMP_INFO[z];return null}
 /* COPERNICUS MARINE (servizio WMTS pubblico): trasparenza dell'acqua (Kd490) e temperatura in profondità */
 const CMW='https://wmts.marine.copernicus.eu/teroWmts?SERVICE=WMTS&VERSION=1.0.0';
 const CL={kdMod:'MEDSEA_ANALYSISFORECAST_BGC_006_014/cmems_mod_med_bgc-optics_anfc_4.2km_P1D-m_202611/kd490',
@@ -211,7 +225,7 @@ const CL={kdMod:'MEDSEA_ANALYSISFORECAST_BGC_006_014/cmems_mod_med_bgc-optics_an
 const TLEV=[-1.0182366371154785,-5.464963436126709,-10.536603927612305,-16.270586013793945,-22.706392288208008,-29.885643005371094,-37.85219192504883,-46.6522102355957,-56.334285736083984]; // livelli esatti del modello
 const torb=L.tileLayer(`${CMW}&REQUEST=GetTile&LAYER=${encodeURIComponent(CL.kdMap)}&STYLE=cmap:viridis,logScale&FORMAT=image/png&TILEMATRIXSET=EPSG:3857&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,{opacity:.6,maxNativeZoom:10,attribution:'Trasparenza © Copernicus Marine'});
 L.control.layers({'Mappa':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {'Fondali dettagliati (rilievo ~50 m)':fondali,'Torbidità dell\'acqua (giallo = torbida, viola = limpida)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Torbidità dell\'acqua (giallo = torbida, viola = limpida)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
@@ -583,6 +597,12 @@ function showList(){
  h+=diaryHTML();
  if(mine.length)h+=`<h3>I miei spot</h3><div class="list">${mine.map(rowHTML).join('')}</div>`;
  groups.forEach(g=>{h+=`<h3>${g}</h3><div class="list">${SPOTS.filter(p=>p.z===g).map(rowHTML).join('')}</div>`});
+ h+=`<h3>Regole per la pesca in apnea</h3><div class="card" style="font-size:14px;line-height:1.5">
+ <b>Distanze</b> (DPR 1639/1968, art. 129): almeno <b>500 m</b> dalle spiagge frequentate dai bagnanti; <b>100 m</b> da impianti fissi da pesca e reti da posta; <b>100 m</b> dalle navi ancorate fuori dai porti; mai nelle zone di transito in entrata e uscita dai porti.<br>
+ <b>Segnalazione</b>: galleggiante con bandiera rossa a striscia bianca diagonale; resta entro <b>50 m</b> dalla bandiera (o dal mezzo d'appoggio con la bandiera issata).<br>
+ <b>Quando e chi</b>: solo di giorno, solo dai 16 anni; vietato attraversare zone di bagnanti con il fucile carico; vietati gli autorespiratori.<br>
+ <b>Aree protette</b>: nell'AMP Capo Milazzo la pesca subacquea non è consentita (zone in rosso, arancio e giallo sulla mappa).<br>
+ <span class="sub">Promemoria indicativo: valgono sempre le ordinanze della Capitaneria di porto di Messina e di Milazzo, che possono aggiungere divieti locali.</span></div>`;
  h+=disclaimer();
  $('body').innerHTML=h;drawRemaFigs();bindDiary();
  $('body').querySelectorAll('.row').forEach(b=>b.onclick=()=>{const p=[...SPOTS,...mine].find(x=>key(x)===b.dataset.k);if(p){map.setView([p.lat,p.lon],12);showSpot(p)}});
@@ -616,6 +636,7 @@ async function showSpot(p){
   <div class="tile" id="deptile" hidden><b>Fondale</b><div class="v" id="depv">–</div><div class="x" id="depx">dal rilievo dei fondali</div></div>
   <div class="tile"><b>Luna</b><div class="v">${moonSVG(sk.k,sk.wax).replace('<svg','<svg style="width:24px;height:24px"')}${sk.illum}%</div><div class="x">${sk.name}${sk.maree?` · maree ${sk.maree==='viva'?'vive':'morte'}`:''}</div></div>
  </div>
+${(()=>{const z=zonaAMP(p);return z?`<div class="win no" style="border-color:${z.c}"><b>Area Marina Protetta Capo Milazzo · ${z.n}</b><br>${z.t}<br><span class="sub">Fonte: Regolamento DM 26/11/2018 n. 153. Il confine sotto costa è approssimato.</span></div>`:''})()}
  <div class="win ${win?'':'no'}">${wtxt}</div>
  <div class="btns">
   ${isSpot?'':(isMine?`<button class="btn" id="del">Elimina dai miei spot</button>`:`<button class="btn p" id="save">Salva nei miei spot</button>`)}
@@ -710,7 +731,7 @@ function quickRema(p){if(!REMA||!inStrait(p))return '';const now=Date.now(),o=ge
  return `<div style="font-size:15px"><b style="color:${col}">Rema ${rm}</b> · ${kn.toFixed(1)} kn<br>${st?`Stanca alle <b>${hm(st.ms)}</b>, poi ${st.poi}`:''}</div>`}
 map.on('click',e=>{const p={n:'Punto scelto',z:inStrait({lat:e.latlng.lat,lon:e.latlng.lng})?'Stretto · punto sulla mappa':'Punto sulla mappa',lat:e.latlng.lat,lon:e.latlng.lng};
  if(tmp)tmp.remove();tmp=L.circleMarker(e.latlng,{radius:7,color:'#ff6b4a',weight:3,fillOpacity:0}).addTo(map);
- const qr=quickRema(p)||'<div style="font-size:14px">Fuori dallo Stretto: condizioni complete nella scheda qui sotto</div>';
+ const zz=zonaAMP(p);const qr=(zz?`<div style="font-size:14px;color:${zz.c}"><b>AMP Capo Milazzo · ${zz.n}</b><br>Pesca subacquea non consentita</div>`:'')+(quickRema(p)||(zz?'':'<div style="font-size:14px">Fuori dallo Stretto: condizioni complete nella scheda qui sotto</div>'));
  const dep=t=>`<div style="font-size:13px;color:#5b707a;margin-top:4px">${esc(t)}</div>`;
  const pop=L.popup({autoPan:true,autoPanPadding:[24,24],closeButton:false,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng).setContent(qr+dep('Cerco la profondità…')).openOn(map);
  depthAt(p).then(d=>{if(map.hasLayer(pop))pop.setContent(qr+dep(depthTxt(d)||'Profondità non disponibile'))});
