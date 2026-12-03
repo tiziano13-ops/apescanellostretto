@@ -176,8 +176,16 @@ fetch('fondali/isobate.json').then(r=>r.json()).then(js=>{
  isoRefresh()}).catch(()=>{});
 map.on('zoomend',isoRefresh);map.on('overlayadd',e=>{if(e.layer===isobate)isoRefresh()});
 fondali.addTo(map);isobate.addTo(map);
+/* COPERNICUS MARINE (servizio WMTS pubblico): trasparenza dell'acqua (Kd490) e temperatura in profondità */
+const CMW='https://wmts.marine.copernicus.eu/teroWmts?SERVICE=WMTS&VERSION=1.0.0';
+const CL={kdMod:'MEDSEA_ANALYSISFORECAST_BGC_006_014/cmems_mod_med_bgc-optics_anfc_4.2km_P1D-m_202611/kd490',
+ kdObs:'OCEANCOLOUR_MED_BGC_L3_NRT_009_141/cmems_obs-oc_med_bgc-transp_nrt_l3-olci-300m_P1D_202207/KD490',
+ kdMap:'OCEANCOLOUR_MED_BGC_L4_NRT_009_142/cmems_obs-oc_med_bgc-transp_nrt_l4-gapfree-multi-1km_P1D-m_202611/KD490',
+ temp:'MEDSEA_ANALYSISFORECAST_PHY_006_013/cmems_mod_med_phy-temp_anfc_4.2km_P1D-m_202611/thetao'};
+const TLEV=[-1.0182366371154785,-5.464963436126709,-10.536603927612305,-16.270586013793945,-22.706392288208008,-29.885643005371094,-37.85219192504883,-46.6522102355957,-56.334285736083984]; // livelli esatti del modello
+const torb=L.tileLayer(`${CMW}&REQUEST=GetTile&LAYER=${encodeURIComponent(CL.kdMap)}&STYLE=cmap:viridis,logScale&FORMAT=image/png&TILEMATRIXSET=EPSG:3857&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,{opacity:.6,maxNativeZoom:10,attribution:'Trasparenza © Copernicus Marine'});
 L.control.layers({'Mappa':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {'Fondali dettagliati (rilievo ~50 m)':fondali,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {'Fondali dettagliati (rilievo ~50 m)':fondali,'Torbidità dell\'acqua (giallo = torbida, viola = limpida)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
@@ -345,6 +353,30 @@ const remaFactor=p=>Math.max(0.08,Math.exp(-distKm(p,SILL)/10)); // più forte s
 
 /* profondità del punto (EMODnet Bathymetry). null = nessun dato */
 const depthCache=new Map();
+async function cmGFI(layer,lat,lon,time,elev,z=10){const sz=180/2**z,fx=(lon+180)/sz,fy=(90-lat)/sz,c=Math.floor(fx),r=Math.floor(fy);
+ const u=`${CMW}&REQUEST=GetFeatureInfo&LAYER=${encodeURIComponent(layer)}&STYLE=&TILEMATRIXSET=EPSG:4326&TILEMATRIX=${z}&TILEROW=${r}&TILECOL=${c}&I=${Math.floor((fx-c)*256)}&J=${Math.floor((fy-r)*256)}&INFOFORMAT=application/json&time=${time}T00:00:00Z${elev!=null?'&elevation='+elev:''}`;
+ try{const j=await getJSON(u);const v=j?.features?.[0]?.properties?.value;return(v==null||isNaN(v))?null:+v}catch(e){return null}}
+const isoDay=ms=>{const d=new Date(ms+OFF*1000);return d.toISOString().slice(0,10)};
+/* visibilità orizzontale stimata dalla trasparenza: ~0,7/Kd490 (stima indicativa, max 30 m) */
+const visM=kd=>kd==null?null:Math.min(30,0.7/kd);
+const visTxt=m=>m==null?'n.d.':m>=20?'eccellente':m>=12?'buona':m>=7?'discreta':m>=3?'scarsa':'torbida';
+const ocCache=new Map();
+async function oceano(p){const k=key(p);if(ocCache.has(k))return ocCache.get(k);const now=Date.now();
+ const pr=(async()=>{let obs=null;for(let d=1;d<=3&&!obs;d++){const day=isoDay(now-d*86400e3),v=await cmGFI(CL.kdObs,p.lat,p.lon,day,null,12);if(v!=null)obs={day,kd:v}}
+  const days=[...Array(DAYS)].map((_,i)=>isoDay(now+i*86400e3));
+  const mod=await Promise.all(days.map(async d=>({day:d,kd:await cmGFI(CL.kdMod,p.lat,p.lon,d)})));
+  const prof=(await Promise.all(TLEV.map(async e=>({z:-e,t:await cmGFI(CL.temp,p.lat,p.lon,days[0],e)})))).filter(x=>x.t!=null);
+  return{obs,mod,prof}})();
+ ocCache.set(k,pr);return pr}
+function termoclino(prof){let best=null;for(let i=1;i<prof.length;i++){const g=(prof[i-1].t-prof[i].t)/(prof[i].z-prof[i-1].z);if(!best||g>best.g)best={g,z:(prof[i].z+prof[i-1].z)/2}}return best&&best.g>=0.05?best:null}
+function oceanoHTML(o,maxZ){const today=o.mod[0];const kd=o.obs?.kd??today?.kd;const vm=visM(kd);
+ const src=o.obs?`satellite del ${new Date(o.obs.day).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}`:'modello Copernicus';
+ const pr=o.prof.filter(x=>maxZ==null||x.z<=maxZ+3);const tc=termoclino(o.prof);
+ return `<div class="tiles"><div class="tile"><b>Visibilità in acqua</b><div class="v">${vm==null?'n.d.':'~'+Math.round(vm)+' m'}</div><div class="x">${visTxt(vm)} · ${src} · stima</div></div>
+ <div class="tile"><b>Termoclino</b><div class="v">${tc?'~'+Math.round(tc.z)+' m':'assente'}</div><div class="x">${tc?`cala ${(tc.g*10).toFixed(1)} °C ogni 10 m`:'acqua mescolata fino in fondo al profilo'}</div></div></div>
+ ${pr.length?`<div class="scroll"><table><thead><tr><th>Profondità</th>${pr.map(x=>`<th>${Math.round(x.z)} m</th>`).join('')}</tr></thead><tbody><tr><td>Temperatura</td>${pr.map(x=>`<td>${x.t.toFixed(1)}°</td>`).join('')}</tr></tbody></table></div>`:''}
+ <div class="chips">${o.mod.filter(m=>m.kd!=null).map(m=>`<span class="chip">${dayShort(Date.parse(m.day+'T12:00:00Z')).split(' ').slice(0,2).join(' ')}: visibilità <b>~${Math.round(visM(m.kd))} m</b></span>`).join('')}</div>
+ <p class="note">Trasparenza e temperature: Copernicus Marine (satellite Sentinel-3 a 300 m e modello del Mediterraneo a 4 km). Sotto costa, dopo mareggiate o piogge, l'acqua può essere più torbida di quanto stimato.</p>`}
 /* profondità dal rilievo MaGIC: l'immagine prof.png contiene i decimetri (R*256+G), A=0 dove manca il dato */
 let PROF=null;
 function loadProf(){if(PROF)return PROF;PROF=new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';
@@ -528,11 +560,13 @@ async function showSpot(p){
   <button class="btn" id="back">Tutti gli spot</button>
  </div>
  ${strait?remaCard(p,s.rema,s.off||0):''}
+ <h3>Sott'acqua</h3><div id="ocean"><p class="sub">Carico visibilità e temperature in profondità…</p></div>
  <h3>Previsioni ogni 3 ore</h3>
  <div class="scroll"><table><thead><tr><th>Ora</th><th>Vento</th><th>Raff.</th><th>Onda</th><th>Per.</th><th>${strait?'Rema':'Corr.'}</th><th>Acqua</th>${r.sl!=null?'<th>Marea</th>':''}<th>Uscita</th></tr></thead><tbody>${table(s,i0,r.sl!=null,strait)}</tbody></table></div>
  <h3>Luna e sole</h3>${moonCard()}
  ${disclaimer()}`;
  $('body').innerHTML=h;$('body').scrollTop=0;drawRemaFigs();
+ oceano(p).then(async o=>{if(sel!==p||!$('ocean'))return;const d=await depthAt(p).catch(()=>null);$('ocean').innerHTML=oceanoHTML(o,d&&d.m)}).catch(()=>{if($('ocean'))$('ocean').innerHTML='<p class="sub">Dati sott\'acqua non disponibili ora.</p>'});
  depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.round(d.m)} m`;$('depx').textContent=d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
  $('back').onclick=()=>{showList();setSheet('')};
  if($('save'))$('save').onclick=()=>openDlg(p);
