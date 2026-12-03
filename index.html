@@ -51,6 +51,11 @@ header small{display:block;font-size:12px;font-weight:500;opacity:.75}
 .mk b{font-weight:700}.mk .rm{color:#1287a8}.mk .rs{color:#e8603c}
 .lo .mk span{display:none}.lo .mk{padding:2px}
 .leaflet-div-icon.mkw{background:none;border:0}
+.leaflet-div-icon.locw{background:none;border:0}
+.loc{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1 Barlow,sans-serif;color:#3d4c52;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
+.loc.p1{font-size:14px;font-weight:700;color:#24343a;letter-spacing:.2px}.loc.p3{font-size:11px;font-weight:500;color:#56676d}
+.loc.cape{font-style:italic;color:#0e5f7a}
+.lz10 .loc.p2,.lz10 .loc.p3,.lz10 .loc.cape{display:none}.lz12 .loc.p3{display:none}
 @media (min-width:900px){
  #map{right:430px}#sheet,#sheet.min,#sheet.big{top:calc(env(safe-area-inset-top) + 60px);left:auto;right:0;width:430px;max-height:none;border-radius:0;box-shadow:-4px 0 18px rgba(0,0,0,.18)}
  .grip{display:none}#tbar{right:492px}}
@@ -255,7 +260,38 @@ const wmsPaint=layer=>async c=>{const crs=L.CRS.EPSG3857,a=crs.project(L.CRS.EPS
 const bathy=L.layerGroup();setTimeout(()=>bathy.addLayer(seaLayer(wmsPaint('emodnet:mean_multicolour'),{alpha:.6,attribution:'Fondali © EMODnet'})));
 const iso=L.layerGroup();setTimeout(()=>iso.addLayer(seaLayer(wmsPaint('emodnet:contours'),{alpha:1,attribution:'EMODnet'})));
 const seam=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenSeaMap'});
-osm.addTo(map);
+/* MAPPA DEL MARE (predefinita): terra chiara con rilievo ombreggiato (quote Terrarium: SRTM e altre fonti aperte, AWS Open Data),
+   mare chiaro, linea di costa, laghi in azzurro tenue; nessuna strada e nessun nome dell'entroterra.
+   La linea di costa viene dalle tessere OSM, come per gli altri strati. */
+const TERR=new Map();
+function terrShade(z,x,y){const k=z+'/'+x+'/'+y;if(TERR.has(k))return TERR.get(k);
+ const p=ldImg(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${k}.png`).then(im=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,256,256).data,E=new Float32Array(65536);for(let i=0;i<65536;i++)E[i]=Math.max(0,d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768);
+  const lat=L.CRS.EPSG3857.pointToLatLng(L.point(x*256+128,y*256+128),z).lat,mpp=40075016*Math.cos(lat*Math.PI/180)/(256*2**z),zf=1.6;
+  const out=new Float32Array(65536),az=315*Math.PI/180,al=45*Math.PI/180;
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const e=(a,b)=>E[Math.min(255,Math.max(0,b))*256+Math.min(255,Math.max(0,a))];
+   const dx=((e(i+1,j-1)+2*e(i+1,j)+e(i+1,j+1))-(e(i-1,j-1)+2*e(i-1,j)+e(i-1,j+1)))/(8*mpp)*zf,dy=((e(i-1,j+1)+2*e(i,j+1)+e(i+1,j+1))-(e(i-1,j-1)+2*e(i,j-1)+e(i+1,j-1)))/(8*mpp)*zf;
+   const sl=Math.atan(Math.hypot(dx,dy)),asp=Math.atan2(dy,-dx);out[j*256+i]=Math.max(0,Math.sin(al)*Math.cos(sl)+Math.cos(al)*Math.sin(sl)*Math.cos(az-Math.PI/2-asp))}
+  return{S:out,E}}).catch(()=>null);
+ TERR.set(k,p);if(TERR.size>200)TERR.delete(TERR.keys().next().value);return p}
+const mareBase=new(L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+  const zt=Math.min(c.z,12),dz=c.z-zt,tx=c.x>>dz,ty=c.y>>dz,sz=256/2**dz,ox=(c.x-(tx<<dz))*sz,oy=(c.y-(ty<<dz))*sz;
+  Promise.all([seaMask(c),terrShade(zt,tx,ty)]).then(([m,T])=>{const o=x.createImageData(256,256),d=o.data;
+   for(let j=0;j<256;j++)for(let i=0;i<256;i++){const q=j*256+i,k=q*4;let r,g,b;const sea=m[q];
+    if(m.lake&&m.lake[q]){r=196;g=222;b=232}
+    else{let sh=.8,el=0;if(T){const si=Math.min(255,Math.floor(ox+i/2**dz)),sj=Math.min(255,Math.floor(oy+j/2**dz));sh=T.S[sj*256+si];el=T.E[sj*256+si]}
+     const f=.62+.5*sh,t=Math.min(1,el/1200);r=(236-14*t)*f;g=(233-6*t)*f;b=(224-16*t)*f;
+     if(sea>0){r+=(214-r)*sea;g+=(235-g)*sea;b+=(243-b)*sea}}
+    /* linea di costa: pixel di terra con mare accanto */
+    if(sea<.5&&!(m.lake&&m.lake[q])){const n=(a,bb)=>a>=0&&bb>=0&&a<256&&bb<256&&m[bb*256+a]>.5;if(n(i+1,j)||n(i-1,j)||n(i,j+1)||n(i,j-1)){r=120;g=142;b=150}}
+    d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255}
+   x.putImageData(o,0,0);done(null,cv)}).catch(e=>done(e,cv));return cv}}))({maxZoom:19,attribution:'Rilievo: Terrarium (SRTM e altre fonti, AWS Open Data) · Costa © OpenStreetMap'});
+/* nomi delle sole località costiere e dei capi (OpenStreetMap), più fitti man mano che si ingrandisce */
+const nomiCosta=L.layerGroup();
+fetch('vincoli/localita.json').then(r=>r.json()).then(js=>js.forEach(([n,pr,cape,la,lo])=>L.marker([la,lo],{icon:L.divIcon({className:'locw',html:`<span class="loc p${pr}${cape?' cape':''}">${esc(n)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(nomiCosta))).catch(()=>{});
+const lzCls=()=>{const z=map.getZoom(),el=map.getContainer();el.classList.toggle('lz10',z<11);el.classList.toggle('lz12',z<13)};lzCls();map.on('zoomend',lzCls);
+mareBase.addTo(map);nomiCosta.addTo(map);
+map.on('baselayerchange',e=>{if(e.layer===mareBase){if(!map.hasLayer(nomiCosta))nomiCosta.addTo(map)}else if(map.hasLayer(nomiCosta))map.removeLayer(nomiCosta)});
 /* Fondali dettagliati: rilievi multibeam MaGIC (Dip. Protezione Civile / CNR-IGAG, CC BY 4.0), griglia ~50 m.
    Elaborati in fondali/ dallo script tools/build_fondali.py */
 const FM={lat0:37.75,lat1:38.45,lon0:14.25,lon1:15.85,step:0.0005,w:3201,h:1401};
@@ -279,7 +315,7 @@ function seaMask(c){const k=`${c.z}/${c.x}/${c.y}`;if(MASKS.has(k))return MASKS.
    m[i]=dist<20?1:b-r>35&&b>=g-10?1:dist<70?(70-dist)/50:0}
   /* i laghi e i canali hanno il colore del mare sulla mappa: li tolgo */
   LG.forEach(A=>{const sc=2**(A.z-c.z),gx0=c.x*256*sc,gy0=c.y*256*sc;if(gx0>=A.x0+A.w||gy0>=A.y0+A.h||gx0+256*sc<=A.x0||gy0+256*sc<=A.y0)return;
-   for(let py=0;py<256;py++){const Y=Math.floor(gy0+py*sc)-A.y0;if(Y<0||Y>=A.h)continue;for(let px=0;px<256;px++){const X=Math.floor(gx0+px*sc)-A.x0;if(X>=0&&X<A.w&&A.b[Y*A.w+X])m[py*256+px]=0}}});
+   for(let py=0;py<256;py++){const Y=Math.floor(gy0+py*sc)-A.y0;if(Y<0||Y>=A.h)continue;for(let px=0;px<256;px++){const X=Math.floor(gx0+px*sc)-A.x0;if(X>=0&&X<A.w&&A.b[Y*A.w+X]){if(m[py*256+px]>.3){(m.lake||(m.lake=new Uint8Array(65536)))[py*256+px]=1}m[py*256+px]=0}}}});
   return m});
  p.catch(()=>MASKS.delete(k));MASKS.set(k,p);if(MASKS.size>500)MASKS.delete(MASKS.keys().next().value);return p}
 /* strato che colora solo il mare: sulla terra resta trasparente, quindi funziona sopra qualsiasi mappa di sfondo */
@@ -376,7 +412,7 @@ const torb=seaLayer(async c=>{const dz=Math.max(0,c.z-10),px=c.x>>dz,py=c.y>>dz,
 map.on('overlayadd',e=>{if(e.layer===torb)setTimeout(()=>{if(map.hasLayer(fondali))map.removeLayer(fondali)});if(e.layer===fondali)setTimeout(()=>{if(map.hasLayer(torb))map.removeLayer(torb)})});
 map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer(torb);$('leg').hidden=!on;
  if(on)$('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})});
-L.control.layers({'Mappa':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
+L.control.layers({'Mappa del mare':mareBase,'Mappa stradale':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
  {'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
