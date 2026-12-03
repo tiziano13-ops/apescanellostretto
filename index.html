@@ -92,6 +92,35 @@ td.M{color:var(--up);font-weight:600}td.S{color:var(--down);font-weight:600}
 .row .n{flex:1;font-weight:600}.row .z{font-size:13px;color:var(--muted);font-weight:500;display:block}
 .row .k{font-size:14px;color:var(--muted);white-space:nowrap}
 h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
+/* pannello: riepilogo, tabella spot, sezioni apribili */
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}
+.sum .s{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;min-width:0}
+.sum .s>b{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.sum .v{font-size:20px;font-weight:700;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum .x{font-size:13px;color:var(--muted);line-height:1.3}
+.okbar{display:flex;align-items:center;gap:8px;background:#e9f6ee;border:1px solid #c4e6d0;border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:4px}
+.okbar.no{background:#fbefec;border-color:#f1cfc7}
+.lh,.row.r2{display:grid;grid-template-columns:10px minmax(0,1fr) 60px 44px 52px;gap:8px;align-items:center}
+.lh{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:0 12px;margin:10px 0 -4px}
+.lh span:nth-child(n+3){text-align:right}
+.row.r2{padding:8px 12px;min-height:50px}
+.r2 .n{font-weight:600;min-width:0}.r2 .n>span:first-child{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r2 .z{font-size:12px;font-weight:700;display:block}
+.r2 .c{font-weight:700;font-size:15px;white-space:nowrap;display:flex;justify-content:flex-end;align-items:center;gap:2px}
+.r2 .c small{font-weight:500;font-size:11px;color:var(--muted)}
+.r2 .c svg{width:12px;height:12px;color:#7d9099;flex:none}
+.r2 .up{color:var(--up)}.r2 .dn{color:var(--down)}.r2 .mu{color:#9aabb2;font-weight:500;font-size:13px}
+.grp{font-size:12px;font-weight:700;color:var(--sea);margin:14px 2px 0;text-transform:uppercase;letter-spacing:.5px}
+.grp+.list{margin-top:6px}
+details.sec{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 0}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:700;font-size:15px;color:var(--sea);display:flex;gap:8px;align-items:center;min-height:48px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .hint{font-weight:500;font-size:13px;color:var(--muted);margin-left:auto;text-align:right}
+details.sec>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--sea);border-bottom:2px solid var(--sea);transform:rotate(45deg);flex:none;margin:0 2px 4px 6px;transition:transform .2s}
+details.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
+details.sec>.in{padding:0 12px 12px}
+details.sec .card{border:0;padding:0;background:none}
+details.sec summary:focus-visible{outline:3px solid #ff8a5c;outline-offset:2px;border-radius:14px}
 .note{font-size:13px;color:var(--muted);margin:10px 0 4px}
 .err{background:#fbe9e6;color:#8a2416;padding:10px 12px;border-radius:12px;font-size:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -211,8 +240,12 @@ const ocean=L.layerGroup([
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Mappa mare © Esri, GEBCO, NOAA'}),
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16})]);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Immagini © Esri'});
-const bathy=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean_multicolour',format:'image/png',transparent:true,opacity:.55,attribution:'Fondali © EMODnet'});
-const iso=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:contours',format:'image/png',transparent:true,attribution:'EMODnet'});
+/* EMODnet (WMS) letto per tessera e ritagliato sulla costa come gli altri strati */
+const wmsPaint=layer=>async c=>{const crs=L.CRS.EPSG3857,a=crs.project(L.CRS.EPSG3857.pointToLatLng(L.point(c.x*256,c.y*256),c.z)),b=crs.project(L.CRS.EPSG3857.pointToLatLng(L.point((c.x+1)*256,(c.y+1)*256),c.z));
+ const im=await ldImg(`https://ows.emodnet-bathymetry.eu/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=${layer}&STYLES=&FORMAT=image/png&TRANSPARENT=true&SRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX=${a.x},${b.y},${b.x},${a.y}`);
+ const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);return x.getImageData(0,0,256,256).data};
+const bathy=L.layerGroup();setTimeout(()=>bathy.addLayer(seaLayer(wmsPaint('emodnet:mean_multicolour'),{alpha:.6,attribution:'Fondali © EMODnet'})));
+const iso=L.layerGroup();setTimeout(()=>iso.addLayer(seaLayer(wmsPaint('emodnet:contours'),{alpha:1,attribution:'EMODnet'})));
 const seam=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenSeaMap'});
 osm.addTo(map);
 /* Fondali dettagliati: rilievi multibeam MaGIC (Dip. Protezione Civile / CNR-IGAG, CC BY 4.0), griglia ~50 m.
@@ -223,13 +256,24 @@ const MAGIC_ATTR='Fondali © MaGIC – Protezione Civile / CNR-IGAG (CC BY 4.0)'
 /* Strati colorati ritagliati sulla costa: la tessera della mappa OSM fa da maschera,
    il colore viene steso solo sui pixel che la mappa disegna come mare (così non sborda a terra e non lascia scalini) */
 const ldImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
-const isWater=(d,k)=>Math.abs(d[k]-170)+Math.abs(d[k+1]-211)+Math.abs(d[k+2]-223)<24;
-function seaLayer(paint,opt){const Lyr=L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;
-  const x=cv.getContext('2d',{willReadFrequently:true});
-  Promise.all([ldImg(`https://tile.openstreetmap.org/${c.z}/${c.x}/${c.y}.png`),paint(c).catch(()=>null)]).then(([im,src])=>{x.drawImage(im,0,0);
-   if(src){const o=x.getImageData(0,0,256,256),d=o.data;for(let k=0;k<d.length;k+=4){const a=src[k+3]/255*opt.alpha;if(a>0&&isWater(d,k)){d[k]+=(src[k]-d[k])*a;d[k+1]+=(src[k+1]-d[k+1])*a;d[k+2]+=(src[k+2]-d[k+2])*a}}x.putImageData(o,0,0)}
-   done(null,cv)}).catch(e=>done(e,cv));return cv}});return new Lyr({maxZoom:19,...opt})}
-const tileLL=c=>({nw:map.unproject([c.x*256,c.y*256],c.z),se:map.unproject([(c.x+1)*256,(c.y+1)*256],c.z)});
+/* maschera del mare per ogni tessera, presa dalla mappa OSM: 1 = mare, 0 = terra, valori intermedi sul bordo (costa sfumata).
+   Le scritte e le rotte disegnate sul mare (azzurre) contano come mare, così non restano buchi. Condivisa da tutti gli strati. */
+const MASKS=new Map();
+function seaMask(c){const k=`${c.z}/${c.x}/${c.y}`;if(MASKS.has(k))return MASKS.get(k);
+ const p=ldImg(`https://tile.openstreetmap.org/${k}.png`).then(im=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,256,256).data,m=new Float32Array(65536);
+  for(let i=0,q=0;i<65536;i++,q+=4){const r=d[q],g=d[q+1],b=d[q+2],dist=Math.abs(r-170)+Math.abs(g-211)+Math.abs(b-223);
+   m[i]=dist<20?1:b-r>35&&b>=g-10?1:dist<70?(70-dist)/50:0}
+  return m});
+ p.catch(()=>MASKS.delete(k));MASKS.set(k,p);if(MASKS.size>500)MASKS.delete(MASKS.keys().next().value);return p}
+/* strato che colora solo il mare: sulla terra resta trasparente, quindi funziona sopra qualsiasi mappa di sfondo */
+function seaLayer(paint,opt){const Lyr=L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+  Promise.resolve().then(()=>paint(c)).catch(()=>null).then(src=>{if(!src){done(null,cv);return}
+   return seaMask(c).then(m=>{const o=x.createImageData(256,256),d=o.data;
+    for(let i=0,q=0;i<65536;i++,q+=4){const a=src[q+3]*opt.alpha*m[i];if(a>0){d[q]=src[q];d[q+1]=src[q+1];d[q+2]=src[q+2];d[q+3]=a}}
+    x.putImageData(o,0,0);done(null,cv)})}).catch(e=>done(e,cv));return cv}});
+ return new Lyr({maxZoom:19,...opt})}
+const tileLL=c=>({nw:L.CRS.EPSG3857.pointToLatLng(L.point(c.x*256,c.y*256),c.z),se:L.CRS.EPSG3857.pointToLatLng(L.point((c.x+1)*256,(c.y+1)*256),c.z)});
 function srcCanvas(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';return[c,x]}
 let FIMG=null;const fimg=()=>FIMG||(FIMG=ldImg('fondali/fondali_fill.png'));
 const fondali=seaLayer(async c=>{const im=await fimg(),{nw,se}=tileLL(c),x0=FM.lon0-FM.step/2,y0=FM.lat1+FM.step/2;
@@ -258,7 +302,13 @@ const AMP_INFO={A:{n:'Zona A – riserva integrale',c:'#c0262d',t:'Vietato l\'ac
  Bs:{n:'Zona Bs – riserva generale speciale',c:'#e8603c',t:'Pesca subacquea e pesca sportiva non consentite; niente balneazione.'},
  C:{n:'Zona C – riserva parziale',c:'#e0a106',t:'Pesca subacquea non consentita. Pesca con canna solo autorizzata e contingentata dal gestore.'}};
 const divieti=L.layerGroup();
-Object.entries(AMP_MZ).forEach(([z,pts])=>{const i=AMP_INFO[z];L.polygon(pts,{color:i.c,weight:2,fillColor:i.c,fillOpacity:z==='C'?.12:.25,interactive:false}).addTo(divieti)});
+/* zone dell'AMP disegnate solo sul mare (i confini "in costa" del decreto sono rette che taglierebbero la terra) */
+divieti.addLayer(seaLayer(c=>{const ox=c.x*256,oy=c.y*256,nw=L.CRS.EPSG3857.pointToLatLng(L.point(ox,oy),c.z),se=L.CRS.EPSG3857.pointToLatLng(L.point(ox+256,oy+256),c.z);
+ if(se.lat>38.29||nw.lat<38.25||nw.lng>15.26||se.lng<15.21)return null;
+ const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d',{willReadFrequently:true});
+ ['C','Bs','B1','B2','A'].forEach(z=>{const i=AMP_INFO[z];x.beginPath();AMP_MZ[z].forEach(([la,lo],j)=>{const p=L.CRS.EPSG3857.latLngToPoint(L.latLng(la,lo),c.z);x[j?'lineTo':'moveTo'](p.x-ox,p.y-oy)});x.closePath();
+  x.globalAlpha=z==='C'?.2:.38;x.fillStyle=i.c;x.fill();x.globalAlpha=1;x.lineWidth=2;x.strokeStyle=i.c;x.stroke()});
+ return x.getImageData(0,0,256,256).data},{alpha:1,attribution:'Zonazione AMP: DM 26/11/2018'}));
 divieti.addTo(map);
 function inPoly(pt,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>pt.lat)!==(yj>pt.lat))&&(pt.lon<(xj-xi)*(pt.lat-yi)/(yj-yi)+xi))ins=!ins}return ins}
 /* VINCOLI VICINI da OpenStreetMap (© contributori OSM, ODbL): spiagge, porti/approdi, rotte dei traghetti entro ~1,2 km.
@@ -687,9 +737,28 @@ let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(d
 /* =====================================================================
    PANNELLO
    ===================================================================== */
-function rowHTML(p){const s=data.get(key(p)),r=s?s[nowIdx(s)]:null,k=rate(r);
- const extra=r?`${f(r.ws)} kn · ${f(r.hs,1)} m${r.rm?` · ${r.rm}`:''}`:'';
- return `<button class="row" data-k="${esc(key(p))}"><span class="dot" style="background:${RC[k]}"></span><span class="n">${esc(p.n)}<span class="z">${esc(p.z||'Il mio spot')}</span></span><span class="k">${extra}</span></button>`}
+function rowHTML(p){const s=data.get(key(p)),r=s?rowAt(s,Date.now()):null,amp=zonaAMP(p),k=amp?1:rate(r);
+ const lab=amp?'Vietato (AMP)':r&&ventoControCorrente(r)?'Vento contro rema':RL[k];
+ const w=r&&r.ws!=null?`<span class="c" title="${VENTI[oct(r.wd)]}">${arrow(r.wd+180)}${f(r.ws)}<small>kn</small></span>`:'<span class="c mu">–</span>';
+ const o=r&&r.hs!=null?`<span class="c">${f(r.hs,1)}<small>m</small></span>`:'<span class="c mu">–</span>';
+ const rm=!r||!r.rm?'<span class="c mu">–</span>':r.rm==='stanca'?'<span class="c mu">stanca</span>':`<span class="c ${r.rm==='montante'?'up':'dn'}">${r.rm==='montante'?'↑':'↓'}${f(r.cv,1)}</span>`;
+ return `<button class="row r2" data-k="${esc(key(p))}"><span class="dot" style="background:${RC[k]}"></span><span class="n"><span>${esc(p.n)}</span><span class="z" style="color:${RC[k]}">${lab}</span></span>${w}${o}${rm}</button>`}
+/* riepilogo di adesso su tutta la zona */
+function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(key(p));return s?{p,r:rowAt(s,now)}:null}).filter(x=>x&&x.r&&x.r.ws!=null);
+ if(!rows.length)return'';
+ const ws=rows.map(x=>x.r.ws),hs=rows.map(x=>x.r.hs).filter(v=>v!=null),dirs=new Array(8).fill(0);rows.forEach(x=>dirs[oct(x.r.wd)]++);
+ const dm=dirs.indexOf(Math.max(...dirs)),good=rows.filter(x=>!zonaAMP(x.p)&&rate(x.r)===3),sk=sky(dayStartOf(now));
+ let rv='n.d.',rx='',rc='inherit';
+ if(REMA){const v=remaAt(now)*MS2KN,st=stanche(now,now+30*3600e3,0)[0];rv=Math.abs(v)<0.5?'Stanca':`${v>0?'↑ Montante':'↓ Scendente'} ${Math.abs(v).toFixed(1)} kn`;
+  rc=Math.abs(v)<0.5?'inherit':v>0?'var(--up)':'var(--down)';rx=st?`stanca alle <b>${hm(st.ms)}</b> (±${stancaErr(st.ms)} min), poi ${st.poi}`:''}
+ const mm=a=>a.length?`${f(Math.min(...a),a===hs?1:0)}–${f(Math.max(...a),a===hs?1:0)}`:'–';
+ return `<div class="sum">
+ <div class="s"><b>Rema sulla sella</b><div class="v" style="color:${rc}">${rv}</div><div class="x">${rx}</div></div>
+ <div class="s"><b>Vento</b><div class="v">${mm(ws)} kn</div><div class="x">${VENTI[dm]} prevalente</div></div>
+ <div class="s"><b>Onda</b><div class="v">${mm(hs)} m</div><div class="x">${Math.max(...hs)<=.4?'mare calmo':Math.max(...hs)<=.8?'poco mosso':'mosso'}</div></div>
+ <div class="s"><b>Luna</b><div class="v">${sk.name}</div><div class="x">${sk.maree==='viva'?'maree vive · ':sk.maree==='morta'?'maree morte · ':''}alba ${hm(sk.sun.rise)}, tramonto ${hm(sk.sun.set)}</div></div></div>
+ <div class="okbar${good.length?'':' no'}"><span class="dot" style="background:${good.length?RC[3]:RC[1]}"></span>${good.length?`<span><b>${good.length} spot su ${rows.length}</b> con condizioni buone adesso</span>`:'<span>Adesso nessuno spot con condizioni buone</span>'}</div>`}
+const sec=(t,hint,body,open)=>`<details class="sec"${open?' open':''}><summary>${t}${hint?`<span class="hint">${hint}</span>`:''}</summary><div class="in">${body}</div></details>`;
 /* migliori finestre di giorno (indice Buono per almeno 2 ore di fila) su tutti gli spot */
 function bestWindows(){const out=[],now=Date.now();
  [...SPOTS,...mine].forEach(p=>{const s=data.get(key(p));if(!s||zonaAMP(p))return;let cur=null;
@@ -704,21 +773,27 @@ function bestHTML(){const w=bestWindows();if(!w.length)return`<h3>Migliori uscit
  return `<h3>Migliori uscite dei prossimi giorni</h3><div class="list">${w.slice(0,9).map(x=>`<button class="row" data-k="${esc(key(x.p))}"><span class="dot" style="background:${RC[3]}"></span><span class="n">${dayName(x.t0)} · ${hm(x.t0)}–${hm(x.t1+3600e3)}<span class="z">${esc(x.p.n)}</span></span><span class="k">vento ≤${f(x.ws)} kn · onda ≤${f(x.hs,1)} m</span></button>`).join('')}</div>`}
 function showList(){
  sel=null;if(innerWidth<900&&$('sheet').className!=='big')setSheet('min');
- const groups=['Stretto · Sicilia','Stretto · Calabria','Tirreno','Ionio'];
- let h=`<h2>Oggi sullo Stretto</h2><div class="sub">Tocca uno spot, oppure <b>un punto qualsiasi del mare</b> sulla mappa: nello Stretto vedi la rema proprio in quel punto, con stanche e profondità.</div>
- <h3>Luna, sole e maree</h3>${moonCard()}<h3>Correnti dello Stretto</h3>${remaCard(null,1)}`;
- h+=diaryHTML();
- if(mine.length)h+=`<h3>I miei spot</h3><div class="list">${mine.map(rowHTML).join('')}</div>`;
- groups.forEach(g=>{h+=`<h3>${g}</h3><div class="list">${SPOTS.filter(p=>p.z===g).map(rowHTML).join('')}</div>`});
- h+=bestHTML();
- h+=`<h3>Regole per la pesca in apnea</h3><div class="card" style="font-size:14px;line-height:1.5">
+ const groups=['Stretto · Sicilia','Stretto · Calabria','Tirreno','Ionio'],now=Date.now();
+ const oggi=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+ let h=`<h2>Oggi sullo Stretto</h2><div class="sub">${oggi} · tocca uno spot o un punto del mare per i dettagli</div>${nowSummary()}`;
+ h+=`<div class="lh"><span></span><span>Spot adesso</span><span>Vento</span><span>Onda</span><span>Rema</span></div>`;
+ if(mine.length)h+=`<div class="grp">I miei spot</div><div class="list">${mine.map(rowHTML).join('')}</div>`;
+ groups.forEach(g=>{h+=`<div class="grp">${g}</div><div class="list">${SPOTS.filter(p=>p.z===g).map(rowHTML).join('')}</div>`});
+ const st=REMA?stanche(now,now+30*3600e3,0)[0]:null,bw=bestWindows(),sk=sky(dayStartOf(now));
+ h+=`<div style="height:6px"></div>`;
+ h+=sec('Correnti: grafico e stanche',st?`prossima stanca ${hm(st.ms)}`:'',remaCard(null,1),true);
+ h+=sec('Migliori uscite',bw.length?`${bw.length} finestre buone`:'nessuna finestra buona',bestHTML().replace(/^<h3>.*?<\/h3>/,''));
+ h+=sec('Luna, sole e maree',sk.name,moonCard());
+ h+=sec('Il mio diario',DIARY.length?`${DIARY.length} uscite`:'vuoto',diaryHTML().replace(/^<h3>.*?<\/h3>/,''));
+ h+=sec('Regole per la pesca in apnea','',`<div class="card" style="font-size:14px;line-height:1.5">
  <b>Distanze</b> (DPR 1639/1968, art. 129): almeno <b>500 m</b> dalle spiagge frequentate dai bagnanti; <b>100 m</b> da impianti fissi da pesca e reti da posta; <b>100 m</b> dalle navi ancorate fuori dai porti; mai nelle zone di transito in entrata e uscita dai porti.<br>
  <b>Segnalazione</b>: galleggiante con bandiera rossa a striscia bianca diagonale; resta entro <b>50 m</b> dalla bandiera (o dal mezzo d'appoggio con la bandiera issata).<br>
  <b>Quando e chi</b>: solo di giorno, solo dai 16 anni; vietato attraversare zone di bagnanti con il fucile carico; vietati gli autorespiratori.<br>
- <b>Aree protette</b>: nell'AMP Capo Milazzo la pesca subacquea non è consentita (zone in rosso, arancio e giallo sulla mappa).<br>
- <span class="sub">Promemoria indicativo: valgono sempre le ordinanze della Capitaneria di porto di Messina e di Milazzo, che possono aggiungere divieti locali.</span></div>`;
+ <b>Aree protette</b>: nell'AMP Capo Milazzo la pesca subacquea non è consentita (zone colorate sulla mappa).<br>
+ <span class="sub">Promemoria indicativo: valgono sempre le ordinanze della Capitaneria di porto di Messina e di Milazzo, che possono aggiungere divieti locali.</span></div>`);
  h+=disclaimer();
  $('body').innerHTML=h;drawRemaFigs();bindDiary();
+ $('body').querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)drawRemaFigs()}));
  $('body').querySelectorAll('.row').forEach(b=>b.onclick=()=>{const p=[...SPOTS,...mine].find(x=>key(x)===b.dataset.k);if(p){map.setView([p.lat,p.lon],12);showSpot(p)}});
 }
 function disclaimer(){return `<p class="note">Vento e cielo: ${MULTI?'modello italiano ICON-2I di ItaliaMeteo (2 km) per i primi giorni, poi ECMWF (9 km); quando i due modelli non sono d\'accordo il vento è segnato come incerto e l\'indice usa il valore più forte':'scelta automatica di Open-Meteo (modelli dedicati non raggiungibili)'}. Mare: Open-Meteo Marine e Copernicus. Previsioni indicative: non uscire mai da solo e valuta sempre il mare sul posto.</p>`}
