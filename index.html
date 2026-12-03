@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MareStretto">
 <meta name="theme-color" content="#0a4d66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <title>MareStretto – meteo marino</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -488,7 +491,11 @@ async function refresh(){
   REMA=blendRema(lv||remaFromMoon(res[0].map(r=>r.ms)),O);
   all.forEach((p,i)=>data.set(key(p),applyRema(p,res[i])));
   drawMarkers();
-  const d=new Date();$('upd').textContent=`Aggiornato alle ${pad(d.getHours())}:${pad(d.getMinutes())} · ${MULTI?'ICON-2I + ECMWF':'Open-Meteo automatico'}`;
+  const d=new Date();
+  if(navigator.onLine===false){let t=null;try{t=localStorage.getItem('ultimoAgg')}catch(e){}
+   $('upd').textContent=`Offline · previsioni salvate${t?' alle '+hm(+t):''}`}
+  else{try{localStorage.setItem('ultimoAgg',String(Date.now()))}catch(e){}
+   $('upd').textContent=`Aggiornato alle ${pad(d.getHours())}:${pad(d.getMinutes())} · ${MULTI?'ICON-2I + ECMWF':'Open-Meteo automatico'}`}
   sel?showSpot(sel):showList();
  }catch(e){$('upd').textContent='Errore di rete';$('body').innerHTML=`<div class="err">Non riesco a scaricare le previsioni (${esc(e.message)}). Controlla la connessione e premi aggiorna.</div>`}
 }
@@ -556,11 +563,23 @@ let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(d
 function rowHTML(p){const s=data.get(key(p)),r=s?s[nowIdx(s)]:null,k=rate(r);
  const extra=r?`${f(r.ws)} kn · ${f(r.hs,1)} m${r.rm?` · ${r.rm}`:''}`:'';
  return `<button class="row" data-k="${esc(key(p))}"><span class="dot" style="background:${RC[k]}"></span><span class="n">${esc(p.n)}<span class="z">${esc(p.z||'Il mio spot')}</span></span><span class="k">${extra}</span></button>`}
+/* migliori finestre di giorno (indice Buono per almeno 2 ore di fila) su tutti gli spot */
+function bestWindows(){const out=[],now=Date.now();
+ [...SPOTS,...mine].forEach(p=>{const s=data.get(key(p));if(!s)return;let cur=null;
+  const close=()=>{if(cur&&cur.n>=2)out.push(cur);cur=null};
+  s.forEach(r=>{if(r.ms<now-3600e3){return}const sk=sky(dayStartOf(r.ms));const day=sk.sun.rise&&r.ms>=sk.sun.rise+1800e3&&r.ms<=sk.sun.set-3600e3;
+   if(day&&rate(r)===3){if(!cur)cur={p,t0:r.ms,t1:r.ms,n:0,ws:0,hs:0,rm:r.rm};cur.t1=r.ms;cur.n++;cur.ws=Math.max(cur.ws,r.ws||0);cur.hs=Math.max(cur.hs,r.hs||0)}else close()});close()});
+ out.sort((a,b)=>a.t0-b.t0||b.n-a.n);
+ /* al massimo 2 finestre per giorno per non riempire la lista: le più lunghe */
+ const byDay={};out.forEach(w=>{const d=dayStartOf(w.t0);(byDay[d]=byDay[d]||[]).push(w)});
+ return Object.keys(byDay).sort().flatMap(d=>byDay[d].sort((a,b)=>b.n-a.n).slice(0,3).sort((a,b)=>a.t0-b.t0))}
+function bestHTML(){const w=bestWindows();if(!w.length)return`<h3>Migliori uscite dei prossimi giorni</h3><p class="sub">Nessuna finestra con condizioni buone di giorno nei prossimi ${DAYS} giorni.</p>`;
+ return `<h3>Migliori uscite dei prossimi giorni</h3><div class="list">${w.slice(0,9).map(x=>`<button class="row" data-k="${esc(key(x.p))}"><span class="dot" style="background:${RC[3]}"></span><span class="n">${dayName(x.t0)} · ${hm(x.t0)}–${hm(x.t1+3600e3)}<span class="z">${esc(x.p.n)}</span></span><span class="k">vento ≤${f(x.ws)} kn · onda ≤${f(x.hs,1)} m</span></button>`).join('')}</div>`}
 function showList(){
  sel=null;
  const groups=['Stretto · Sicilia','Stretto · Calabria','Tirreno','Ionio'];
  let h=`<h2>Oggi sullo Stretto</h2><div class="sub">Tocca uno spot, oppure <b>un punto qualsiasi del mare</b> sulla mappa: nello Stretto vedi la rema proprio in quel punto, con stanche e profondità.</div>
- <h3>Luna, sole e maree</h3>${moonCard()}<h3>Correnti dello Stretto</h3>${remaCard(null,1)}`;
+ ${bestHTML()}<h3>Luna, sole e maree</h3>${moonCard()}<h3>Correnti dello Stretto</h3>${remaCard(null,1)}`;
  h+=diaryHTML();
  if(mine.length)h+=`<h3>I miei spot</h3><div class="list">${mine.map(rowHTML).join('')}</div>`;
  groups.forEach(g=>{h+=`<h3>${g}</h3><div class="list">${SPOTS.filter(p=>p.z===g).map(rowHTML).join('')}</div>`});
@@ -705,6 +724,10 @@ $('gps').onclick=()=>{if(!navigator.geolocation){$('upd').textContent='GPS non d
   ()=>{$('upd').textContent='Posizione non consentita'},{enableHighAccuracy:true,timeout:10000})};
 
 refresh();
+/* funzionamento senza rete: service worker (solo su sito https) */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener('online',()=>{data.clear();refresh()});
+window.addEventListener('offline',()=>{$('upd').textContent='Offline · uso le previsioni salvate'});
 }
 </script>
 </body>
