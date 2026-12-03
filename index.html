@@ -222,24 +222,24 @@ const vinc=L.layerGroup().addTo(map);const vCache=new Map();
 function segDist(p,a,b){const kx=111320*Math.cos(p.lat*Math.PI/180),ky=110540;const ax=(a.lon-p.lon)*kx,ay=(a.lat-p.lat)*ky,bx=(b.lon-p.lon)*kx,by=(b.lat-p.lat)*ky;
  const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1)));return Math.hypot(ax+t*dx,ay+t*dy)}
 function lineDist(p,g){let m=1e9;for(let i=1;i<g.length;i++)m=Math.min(m,segDist(p,g[i-1],g[i]));return g.length===1?segDist(p,g[0],g[0]):m}
-async function vincoli(p){const k=p.lat.toFixed(2)+','+p.lon.toFixed(2)+'|'+p.lat.toFixed(4)+','+p.lon.toFixed(4);if(vCache.has(k))return vCache.get(k);
- const r=1200,q=`[out:json][timeout:20];(way(around:${r},${p.lat},${p.lon})["natural"="beach"];way(around:${r},${p.lat},${p.lon})["landuse"="harbour"];way(around:${r},${p.lat},${p.lon})["harbour"];way(around:${r},${p.lat},${p.lon})["leisure"="marina"];way(around:${r},${p.lat},${p.lon})["route"="ferry"];relation(around:${r},${p.lat},${p.lon})["route"="ferry"];);out geom;`;
- /* tre server in parallelo, vince la prima risposta valida; GET così il service worker la salva per l'uso offline */
- let j=null;try{j=await Promise.any(OVP.map(ep=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);
-  return fetch(ep+'?data='+encodeURIComponent(q),{signal:c.signal}).then(res=>{if(!res.ok)throw new Error(res.status);return res.json()})}))}catch(e){j=null}
- if(!j)return null;const F=[];
- j.elements.forEach(e=>{const t=e.tags||{};const kind=t.route==='ferry'?'traghetti':t.natural==='beach'?'spiaggia':'porto';
-  const geoms=e.type==='relation'?(e.members||[]).filter(m=>m.geometry).map(m=>m.geometry):[e.geometry||[]];
-  geoms.forEach(g=>{if(g.length)F.push({kind,g,name:t.name||'',closed:g.length>3&&g[0].lat===g[g.length-1].lat&&g[0].lon===g[g.length-1].lon})})});
+let TRAG=null;const tragLoad=fetch('vincoli/traghetti.json').then(r=>r.json()).then(d=>{TRAG=d.map(([n,c])=>({kind:'traghetti',name:n,g:c.map(([la,lo])=>({lat:la,lon:lo})),closed:false}));
+ TRAG.forEach(f=>L.polyline(f.g.map(x=>[x.lat,x.lon]),{color:'#7a3cc8',weight:2.5,dashArray:'6 6',opacity:.8,interactive:false}).addTo(divieti))}).catch(()=>{});
+async function vincoli(p){const k=p.lat.toFixed(4)+','+p.lon.toFixed(4);if(vCache.has(k))return vCache.get(k);await tragLoad;
+ const r=900,q=`[out:json][timeout:12];(way(around:${r},${p.lat},${p.lon})["natural"="beach"];way(around:${r},${p.lat},${p.lon})["landuse"="harbour"];way(around:${r},${p.lat},${p.lon})["leisure"="marina"];);out geom;`;
+ /* porti e spiagge: tre server in parallelo, vince la prima risposta valida (GET, così resta in memoria per l'offline) */
+ let j=null;try{j=await Promise.any(OVP.map(ep=>{const c=new AbortController();setTimeout(()=>c.abort(),12000);
+  return fetch(ep+'?data='+encodeURIComponent(q),{signal:c.signal}).then(res=>res.text()).then(t=>JSON.parse(t))}))}catch(e){j=null}
+ const F=[...(TRAG||[])];
+ if(j)j.elements.forEach(e=>{const t=e.tags||{},g=e.geometry||[];if(!g.length)return;F.push({kind:t.natural==='beach'?'spiaggia':'porto',g,name:t.name||'',closed:g.length>3&&g[0].lat===g[g.length-1].lat&&g[0].lon===g[g.length-1].lon})});
  const best={};F.forEach(f=>{const d=f.closed&&f.kind!=='traghetti'&&inPoly(p,f.g.map(x=>[x.lat,x.lon]))?0:lineDist(p,f.g);if(!best[f.kind]||d<best[f.kind].d)best[f.kind]={d,name:f.name}});
- const out={F,best};vCache.set(k,out);return out}
+ const out={F:F.filter(f=>f.kind!=='traghetti'),best,osm:!!j};if(j)vCache.set(k,out);return out}
 function vincoliHTML(v){if(!v)return'<p class="sub">Controllo di spiagge, porti e traghetti non disponibile ora (servizio OpenStreetMap non raggiungibile).</p>';
  const b=v.best,w=[];
  if(b.porto)w.push(b.porto.d===0?`<b>Sei dentro un'area portuale</b>${b.porto.name?' ('+esc(b.porto.name)+')':''}: pesca vietata.`:b.porto.d<400?`<b>Porto o approdo a ~${Math.round(b.porto.d)} m</b>${b.porto.name?' ('+esc(b.porto.name)+')':''}: vietata la pesca nelle zone di transito in entrata e uscita.`:'');
  if(b.traghetti&&b.traghetti.d<400)w.push(`<b>Rotta dei traghetti a ~${Math.round(b.traghetti.d)} m</b>: zona di transito, pericolosa e vietata alla pesca.`);
  if(b.spiaggia&&b.spiaggia.d<500)w.push(`<b>Spiaggia a ~${Math.round(b.spiaggia.d)} m</b>${b.spiaggia.name?' ('+esc(b.spiaggia.name)+')':''}: se ci sono bagnanti, pesca subacquea vietata entro 500 m.`);
  const ok=w.filter(Boolean);
- return `<div class="win ${ok.length?'no':''}">${ok.length?ok.join('<br>'):'Nessuna spiaggia, porto o rotta dei traghetti mappata entro 400–500 m.'}<br><span class="sub">Dati OpenStreetMap, possono essere incompleti: controlla sempre sul posto e le ordinanze della Capitaneria.</span></div>`}
+ return `<div class="win ${ok.length?'no':''}">${ok.length?ok.join('<br>'):(v.osm?'Nessuna spiaggia, porto o rotta dei traghetti mappata entro 400–500 m.':'Nessuna rotta dei traghetti entro 400 m.')}${v.osm?'':'<br><b>Porti e spiagge non verificati ora</b> (servizio OpenStreetMap lento): controlla a vista.'}<br><span class="sub">Dati OpenStreetMap, possono essere incompleti: controlla sempre sul posto e le ordinanze della Capitaneria.</span></div>`}
 function drawVincoli(v){vinc.clearLayers();if(!v)return;const st={traghetti:{color:'#7a3cc8',weight:3,dashArray:'6 6'},porto:{color:'#c0262d',weight:2},spiaggia:{color:'#e0a106',weight:4}};
  v.F.forEach(f=>{const ll=f.g.map(x=>[x.lat,x.lon]);(f.closed&&f.kind==='porto'?L.polygon(ll,{...st.porto,fillOpacity:.15,interactive:false}):L.polyline(ll,{...st[f.kind],interactive:false})).addTo(vinc)})}
 function zonaAMP(p){for(const z of['A','Bs','B1','B2','C'])if(inPoly(p,AMP_MZ[z]))return AMP_INFO[z];return null}
