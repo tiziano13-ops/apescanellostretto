@@ -160,8 +160,24 @@ const bathy=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emo
 const iso=L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:contours',format:'image/png',transparent:true,attribution:'EMODnet'});
 const seam=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenSeaMap'});
 osm.addTo(map);
+/* Fondali dettagliati: rilievi multibeam MaGIC (Dip. Protezione Civile / CNR-IGAG, CC BY 4.0), griglia ~50 m.
+   Elaborati in fondali/ dallo script tools/build_fondali.py */
+const FM={lat0:37.75,lat1:38.45,lon0:14.25,lon1:15.85,step:0.0005,w:3201,h:1401};
+const FB=[[FM.lat0-FM.step/2,FM.lon0-FM.step/2],[FM.lat1+FM.step/2,FM.lon1+FM.step/2]];
+const MAGIC_ATTR='Fondali © MaGIC – Protezione Civile / CNR-IGAG (CC BY 4.0)';
+const fondali=L.imageOverlay('fondali/fondali.png',FB,{opacity:.85,attribution:MAGIC_ATTR});
+const isoCanvas=L.canvas({padding:.3});
+const isobate=L.layerGroup();let isoLines=[];
+const ISO_STYLE=z=>z===10||z===50||z===100||z===500||z===1000?{color:'#0b3d5c',weight:1.6,opacity:.9}:{color:'#0b3d5c',weight:.8,opacity:.6};
+const isoMinZoom=z=>z<=50?(z%10?13:11):z<=200?10:9; // le isobate fitte compaiono solo zoomando
+function isoRefresh(){if(!map.hasLayer(isobate))return;const zm=map.getZoom();isoLines.forEach(o=>{const on=zm>=isoMinZoom(o.z);if(on&&!isobate.hasLayer(o.l))isobate.addLayer(o.l);if(!on&&isobate.hasLayer(o.l))isobate.removeLayer(o.l)})}
+fetch('fondali/isobate.json').then(r=>r.json()).then(js=>{
+ isoLines=js.map(([z,c])=>{const l=L.polyline(c.map(([x,y])=>[y,x]),{...ISO_STYLE(z),renderer:isoCanvas,interactive:true});l.bindTooltip(`${z} m`,{sticky:true});return{z,l}});
+ isoRefresh()}).catch(()=>{});
+map.on('zoomend',isoRefresh);map.on('overlayadd',e=>{if(e.layer===isobate)isoRefresh()});
+fondali.addTo(map);isobate.addTo(map);
 L.control.layers({'Mappa':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {'Fondali – profondità':bathy,'Fondali – isobate':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {'Fondali dettagliati (rilievo ~50 m)':fondali,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
@@ -305,14 +321,27 @@ const remaFactor=p=>Math.max(0.08,Math.exp(-distKm(p,SILL)/10)); // più forte s
 
 /* profondità del punto (EMODnet Bathymetry). null = nessun dato */
 const depthCache=new Map();
+/* profondità dal rilievo MaGIC: l'immagine prof.png contiene i decimetri (R*256+G), A=0 dove manca il dato */
+let PROF=null;
+function loadProf(){if(PROF)return PROF;PROF=new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';
+ im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(im,0,0);res({w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data})}catch(e){res(null)}};
+ im.onerror=()=>res(null);im.src='fondali/prof.png'});return PROF}
+async function depthMagic(p){if(p.lat<FM.lat0||p.lat>FM.lat1||p.lon<FM.lon0||p.lon>FM.lon1)return null;const P=await loadProf();if(!P)return null;
+ /* media pesata delle 4 celle vicine con dato, per non saltare tra una cella e l'altra */
+ const fy=(FM.lat1-p.lat)/FM.step,fx=(p.lon-FM.lon0)/FM.step,y0=Math.floor(fy),x0=Math.floor(fx);let s=0,w=0;
+ for(const[dy,dx]of[[0,0],[0,1],[1,0],[1,1]]){const y=y0+dy,x=x0+dx;if(y<0||x<0||y>=P.h||x>=P.w)continue;const i=(y*P.w+x)*4;if(!P.d[i+3])continue;
+  const wt=(1-Math.abs(fy-y))*(1-Math.abs(fx-x));s+=wt*(P.d[i]*256+P.d[i+1])/10;w+=wt}
+ return w>0.05?s/w:null}
 async function depthAt(p){const k=key(p);if(depthCache.has(k))return depthCache.get(k);
+ const mg=await depthMagic(p).catch(()=>null);if(mg!=null){const o={ok:true,m:mg,land:false,src:'MaGIC'};depthCache.set(k,o);return o}
  let out;try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),7000);
   const r=await fetch(`https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(${p.lon.toFixed(5)}%20${p.lat.toFixed(5)})`,{signal:c.signal});clearTimeout(tm);
   if(!r.ok)throw new Error();const j=await r.json();const v=j&&(j.avg??j.smoothed);
   /* EMODnet: valori negativi = mare (profondità), positivi = terraferma (quota) */
-  out=(v==null||isNaN(v))?{ok:true,m:null,land:false}:{ok:true,m:v<0?-v:null,land:v>=0}}catch(e){out={ok:false,m:null,land:false}}
+  out=(v==null||isNaN(v))?{ok:true,m:null,land:false,src:'EMODnet'}:{ok:true,m:v<0?-v:null,land:v>=0,src:'EMODnet'}}catch(e){out={ok:false,m:null,land:false}}
  depthCache.set(k,out);return out}
-const depthTxt=d=>!d||!d.ok?'':d.land?'Questo punto è sulla terraferma':d.m==null?'Nessun dato di fondale qui':`Fondale circa ${Math.round(d.m)} m`;
+const depthTxt=d=>!d||!d.ok?'':d.land?'Questo punto è sulla terraferma':d.m==null?'Nessun dato di fondale qui':`Fondale circa ${Math.round(d.m)} m${d.src==='MaGIC'?' (rilievo 50 m)':''}`;
 /* direzione della montante secondo l'asse locale dello Stretto (la scendente è opposta) */
 const axisDir=p=>p.lat>=38.25?35:p.lat>=38.17?18:5;
 /* scarto orario locale (minuti) impostato dall'utente: + = la corrente arriva dopo la sella */
@@ -465,7 +494,7 @@ async function showSpot(p){
   ${curTile}
   <div class="tile"><b>Acqua</b><div class="v">${f(r.sst,1)} °C</div><div class="x">Aria ${f(r.ta)} °C · ${WC(r.wc)}</div></div>
   ${r.sl!=null?`<div class="tile"><b>Marea</b><div class="v">${Math.round(r.sl*100)>0?'+':''}${Math.round(r.sl*100)||0} cm</div><div class="x">${slTrend}</div></div>`:''}
-  <div class="tile" id="deptile" hidden><b>Fondale</b><div class="v" id="depv">–</div><div class="x">media sulla cella EMODnet (~115 m)</div></div>
+  <div class="tile" id="deptile" hidden><b>Fondale</b><div class="v" id="depv">–</div><div class="x" id="depx">dal rilievo dei fondali</div></div>
   <div class="tile"><b>Luna</b><div class="v">${moonSVG(sk.k,sk.wax).replace('<svg','<svg style="width:24px;height:24px"')}${sk.illum}%</div><div class="x">${sk.name}${sk.maree?` · maree ${sk.maree==='viva'?'vive':'morte'}`:''}</div></div>
  </div>
  <div class="win ${win?'':'no'}">${wtxt}</div>
@@ -479,7 +508,7 @@ async function showSpot(p){
  <h3>Luna e sole</h3>${moonCard()}
  ${disclaimer()}`;
  $('body').innerHTML=h;$('body').scrollTop=0;drawRemaFigs();
- depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.round(d.m)} m`});
+ depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.round(d.m)} m`;$('depx').textContent=d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
  $('back').onclick=()=>{showList();setSheet('')};
  if($('save'))$('save').onclick=()=>openDlg(p);
  $('body').querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const d=+b.dataset.off;
