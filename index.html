@@ -709,6 +709,11 @@ async function refresh(){
   if(!lv&&R)lv=remaFromLevels(R);
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
   REMA=blendRema(lv||remaFromMoon(res[0].map(r=>r.ms)),O);
+  if(/debug/.test(location.search)){const base=lv,d0=dayStartOf(Date.now()),at=(P,ms)=>{const p=P.pts;for(let i=1;i<p.length;i++)if(ms<=p[i].ms){const a=p[i-1],b=p[i];return a.v+(b.v-a.v)*(ms-a.ms)/(b.ms-a.ms)}return null};
+   let t='ora_solare|armonica|finale\n';for(let k=0;k<=96;k++){const ms=d0+k*900e3+3600e3*0; /* ora solare = UTC+1 */const hh=new Date(ms+3600e3).toISOString().slice(11,16);
+    t+=`${hh}|${base?(at(base,ms)*MS2KN).toFixed(2):'-'}|${(at(REMA,ms)*MS2KN).toFixed(2)}\n`}
+   t+='obs:'+JSON.stringify(REMA.obs||null)+' obspts:'+(O?O.pts.map(p=>new Date(p.ms+3600e3).toISOString().slice(11,16)+'='+(p.v*MS2KN).toFixed(2)).join(','):'none');
+   let pre=document.getElementById('dbg');if(!pre){pre=document.createElement('pre');pre.id='dbg';pre.style.cssText='position:fixed;left:0;top:0;z-index:5000;background:#fff;font-size:10px;max-height:40vh;overflow:auto';document.body.appendChild(pre)}pre.textContent=t}
   all.forEach((p,i)=>data.set(key(p),applyRema(p,res[i])));
   drawMarkers();if(window.FXR)FXR();
   const d=new Date();
