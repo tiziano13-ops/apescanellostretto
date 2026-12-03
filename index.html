@@ -978,11 +978,11 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  function axisAt(lat,lon){let su=0,sv=0;const k=.79;for(let i=0;i<AX.length-1;i++){const[a1,o1]=AX[i],[a2,o2]=AX[i+1];const ax=(o2-o1)*k,ay=a2-a1,px=(lon-o1)*k,py=lat-a1;
    const t=Math.max(0,Math.min(1,(px*ax+py*ay)/(ax*ax+ay*ay))),d=(px-ax*t)**2+(py-ay*t)**2,w=1/(d+4e-5)**1.5,n=Math.hypot(ax,ay);su+=w*ax/n;sv+=w*ay/n}return Math.atan2(su,sv)}
  /* --- particelle --- */
- const TW=9,TRm=18; // lunghezza delle scie: vento, rema
+ const TW=9,TRm=14; // lunghezza delle scie: vento, rema
  const mk=(x,y,life)=>({x,y,t:[[x,y]],a:0,life});
  function spawnW(){return mk(Math.random()*W,Math.random()*H,60+Math.random()*60)}
  let RC0=[],A=[];function candR(){RC0=[];for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&seaPx(x,y))RC0.push([x,y])}
-  if(on.r){const n=Math.round(Math.min(800,RC0.length/8));if(R.length<n)while(R.length<n)R.push(null);else R.length=n;
+  if(on.r){const n=Math.round(Math.min(900,RC0.length/6.5));if(R.length<n)while(R.length<n)R.push(null);else R.length=n;
    const m=Math.round(Math.min(45,RC0.length/160));if(A.length<m)while(A.length<m)A.push(null);else A.length=m}}
  function spawnR(life=35+Math.random()*45){if(!RC0.length)return null;const c=RC0[Math.random()*RC0.length|0];return mk(c[0]+Math.random()*6-3,c[1]+Math.random()*6-3,life)}
  function spawnO(){for(let t=0;t<15;t++){const x=Math.random()*W,y=Math.random()*H;if(seaPx(x,y))return{x,y,a:0,life:70+Math.random()*50}}return null}
@@ -1000,7 +1000,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   cx.fillStyle=col;cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.4;cx.lineJoin='round';cx.stroke();cx.restore()}
  /* sposta una particella della rema lungo l'asse; se davanti c'è terra prova a scivolare lungo la costa */
  function moveR(q,kn,up,zf){const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)||!seaPx(q.x,q.y))return null;
-  const f=remaFactor(pt),spd=Math.max(.35,kn*f*.5*zf),ang=axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
+  const f=remaFactor(pt),spd=Math.max(.3,kn*f*.3*zf),ang=axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
   for(const d of[0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2]){const a=ang+d,nx=q.x+Math.sin(a)*spd,ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny))return[nx,ny,a,f]}return null}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
   cx.clearRect(0,0,W,H);if(!grid||gT!==SELT)buildGrid();cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
