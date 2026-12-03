@@ -441,6 +441,26 @@ const depthCache=new Map();
 async function cmGFI(layer,lat,lon,time,elev,z=10){const sz=180/2**z,fx=(lon+180)/sz,fy=(90-lat)/sz,c=Math.floor(fx),r=Math.floor(fy);
  const u=`${CMW}&REQUEST=GetFeatureInfo&LAYER=${encodeURIComponent(layer)}&STYLE=&TILEMATRIXSET=EPSG:4326&TILEMATRIX=${z}&TILEROW=${r}&TILECOL=${c}&I=${Math.floor((fx-c)*256)}&J=${Math.floor((fy-r)*256)}&INFOFORMAT=application/json&time=${time}T00:00:00Z${elev!=null?'&elevation='+elev:''}`;
  try{const j=await getJSON(u);const v=j?.features?.[0]?.properties?.value;return(v==null||isNaN(v))?null:+v}catch(e){return null}}
+/* ONDE: modello Copernicus del Mediterraneo (MEDSEA_ANALYSISFORECAST_WAV_006_017, 4,2 km, orario).
+   Il servizio dà un orario per richiesta: altezza ogni 3 h, periodo e direzione ogni 6 h, con al massimo 8 richieste insieme. */
+const CW='MEDSEA_ANALYSISFORECAST_WAV_006_017/cmems_mod_med_wav_anfc_4.2km_PT1H-i_202311/';
+async function pool(tasks,n=8){const out=new Array(tasks.length);let i=0;await Promise.all([...Array(n)].map(async()=>{while(i<tasks.length){const k=i++;out[k]=await tasks[k]()}}));return out}
+async function cmGFIt(layer,lat,lon,iso,z=10){const sz=180/2**z,fx=(lon+180)/sz,fy=(90-lat)/sz,c=Math.floor(fx),r=Math.floor(fy);
+ const u=`${CMW}&REQUEST=GetFeatureInfo&LAYER=${encodeURIComponent(layer)}&STYLE=&TILEMATRIXSET=EPSG:4326&TILEMATRIX=${z}&TILEROW=${r}&TILECOL=${c}&I=${Math.floor((fx-c)*256)}&J=${Math.floor((fy-r)*256)}&INFOFORMAT=application/json&time=${iso}`;
+ try{const j=await getJSON(u);const v=j?.features?.[0]?.properties?.value;return(v==null||isNaN(v))?null:+v}catch(e){return null}}
+const wavCache=new Map();
+async function ondeCM(p){const k=key(p);if(wavCache.has(k))return wavCache.get(k);
+ const pr=(async()=>{const t0=Math.ceil(Date.now()/10800e3)*10800e3-10800e3,T=[];for(let t=t0;t<=t0+DAYS*86400e3;t+=10800e3)T.push(t);
+  const iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
+  const hs=await pool(T.map(t=>()=>cmGFIt(CW+'VHM0',p.lat,p.lon,iso(t))));
+  if(hs.every(v=>v==null))return null; // punto fuori dalla griglia del modello (es. troppo sotto costa)
+  const T6=T.filter((_,i)=>i%2===0);
+  const [tp,dr]=await Promise.all([pool(T6.map(t=>()=>cmGFIt(CW+'VTM10',p.lat,p.lon,iso(t)))),pool(T6.map(t=>()=>cmGFIt(CW+'VMDR',p.lat,p.lon,iso(t))))]);
+  return T.map((t,i)=>({ms:t,hs:hs[i],tp:tp[i>>1],dir:dr[i>>1]}))})();
+ wavCache.set(k,pr);return pr}
+function applyOnde(s,W){if(!W||s.cmw)return false;const at=ms=>{for(let i=1;i<W.length;i++)if(ms<=W[i].ms&&ms>=W[i-1].ms){const a=W[i-1],b=W[i],f=(ms-a.ms)/(b.ms-a.ms);
+   if(a.hs==null||b.hs==null)return null;return{hs:a.hs+(b.hs-a.hs)*f,tp:(f<.5?a:b).tp,dir:(f<.5?a:b).dir}}return null};
+ let n=0;s.forEach(r=>{const w=at(r.ms);if(w){r.hsOM=r.hsOM??r.hs;r.hs=w.hs;if(w.tp!=null)r.hp=w.tp;if(w.dir!=null)r.hd=w.dir;r.wsrc='cm';n++}});s.cmw=n>0;return n>0}
 const isoDay=ms=>{const d=new Date(ms+OFF*1000);return d.toISOString().slice(0,10)};
 /* visibilità orizzontale stimata dalla trasparenza: ~0,7/Kd490 (stima indicativa, max 30 m) */
 const visM=kd=>kd==null?null:Math.min(30,0.7/kd);
@@ -659,7 +679,7 @@ async function showSpot(p){
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
   <div class="tile${r.unc?' uncb':''}"><b>Vento${r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}</div></div>
-  <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}</div></div>
+  <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}<br>${r.wsrc==='cm'?'Copernicus Mediterraneo · 4 km':'<span id="wavsrc">modello europeo · carico Copernicus…</span>'}</div></div>
   ${curTile}
   <div class="tile"><b>Acqua</b><div class="v">${f(r.sst,1)} °C</div><div class="x">Aria ${f(r.ta)} °C · ${WC(r.wc)}</div></div>
   ${r.sl!=null?`<div class="tile"><b>Marea</b><div class="v">${Math.round(r.sl*100)>0?'+':''}${Math.round(r.sl*100)||0} cm</div><div class="x">${slTrend}</div></div>`:''}
@@ -681,6 +701,7 @@ ${(()=>{const z=zonaAMP(p);return z?`<div class="win no" style="border-color:${z
  <h3>Luna e sole</h3>${moonCard()}
  ${disclaimer()}`;
  $('body').innerHTML=h;$('body').scrollTop=0;drawRemaFigs();
+ if(!s.cmw)ondeCM(p).then(W=>{if(sel!==p)return;if(applyOnde(s,W)){const sc=$('body').scrollTop;showSpot(p).then(()=>{$('body').scrollTop=sc})}else if($('wavsrc'))$('wavsrc').textContent='modello europeo (Copernicus non disponibile qui)'}).catch(()=>{});
  vincoli(p).then(v=>{if(sel!==p||!$('vinc'))return;$('vinc').innerHTML=vincoliHTML(v);drawVincoli(v)}).catch(()=>{if($('vinc'))$('vinc').innerHTML=vincoliHTML(null)});
  oceano(p).then(async o=>{if(sel!==p||!$('ocean'))return;const d=await depthAt(p).catch(()=>null);$('ocean').innerHTML=oceanoHTML(o,d&&d.m)}).catch(()=>{if($('ocean'))$('ocean').innerHTML='<p class="sub">Dati sott\'acqua non disponibili ora.</p>'});
  depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.round(d.m)} m`;$('depx').textContent=d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
