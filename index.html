@@ -261,16 +261,19 @@ const ldImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonym
 /* maschera del mare per ogni tessera, presa dalla mappa OSM: 1 = mare, 0 = terra, valori intermedi sul bordo (costa sfumata).
    Le scritte e le rotte disegnate sul mare (azzurre) contano come mare, così non restano buchi. Condivisa da tutti gli strati. */
 const MASKS=new Map();
-let LAGHI=null;const laghi=()=>LAGHI||(LAGHI=fetch('vincoli/laghi.json').then(r=>r.json()).then(js=>js.map(p=>({p,b:[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}))).catch(()=>[]));
+/* acque interne (laghi di Ganzirri e Faro con i canali, pantani di Marinello): sulla mappa hanno il colore del mare.
+   vincoli/laghi.json le contiene come maschera a righe al livello di zoom 15 (ricavata dalle tessere OSM: acqua non collegata al mare aperto) */
+let LAGHI=null;const laghi=()=>LAGHI||(LAGHI=fetch('vincoli/laghi.json').then(r=>r.json()).then(js=>js.a.map(A=>{const R=A.rows.split(';');let w=0;
+  R.forEach(r=>r&&r.split(',').forEach(t=>{const[a,n]=t.split('+').map(Number);w=Math.max(w,a+n)}));const b=new Uint8Array(w*R.length);
+  R.forEach((r,y)=>r&&r.split(',').forEach(t=>{const[a,n]=t.split('+').map(Number);b.fill(1,y*w+a,y*w+a+n)}));return{z:js.z,x0:A.x0,y0:A.y0,w,h:R.length,b}})).catch(()=>[]));
 function seaMask(c){const k=`${c.z}/${c.x}/${c.y}`;if(MASKS.has(k))return MASKS.get(k);
  const p=Promise.all([ldImg(`https://tile.openstreetmap.org/${k}.png`),laghi()]).then(([im,LG])=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   const d=x.getImageData(0,0,256,256).data,m=new Float32Array(65536);
   for(let i=0,q=0;i<65536;i++,q+=4){const r=d[q],g=d[q+1],b=d[q+2],dist=Math.abs(r-170)+Math.abs(g-211)+Math.abs(b-223);
    m[i]=dist<20?1:b-r>35&&b>=g-10?1:dist<70?(70-dist)/50:0}
-  /* i laghi (Ganzirri, Faro, Marinello) hanno il colore del mare sulla mappa: li tolgo */
-  const ox=c.x*256,oy=c.y*256,hit=LG.filter(g=>{const a=L.CRS.EPSG3857.latLngToPoint(L.latLng(g.b[1],g.b[2]),c.z),b=L.CRS.EPSG3857.latLngToPoint(L.latLng(g.b[0],g.b[3]),c.z);return a.x<ox+256&&b.x>ox&&a.y<oy+256&&b.y>oy});
-  if(hit.length){x.clearRect(0,0,256,256);x.fillStyle='#000';hit.forEach(g=>{x.beginPath();g.p.forEach(([la,lo],j)=>{const q=L.CRS.EPSG3857.latLngToPoint(L.latLng(la,lo),c.z);x[j?'lineTo':'moveTo'](q.x-ox,q.y-oy)});x.closePath();x.fill()});
-   const l=x.getImageData(0,0,256,256).data;for(let i=0;i<65536;i++)if(l[i*4+3]>0)m[i]=0}
+  /* i laghi e i canali hanno il colore del mare sulla mappa: li tolgo */
+  LG.forEach(A=>{const sc=2**(A.z-c.z),gx0=c.x*256*sc,gy0=c.y*256*sc;if(gx0>=A.x0+A.w||gy0>=A.y0+A.h||gx0+256*sc<=A.x0||gy0+256*sc<=A.y0)return;
+   for(let py=0;py<256;py++){const Y=Math.floor(gy0+py*sc)-A.y0;if(Y<0||Y>=A.h)continue;for(let px=0;px<256;px++){const X=Math.floor(gx0+px*sc)-A.x0;if(X>=0&&X<A.w&&A.b[Y*A.w+X])m[py*256+px]=0}}});
   return m});
  p.catch(()=>MASKS.delete(k));MASKS.set(k,p);if(MASKS.size>500)MASKS.delete(MASKS.keys().next().value);return p}
 /* strato che colora solo il mare: sulla terra resta trasparente, quindi funziona sopra qualsiasi mappa di sfondo */
