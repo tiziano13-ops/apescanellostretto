@@ -294,6 +294,30 @@ function remaFromLevels(R){ // R = {ms:[], t:[], i:[]} serie orarie di livello T
  const hp=integ.map((v,k)=>{let s=0,q=0;for(let j=k-12;j<=k+12;j++)if(j>=0&&j<n){s+=integ[j];q++}return v-s/q});
  const pts=R.ms.map((ms,k)=>{const kn=Math.max(-9,Math.min(9,CAL.k*hp[k]+CAL.bias));return{ms:ms+CAL.lag*3600e3,v:kn/MS2KN}});
  return{src:'livelli',pts}}
+/* REMA MISURATA: mareografi di Catania (CT03, Ionio) e Palinuro (PL14, Tirreno), rete ISPRA via IOC Sea Level Monitoring.
+   La differenza Ionio–Tirreno osservata, integrata come nel modello, segue la corrente di Punta Pezzo
+   (taratura 3/12/2026: correlazione 0,93, errore medio 0,9 kn): v[kn] = 15,2·x − 1,89 */
+const OBS_CAL={k:15.2,c:-1.89};let OBS=null; // {pts:[{ms,v m/s}], last, delta}
+async function ioc(code,t0,t1){const f=d=>encodeURIComponent(new Date(d).toISOString().slice(0,16).replace('T',' '));
+ const o=await getJSON(`https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=${code}&timestart=${f(t0)}&timestop=${f(t1)}&format=json`);
+ const b=new Map();o.forEach(x=>{if(x.slevel==null||Math.abs(x.slevel)>5)return;const t=Date.parse(x.stime.replace(' ','T')+'Z'),k=Math.round(t/600e3)*600e3,e=b.get(k)||[0,0];e[0]+=x.slevel;e[1]++;b.set(k,e)});
+ return new Map([...b].map(([t,[s,n]])=>[t,s/n]))}
+async function loadObs(){const now=Date.now(),[C,P]=await Promise.all([ioc('CT03',now-50*3600e3,now),ioc('PL14',now-50*3600e3,now)]);
+ const ts=[...C.keys()].filter(t=>P.has(t)).sort((a,b)=>a-b);if(ts.length<200)return null;
+ const g=[];for(let t=ts[0];t<=ts[ts.length-1];t+=600e3)g.push(t);
+ const fill=M=>{const o=g.map(t=>M.has(t)?M.get(t):null);for(let i=0;i<o.length;i++)if(o[i]==null){let a=i-1,b=i+1;while(b<o.length&&o[b]==null)b++;if(a>=0&&b<o.length&&b-a<=9)o[i]=o[a]+(o[b]-o[a])*(i-a)/(b-a)}return o};
+ const c=fill(C),p=fill(P),d=g.map((t,i)=>c[i]==null||p[i]==null?null:c[i]-p[i]);
+ const W=149,tl=d.slice(-W).filter(v=>v!=null),m=tl.reduce((a,b)=>a+b,0)/tl.length;
+ let s=0;const I=d.map(v=>{if(v!=null)s+=(v-m)/6;return s});const ti=I.slice(-W),mi=ti.reduce((a,b)=>a+b,0)/ti.length;
+ const pts=g.map((t,i)=>({ms:t,v:(OBS_CAL.k*(I[i]-mi)+OBS_CAL.c)/MS2KN})).slice(-36); // ultime 6 ore
+ const last=pts[pts.length-1];if(now-last.ms>90*60e3)return null; // dati troppo vecchi
+ return{pts,last}}
+/* unisce misura e previsione: passato = misurato, futuro = previsione corretta dello scarto attuale, che sfuma in ~3 ore */
+function blendRema(model,obs){if(!model||!obs)return model;const mAt=ms=>{const p=model.pts;for(let i=1;i<p.length;i++)if(ms<=p[i].ms){const a=p[i-1],b=p[i];return a.v+(b.v-a.v)*(ms-a.ms)/(b.ms-a.ms)}return null};
+ const m0=mAt(obs.last.ms);if(m0==null)return model;const delta=obs.last.v-m0;if(Math.abs(delta*MS2KN)>3)return model; // scarto incoerente: non mi fido
+ const fut=model.pts.filter(p=>p.ms>obs.last.ms).map(p=>({ms:p.ms,v:p.v+delta*Math.exp(-(p.ms-obs.last.ms)/(3*3600e3))}));
+ const past=model.pts.filter(p=>p.ms<obs.pts[0].ms);
+ return{...model,pts:[...past,...obs.pts,...fut],obs:{ms:obs.last.ms,v:obs.last.v,delta}}}
 async function loadRefs(){ // livelli ai due imbocchi, con 2 giorni passati per calcolare l'integrale
  const u=`https://marine-api.open-meteo.com/v1/marine?latitude=${REF_T.lat},${REF_I.lat}&longitude=${REF_T.lon},${REF_I.lon}&timezone=Europe%2FRome&past_days=2&forecast_days=${DAYS+1}&hourly=sea_level_height_msl`;
  const j=arr(await getJSON(u));const h0=j[0].hourly,h1=j[1].hourly;
@@ -311,7 +335,7 @@ function stanche(from,to,o=0){const out=[],p=REMA?REMA.pts:[];
   if((a.v<0&&b.v>=0)||(a.v>0&&b.v<=0)){const t=a.ms+(b.ms-a.ms)*(-a.v)/(b.v-a.v)+o;if(t>=from&&t<=to)out.push({ms:t,poi:b.v>0?'montante':'scendente'})}}
  return out}
 function picchi(from,to,o=0){const out=[],p=REMA?REMA.pts:[];
- for(let i=1;i<p.length-1;i++){const v=p[i].v,t=p[i].ms+o;if(t<from||t>to)continue;
+ for(let i=1;i<p.length-1;i++){const v=p[i].v,t=p[i].ms+o;if(t<from||t>to)continue;if(REMA.obs&&p[i].ms<=REMA.obs.ms)continue; // niente falsi picchi dal rumore delle misure
   if(Math.abs(v)>=Math.abs(p[i-1].v)&&Math.abs(v)>Math.abs(p[i+1].v)&&Math.abs(v)>0.3)out.push({ms:t,v})}
  return out}
 function distKm(a,b){const x=(b.lon-a.lon)*cd((a.lat+b.lat)/2)*111.32,y=(b.lat-a.lat)*110.57;return Math.hypot(x,y)}
@@ -384,10 +408,10 @@ async function refresh(){
  $('upd').textContent='Aggiornamento…';
  try{
   const all=[...SPOTS,...mine];
-  const [res,R]=await Promise.all([load(all),loadRefs().catch(()=>null)]);
+  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null)]);
   let lv=R?remaFromLevels(R):null;
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
-  REMA=lv||remaFromMoon(res[0].map(r=>r.ms));
+  REMA=blendRema(lv||remaFromMoon(res[0].map(r=>r.ms)),O);
   all.forEach((p,i)=>data.set(key(p),applyRema(p,res[i])));
   drawMarkers();
   const d=new Date();$('upd').textContent=`Aggiornato alle ${pad(d.getHours())}:${pad(d.getMinutes())} · ${MULTI?'ICON-2I + ECMWF':'Open-Meteo automatico'}`;
@@ -426,7 +450,8 @@ function remaCard(p,fct,off=0){const now=Date.now(),o=off*60000,st=stanche(now,n
  <div class="legend"><span><i style="background:var(--up)"></i>Montante (verso nord)</span><span><i style="background:var(--down)"></i>Scendente (verso sud)</span></div>
  <div class="chips">${st.length?st.map(x=>`<span class="chip">Stanca <b>${dayShort(x.ms).split(' ')[0]} ${hm(x.ms)}</b>, poi ${x.poi}</span>`).join(''):'<span class="chip">Nessuna inversione nelle prossime 30 ore</span>'}</div>
  ${info}
- <p class="note">${REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
+ ${REMA&&REMA.obs?`<div class="win" style="margin-top:10px">Misurata dai mareografi alle <b>${hm(REMA.obs.ms)}</b>: <b>${REMA.obs.v>0?'montante':'scendente'} ${(Math.abs(REMA.obs.v)*MS2KN*fct).toFixed(1)} kn</b>${p?' qui':' sulla sella'}. Le prossime ore sono corrette con questo dato.</div>`:''}
+ <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
 function drawRemaFigs(){document.querySelectorAll('.remafig').forEach(fig=>{
  const svg=fig.querySelector('svg'),W=fig.clientWidth||600,H=fig.clientHeight||180,fct=+fig.dataset.f||1,o=(+fig.dataset.o||0)*60000;
  if(!REMA){svg.innerHTML='';return}
