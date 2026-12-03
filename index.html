@@ -971,25 +971,37 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const ll=map.containerPointToLatLng([i*G,j*G]);g.set(fieldAt(ll.lat,ll.lng),(j*cols+i)*5)}grid={G,cols,rows,g};gT=SELT}
  const gAt=(x,y)=>{const{G,cols,rows,g}=grid,i=Math.max(0,Math.min(cols-1,Math.round(x/G))),j=Math.max(0,Math.min(rows-1,Math.round(y/G))),k=(j*cols+i)*5;return g.subarray(k,k+5)};
  /* --- asse dello Stretto (da sud a nord): la rema montante lo segue verso nord, la scendente verso sud --- */
- const AX=[[37.90,15.50],[38.00,15.55],[38.08,15.575],[38.14,15.59],[38.19,15.60],[38.225,15.615],[38.250,15.632],[38.268,15.650],[38.29,15.665],[38.33,15.665],[38.37,15.645]];
- function axisAt(lat,lon){let best=1e9,dir=0;const k=.79;for(let i=0;i<AX.length-1;i++){const[a1,o1]=AX[i],[a2,o2]=AX[i+1];const ax=(o2-o1)*k,ay=a2-a1,px=(lon-o1)*k,py=lat-a1;
-   const t=Math.max(0,Math.min(1,(px*ax+py*ay)/(ax*ax+ay*ay))),d=(px-ax*t)**2+(py-ay*t)**2;if(d<best){best=d;dir=Math.atan2(ax,ay)}}return dir}
+ /* --- asse della corrente (da sud a nord, verso della montante): sella, poi a nord di Capo Peloro gira verso est (Scilla);
+       la scendente fa il percorso inverso: dal Tirreno entra girando intorno a Capo Peloro e scende verso lo Ionio --- */
+ const AX=[[37.90,15.50],[38.00,15.55],[38.08,15.575],[38.14,15.59],[38.19,15.60],[38.225,15.615],[38.250,15.632],[38.266,15.652],[38.276,15.675],[38.285,15.71],[38.29,15.76]];
+ /* direzione morbida: media delle direzioni dei tratti vicini, pesata con la distanza (le linee curvano senza spigoli) */
+ function axisAt(lat,lon){let su=0,sv=0;const k=.79;for(let i=0;i<AX.length-1;i++){const[a1,o1]=AX[i],[a2,o2]=AX[i+1];const ax=(o2-o1)*k,ay=a2-a1,px=(lon-o1)*k,py=lat-a1;
+   const t=Math.max(0,Math.min(1,(px*ax+py*ay)/(ax*ax+ay*ay))),d=(px-ax*t)**2+(py-ay*t)**2,w=1/(d+4e-5)**1.5,n=Math.hypot(ax,ay);su+=w*ax/n;sv+=w*ay/n}return Math.atan2(su,sv)}
  /* --- particelle --- */
- const TR=9; // lunghezza della scia (posizioni)
+ const TW=9,TRm=14; // lunghezza delle scie: vento, rema
  const mk=(x,y,life)=>({x,y,t:[[x,y]],a:0,life});
  function spawnW(){return mk(Math.random()*W,Math.random()*H,60+Math.random()*60)}
- let RC0=[];function candR(){RC0=[];for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&seaPx(x,y))RC0.push([x,y])}
-  if(on.r){const n=Math.round(Math.min(1100,RC0.length/4));if(R.length<n)while(R.length<n)R.push(null);else R.length=n}}
- function spawnR(){if(!RC0.length)return null;const c=RC0[Math.random()*RC0.length|0];return mk(c[0]+Math.random()*6-3,c[1]+Math.random()*6-3,40+Math.random()*50)}
+ let RC0=[],A=[];function candR(){RC0=[];for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&seaPx(x,y))RC0.push([x,y])}
+  if(on.r){const n=Math.round(Math.min(900,RC0.length/6));if(R.length<n)while(R.length<n)R.push(null);else R.length=n;
+   const m=Math.round(Math.min(45,RC0.length/160));if(A.length<m)while(A.length<m)A.push(null);else A.length=m}}
+ function spawnR(life=35+Math.random()*45){if(!RC0.length)return null;const c=RC0[Math.random()*RC0.length|0];return mk(c[0]+Math.random()*6-3,c[1]+Math.random()*6-3,life)}
  function spawnO(){for(let t=0;t<15;t++){const x=Math.random()*W,y=Math.random()*H;if(seaPx(x,y))return{x,y,a:0,life:70+Math.random()*50}}return null}
- function step(q,nx,ny){q.x=nx;q.y=ny;q.t.push([nx,ny]);if(q.t.length>TR)q.t.shift();q.a++}
- /* disegna le scie a "cometa": coda trasparente, testa piena (raggruppate per opacità, poche chiamate di disegno) */
- function comets(arr,color,width,shadow){for(let s=1;s<TR;s++){const al=s/(TR-1);cx.beginPath();let any=false;
-   arr.forEach(q=>{if(!q)return;const n=q.t.length,i=n-TR+s;if(i<1)return;const p0=q.t[i-1],p1=q.t[i];cx.moveTo(p0[0],p0[1]);cx.lineTo(p1[0],p1[1]);any=true});
-   if(!any)continue;if(shadow){cx.strokeStyle=`rgba(0,0,0,${(.28*al).toFixed(3)})`;cx.lineWidth=width+2;cx.stroke()}cx.strokeStyle=color(al);cx.lineWidth=width*(.5+.5*al);cx.stroke()}}
- function arrowHead(x,y,ang,len,col,al){const s=Math.sin(ang),c=Math.cos(ang);cx.save();cx.globalAlpha=al;cx.translate(x,y);cx.rotate(ang);
-  cx.strokeStyle=col;cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(0,len*.55);cx.lineTo(0,-len*.25);cx.stroke();
-  cx.fillStyle='#fff';cx.strokeStyle=col;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-len*.55);cx.lineTo(len*.28,-len*.12);cx.lineTo(-len*.28,-len*.12);cx.closePath();cx.fill();cx.stroke();cx.restore()}
+ function step(q,nx,ny,n){q.x=nx;q.y=ny;q.t.push([nx,ny]);if(q.t.length>n)q.t.shift();q.a++}
+ /* scie: coda che sfuma, testa piena (raggruppate per opacità: poche chiamate di disegno) */
+ function comets(arr,n,color,width,shadow){for(let s=1;s<n;s++){const al=s/(n-1);cx.beginPath();let any=false;
+   arr.forEach(q=>{if(!q)return;const L=q.t.length,i=L-n+s;if(i<1)return;const p0=q.t[i-1],p1=q.t[i];cx.moveTo(p0[0],p0[1]);cx.lineTo(p1[0],p1[1]);any=true});
+   if(!any)continue;if(shadow){cx.strokeStyle=`rgba(0,0,0,${(shadow*al).toFixed(3)})`;cx.lineWidth=width+2;cx.stroke()}cx.strokeStyle=color(al);cx.lineWidth=width*(.45+.55*al);cx.stroke()}}
+ /* freccetta che viaggia con la corrente: punta piena con bordo bianco, coda con pallino bianco */
+ function dart(x,y,ang,len,col,al){cx.save();cx.globalAlpha=al;cx.translate(x,y);cx.rotate(ang);
+  cx.lineCap='round';cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=4;cx.beginPath();cx.moveTo(0,len*.5);cx.lineTo(0,-len*.1);cx.stroke();
+  cx.strokeStyle=col;cx.lineWidth=2.2;cx.beginPath();cx.moveTo(0,len*.5);cx.lineTo(0,-len*.1);cx.stroke();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(0,len*.5,1.8,0,7);cx.fill();
+  cx.beginPath();cx.moveTo(0,-len*.5);cx.lineTo(len*.22,-len*.05);cx.lineTo(0,-len*.15);cx.lineTo(-len*.22,-len*.05);cx.closePath();
+  cx.fillStyle=col;cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.4;cx.lineJoin='round';cx.stroke();cx.restore()}
+ /* sposta una particella della rema lungo l'asse; se davanti c'è terra prova a scivolare lungo la costa */
+ function moveR(q,kn,up,zf){const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)||!seaPx(q.x,q.y))return null;
+  const f=remaFactor(pt),spd=Math.max(.35,kn*f*.5*zf),ang=axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
+  for(const d of[0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2]){const a=ang+d,nx=q.x+Math.sin(a)*spd,ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny))return[nx,ny,a,f]}return null}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
   cx.clearRect(0,0,W,H);if(!grid||gT!==SELT)buildGrid();cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
   /* onde: creste che avanzano nella direzione delle onde */
@@ -1000,27 +1012,21 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
     cx.save();cx.translate(nx,ny);cx.rotate(ang);cx.strokeStyle=`rgba(185,243,255,${al.toFixed(3)})`;cx.lineWidth=1.6+Math.min(1.6,hs*1.5);
     cx.beginPath();cx.moveTo(-L/2,3);cx.quadraticCurveTo(0,-3,L/2,3);cx.stroke();
     if(hs>.5){cx.globalAlpha=.55;cx.beginPath();cx.moveTo(-L/2.6,9);cx.quadraticCurveTo(0,4,L/2.6,9);cx.stroke()}cx.restore()})}
-  /* vento: scie gialle con ombra, velocità proporzionale ai nodi */
+  /* vento: scie bianche con ombra, velocità proporzionale ai nodi */
   if(on.w){P.forEach((q,i)=>{const g=gAt(q.x,q.y),k=.32,nx=q.x+g[0]*k,ny=q.y-g[1]*k;
-    if(q.a>q.life||nx<-5||ny<-5||nx>W+5||ny>H+5){P[i]=spawnW();return}step(q,nx,ny)});
-   comets(P,al=>`rgba(255,255,255,${(.95*al).toFixed(3)})`,2.2,true)}
-  /* rema: scie fitte lungo l'asse dello Stretto, che scivolano lungo la costa */
+    if(q.a>q.life||nx<-5||ny<-5||nx>W+5||ny>H+5){P[i]=spawnW();return}step(q,nx,ny,TW)});
+   comets(P,TW,al=>`rgba(255,255,255,${(.95*al).toFixed(3)})`,2.2,.28)}
+  /* rema: tante scie sottili e lunghe che seguono la corrente, più freccette che viaggiano con lei */
   if(on.r&&REMA){const v=remaAt(SELT)||0,kn=Math.abs(v)*MS2KN,up=v>=0,rgb=up?'79,195,232':'255,138,92',zf=Math.min(2.2,Math.pow(2,map.getZoom()-11));
-   R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}if(q.a>q.life){R[i]=spawnR();return}
-    const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)||!seaPx(q.x,q.y)){R[i]=spawnR();return}
-    const spd=Math.max(.25,kn*remaFactor(pt)*.55*zf);let ang=axisAt(pt.lat,pt.lon)+(up?0:Math.PI),ok=false,nx,ny;
-    for(const d of[0,.35,-.35,.7,-.7,1.05,-1.05]){const a=ang+d;nx=q.x+Math.sin(a)*spd;ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny)){ok=true;break}}
-    if(!ok){R[i]=spawnR();return}step(q,nx,ny)});
-   comets(R,al=>`rgba(${rgb},${(.92*al).toFixed(3)})`,1.9,false);
-   /* frecce grandi che scorrono lungo l'asse */
-   if(kn>=.3)for(let i=1;i<AX.length-1;i++){const[la,lo]=AX[i];const pt={lat:la,lon:lo};if(!inStrait(pt))continue;const p=map.latLngToContainerPoint([la,lo]);if(p.x<-30||p.y<-30||p.x>W+30||p.y>H+30)continue;
-    const f=remaFactor(pt);if(kn*f<.3)continue;const ang=axisAt(la,lo)+(up?0:Math.PI),cyc=((tick*(.4+kn*f*.25))%60)/60,off=(cyc-.5)*40;
-    arrowHead(p.x+Math.sin(ang)*off,p.y-Math.cos(ang)*off,ang,16+Math.min(14,kn*f*3),`rgb(${rgb})`,Math.sin(Math.PI*cyc)*.95)}}}
+   R.forEach((q,i)=>{if(!q||q.a>q.life){R[i]=spawnR();return}const m=moveR(q,kn,up,zf);if(!m){R[i]=spawnR();return}step(q,m[0],m[1],TRm)});
+   comets(R,TRm,al=>`rgba(${rgb},${al.toFixed(3)})`,1.6,.22);
+   if(kn>=.3)A.forEach((q,i)=>{if(!q||q.a>q.life){A[i]=spawnR(90+Math.random()*60);return}const m=moveR(q,kn,up,zf);if(!m){A[i]=spawnR(90+Math.random()*60);return}
+    q.x=m[0];q.y=m[1];q.a++;const fade=Math.min(1,q.a/12,(q.life-q.a)/12);dart(q.x,q.y,m[2],18+Math.min(12,kn*m[3]*2.5),`rgb(${rgb})`,fade*.95)})}}
  function reset(){size();cx.clearRect(0,0,W,H);grid=null;
   P=on.w?[...Array(Math.round(W*H/6500))].map(()=>{const q=spawnW();q.a=Math.random()*q.life|0;return q}):[];
-  R=[];candR();R=R.map(()=>{const q=spawnR();if(q)q.a=Math.random()*q.life|0;return q});
+  R=[];A=[];candR();R=R.map(()=>{const q=spawnR();if(q)q.a=Math.random()*q.life|0;return q});
   Q=on.o?[...Array(Math.round(W*H/7000))].map(()=>spawnO()):[]}
- map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[];Q=[]});map.on('zoomend',()=>MV.clear());map.on('moveend zoomend resize',reset);
+ map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[];Q=[];A=[]});map.on('zoomend',()=>MV.clear());map.on('moveend zoomend resize',reset);
  const btn=(id,k)=>{const b=$(id);b.classList.toggle('on',on[k]);b.onclick=()=>{on[k]=!on[k];b.classList.toggle('on',on[k]);reset()}};btn('bw','w');btn('br','r');btn('bo','o');
  setTimeout(()=>{reset();raf=requestAnimationFrame(frame)},300);window.FXR=reset;return{reset}})();
 refresh();
