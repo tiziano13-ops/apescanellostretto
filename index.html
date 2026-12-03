@@ -522,20 +522,22 @@ function blendRema(model,obs){if(!model||!obs)return model;const mAt=ms=>{const 
    1) Analisi armonica di 74 giorni di misure orarie dei mareografi ISPRA di Catania (Ionio) e Palinuro (Tirreno):
       differenza di livello Ionio−Tirreno = somma di 16 componenti di marea (spiega il 93,5% della variazione).
    2) Corrente a Punta Pezzo = combinazione lineare, separata per componente semidiurna e diurna, del dislivello e del suo
-      integrale (inerzia dello Stretto); tarata il 3/12/2026 su 4 giorni di previsioni basate sulle tavole della Marina
-      (3, 5, 8, 11 dicembre): errore tipico sulle stanche ~15 min, fino a ~1 h quando la rema è debolissima. */
+      integrale (inerzia dello Stretto); ricalibrata il 3/12/2026 su 14 giorni (26/11–9/12/2026) di previsioni per Punta Pezzo
+      e Ganzirri basate sulle Tavole di marea della Marina, con un peso diverso per ciascuno dei due punti.
+      Verifica su 4 giorni non usati per la taratura: stanche entro ~10 min nella metà dei casi, entro ~20 min nel 90%, massimo ~35 min. */
 const HARM={names:['M2','S2','N2','K1','O1','Q1','MU2','L2','M4','MS4','MN4','M6','MK3','J1','OO1','M3'],
  sp:{M2:28.9841042,S2:30,N2:28.4397295,K1:15.0410686,O1:13.9430356,Q1:13.3986609,MU2:27.9682084,L2:29.5284789,M4:57.9682084,MS4:58.9841042,MN4:57.4238337,M6:86.9523127,MK3:44.0251729,J1:15.5854433,OO1:16.1391017,M3:43.4761563},
  x:[0.198508,-0.053502,-0.152439,0.0482897,0.0627001,-0.0258964,0.0146385,0.0350474,0.00315377,-0.00721451,-0.00678566,-0.000961959,-0.00177944,0.00609211,0.00376345,-0.00227795,0.00158481,0.00214889,-0.0004726,-0.00180399,-0.000664037,-0.000365068,-0.00121355,0.000013346,-0.0000508821,-0.000793632,-0.00191158,-0.00216499,0.00243062,0.00291316,0.000675444,-0.00170825,0.00524257],
- w:[11.499,0.38284,8.0808,9.3731,-1.2879],diur:['K1','O1','Q1','J1','OO1']};
+ w:[6.49791,12.5229,4.82714,22.0542,-0.697998],wG:[5.28897,10.1066,4.13198,17.4111,-0.168509],diur:['K1','O1','Q1','J1','OO1']};
 function remaFromHarm(){const now=Date.now(),H0=Math.floor((now-3*86400e3)/3600e3),N=(DAYS+6)*24*6;
  const band=d=>{const dl=new Float64Array(N);for(let i=0;i<N;i++){const h=H0+i/6;let s=0;HARM.names.forEach((n,k)=>{if(HARM.diur.includes(n)!==d)return;const a=HARM.sp[n]*Math.PI/180*h;s+=HARM.x[1+2*k]*Math.cos(a)+HARM.x[2+2*k]*Math.sin(a)});dl[i]=s}
   let m=0;dl.forEach(v=>m+=v);m/=N;let c=0;const I=Array.from(dl,v=>c+=(v-m)/6);const hp=I.map((v,i)=>{let t=0,q=0;for(let j=i-74;j<=i+74;j++)if(j>=0&&j<N){t+=I[j];q++}return v-t/q});return{dl,hp}};
  const S=band(false),Dd=band(true),w=HARM.w,pts=[];
- for(let i=0;i<N;i+=2){const kn=w[0]*S.hp[i]+w[1]*S.dl[i]+w[2]*Dd.hp[i]+w[3]*Dd.dl[i]+w[4];pts.push({ms:(H0+i/6)*3600e3,v:kn/MS2KN})}
- return{src:'armonica',pts}}
+ const wG=HARM.wG,ptsG=[];
+ for(let i=0;i<N;i+=2){const ms=(H0+i/6)*3600e3;pts.push({ms,v:(w[0]*S.hp[i]+w[1]*S.dl[i]+w[2]*Dd.hp[i]+w[3]*Dd.dl[i]+w[4])/MS2KN});ptsG.push({ms,v:(wG[0]*S.hp[i]+wG[1]*S.dl[i]+wG[2]*Dd.hp[i]+wG[3]*Dd.dl[i]+wG[4])/MS2KN})}
+ return{src:'armonica',pts,ptsG}}
 /* incertezza della stanca: larga se intorno la rema resta debole (picco vicino < 1,5 kn sulla sella) */
-function stancaErr(ms){if(!REMA)return 30;let mx=0;REMA.pts.forEach(p=>{if(Math.abs(p.ms-ms)<3*3600e3)mx=Math.max(mx,Math.abs(p.v)*MS2KN)});return mx<1.5?60:15}
+function stancaErr(ms){if(!REMA)return 30;let mx=0;REMA.pts.forEach(p=>{if(Math.abs(p.ms-ms)<3*3600e3)mx=Math.max(mx,Math.abs(p.v)*MS2KN)});return mx<1.5?45:20}
 async function loadRefs(){ // livelli ai due imbocchi, con 2 giorni passati per calcolare l'integrale
  const u=`https://marine-api.open-meteo.com/v1/marine?latitude=${REF_T.lat},${REF_I.lat}&longitude=${REF_T.lon},${REF_I.lon}&timezone=Europe%2FRome&past_days=2&forecast_days=${DAYS+1}&hourly=sea_level_height_msl`;
  const j=arr(await getJSON(u));const h0=j[0].hourly,h1=j[1].hourly;
@@ -548,18 +550,26 @@ function remaFromMoon(times){return{src:'luna',pts:times.map(ms=>({ms,v:lunarV(m
 function remaAt(ms){if(!REMA)return null;const p=REMA.pts;if(ms<=p[0].ms)return p[0].v;
  for(let i=1;i<p.length;i++)if(ms<=p[i].ms){const a=p[i-1],b=p[i];return a.v+(b.v-a.v)*(ms-a.ms)/(b.ms-a.ms)}
  return p[p.length-1].v}
-function stanche(from,to,o=0){const out=[],p=REMA?REMA.pts:[];
+function stanche(from,to,o=0,pt=null){const out=[],p=REMA?ptsAt(pt):[];
  for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];
   if((a.v<0&&b.v>=0)||(a.v>0&&b.v<=0)){const t=a.ms+(b.ms-a.ms)*(-a.v)/(b.v-a.v)+o;if(t>=from&&t<=to)out.push({ms:t,poi:b.v>0?'montante':'scendente'})}}
  return out}
-function picchi(from,to,o=0){const out=[],p=REMA?REMA.pts:[];
+function picchi(from,to,o=0,pt=null){const out=[],p=REMA?ptsAt(pt):[];
  for(let i=1;i<p.length-1;i++){const v=p[i].v,t=p[i].ms+o;if(t<from||t>to)continue;if(REMA.obs&&p[i].ms<=REMA.obs.ms)continue; // niente falsi picchi dal rumore delle misure
   if(Math.abs(v)>=Math.abs(p[i-1].v)&&Math.abs(v)>Math.abs(p[i+1].v)&&Math.abs(v)>0.3)out.push({ms:t,v})}
  return out}
 function distKm(a,b){const x=(b.lon-a.lon)*cd((a.lat+b.lat)/2)*111.32,y=(b.lat-a.lat)*110.57;return Math.hypot(x,y)}
 /* area in cui la rema conta: Stretto e imbocchi (fino a ~28 km dalla sella, lato siciliano e calabrese) */
 const inStrait=p=>p.lat>=37.93&&p.lat<=38.36&&p.lon>=15.45&&p.lon<=15.80&&distKm(p,SILL)<=28;
-const remaFactor=p=>Math.max(0.08,Math.exp(-distKm(p,SILL)/10)); // più forte sulla sella, cala allontanandosi
+/* due punti di riferimento con curve proprie: Punta Pezzo (lato calabro della sella) e Ganzirri (lato siciliano).
+   Ganzirri gira a montante ~25 min prima di Punta Pezzo e a scendente ~15-20 min dopo, con scendente più debole. */
+const RPZ={lat:38.2335,lon:15.6372},RGZ={lat:38.2605,lon:15.6255};
+const mixG=p=>{const a=1/(distKm(p,RGZ)**2+.25),b=1/(distKm(p,RPZ)**2+.25);return a/(a+b)};
+const remaFactor=p=>Math.max(0.08,Math.exp(-Math.min(distKm(p,RPZ),distKm(p,RGZ))/10)); // più forte sulla sella, cala allontanandosi
+const mixCache=new Map();
+function ptsAt(p){if(!REMA)return[];if(!p||!REMA.ptsG)return REMA.pts;const k=key(p)+'|'+REMA.pts.length+'|'+REMA.pts[0].ms;if(mixCache.has(k))return mixCache.get(k);
+ const g=mixG(p),out=REMA.pts.map((q,i)=>({ms:q.ms,v:q.v*(1-g)+REMA.ptsG[i].v*g}));if(mixCache.size>60)mixCache.clear();mixCache.set(k,out);return out}
+function remaAtP(p,ms){const P=ptsAt(p);if(!P.length)return null;if(ms<=P[0].ms)return P[0].v;for(let i=1;i<P.length;i++)if(ms<=P[i].ms){const a=P[i-1],b=P[i];return a.v+(b.v-a.v)*(ms-a.ms)/(b.ms-a.ms)}return P[P.length-1].v}
 
 /* profondità del punto (EMODnet Bathymetry). null = nessun dato */
 const depthCache=new Map();
@@ -666,7 +676,7 @@ let OFFS={};try{OFFS=JSON.parse(localStorage.getItem('scartoRema')||'{}')}catch(
 const getOff=p=>OFFS[key(p)]||0;
 function setOff(p,m){OFFS[key(p)]=m;if(!m)delete OFFS[key(p)];try{localStorage.setItem('scartoRema',JSON.stringify(OFFS))}catch(e){}}
 function applyRema(p,s){if(!REMA||!inStrait(p)||!s)return s;const f=remaFactor(p),o=getOff(p)*60000,ax=axisDir(p);
- s.forEach(r=>{const v=remaAt(r.ms-o);if(v==null)return;const kn=Math.abs(v)*MS2KN*f;
+ s.forEach(r=>{const v=remaAtP(p,r.ms-o);if(v==null)return;const kn=Math.abs(v)*MS2KN*f;
   r.cvm=r.cvm??r.cv;r.cv=kn;r.cd=v>=0?ax:ax+180;r.rm=Math.abs(v)*MS2KN<0.5?'stanca':v>0?'montante':'scendente'}); // stanca = quando la rema sta girando (sulla sella < 0,5 kn), non solo dove è debole
  s.rema=f;s.off=getOff(p);return s}
 
@@ -708,10 +718,11 @@ async function refresh(){
   let lv=null;try{lv=remaFromHarm()}catch(e){lv=null}
   if(!lv&&R)lv=remaFromLevels(R);
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
-  REMA=blendRema(lv||remaFromMoon(res[0].map(r=>r.ms)),O);
+  REMA=lv||remaFromMoon(res[0].map(r=>r.ms)); /* correzione dai mareografi disattivata: confrontata con le previsioni
+   basate sulle Tavole di marea sbagliava fino a 4 kn; da rifare quando avremo una taratura affidabile */
   if(/debug/.test(location.search)){const base=lv,d0=dayStartOf(Date.now()),at=(P,ms)=>{const p=P.pts;for(let i=1;i<p.length;i++)if(ms<=p[i].ms){const a=p[i-1],b=p[i];return a.v+(b.v-a.v)*(ms-a.ms)/(b.ms-a.ms)}return null};
-   let t='ora_solare|armonica|finale\n';for(let k=0;k<=96;k++){const ms=d0+k*900e3+3600e3*0; /* ora solare = UTC+1 */const hh=new Date(ms+3600e3).toISOString().slice(11,16);
-    t+=`${hh}|${base?(at(base,ms)*MS2KN).toFixed(2):'-'}|${(at(REMA,ms)*MS2KN).toFixed(2)}\n`}
+   let t='ora_solare|PuntaPezzo|Ganzirri\n';for(let k=0;k<=96;k++){const ms=d0+k*900e3+3600e3*0; /* ora solare = UTC+1 */const hh=new Date(ms+3600e3).toISOString().slice(11,16);
+    t+=`${hh}|${base?(at(base,ms)*MS2KN).toFixed(2):'-'}|${base&&base.ptsG?(at({pts:base.ptsG},ms)*MS2KN).toFixed(2):'-'}\n`}
    t+='obs:'+JSON.stringify(REMA.obs||null)+' obspts:'+(O?O.pts.map(p=>new Date(p.ms+3600e3).toISOString().slice(11,16)+'='+(p.v*MS2KN).toFixed(2)).join(','):'none');
    let pre=document.getElementById('dbg');if(!pre){pre=document.createElement('pre');pre.id='dbg';pre.style.cssText='position:fixed;left:0;top:0;z-index:5000;background:#fff;font-size:10px;max-height:40vh;overflow:auto';document.body.appendChild(pre)}pre.textContent=t}
   all.forEach((p,i)=>data.set(key(p),applyRema(p,res[i])));
@@ -747,26 +758,26 @@ function moonCard(){const now=Date.now(),s=sky(dayStartOf(now)),nf=nextPhase(now
  <div><span>Alba</span> <b>${hm(s.sun.rise)}</b></div><div><span>Tramonto</span> <b>${hm(s.sun.set)}</b></div>
  <div><span>Prossima piena</span> <b>${nf?dayShort(nf):'–'}</b></div><div><span>Prossima nuova</span> <b>${nn?dayShort(nn):'–'}</b></div></div></div>`}
 const offTxt=m=>!m?'stessa ora della sella':m>0?`${m} min dopo la sella`:`${-m} min prima della sella`;
-function remaCard(p,fct,off=0){const now=Date.now(),o=off*60000,st=stanche(now,now+30*3600e3,o).slice(0,6);
+function remaCard(p,fct,off=0){const now=Date.now(),o=off*60000,st=stanche(now,now+30*3600e3,o,p).slice(0,6);
  const label=p?`qui (${esc(p.n)})`:'sulla sella Ganzirri – Punta Pezzo';
- const pk=picchi(now,now+30*3600e3,o).slice(0,4);
+ const pk=picchi(now,now+30*3600e3,o,p).slice(0,4);
  const info=p?`<div class="kv"><div><span>Forza rispetto alla sella</span> <b>${Math.round(fct*100)}%</b></div>
   <div><span>Montante verso</span> <b>${PUNTI[oct(axisDir(p))]}</b> · <span>scendente verso</span> <b>${PUNTI[oct(axisDir(p)+180)]}</b></div>
   ${pk.map(x=>`<div><span>Massima ${x.v>0?'montante':'scendente'}</span> <b>${hm(x.ms)} · ${(Math.abs(x.v)*MS2KN*fct).toFixed(1)} kn</b></div>`).join('')}</div>
   <div class="btns" style="margin:10px 0 0;align-items:center"><span class="sub" style="flex-basis:100%">Orario qui: <b>${offTxt(off)}</b>. Se dalla tua esperienza la stanca qui arriva prima o dopo, correggilo:</span>${(()=>{const sg=suggOff(p);return sg&&sg.min!==off?`<span class="sub" style="flex-basis:100%">Dal tuo diario (${sg.n} ${sg.n>1?'uscite':'uscita'}): qui la rema gira in media <b>${offTxt(sg.min)}</b>. <button class="btn" data-off-set="${sg.min}">Applica</button></span>`:''})()}
   <button class="btn" data-off="-15">− 15 min</button><button class="btn" data-off="15">+ 15 min</button>${off?'<button class="btn" data-off="0">Azzera</button>':''}</div>`:'';
  return `<div class="card"><b>Rema prevista ${label}</b>
- <div class="fig remafig" data-f="${fct}" data-o="${off}"><svg></svg></div>
+ <div class="fig remafig" data-f="${fct}" data-o="${off}"${p?` data-lat="${p.lat}" data-lon="${p.lon}"`:''}><svg></svg></div>
  <div class="legend"><span><i style="background:var(--up)"></i>Montante (verso nord)</span><span><i style="background:var(--down)"></i>Scendente (verso sud)</span></div>
  <div class="chips">${st.length?st.map(x=>`<span class="chip">Stanca <b>${dayShort(x.ms).split(' ')[0]} ${hm(x.ms)}</b> <small>±${stancaErr(x.ms-o)} min</small>, poi ${x.poi}</span>`).join(''):'<span class="chip">Nessuna inversione nelle prossime 30 ore</span>'}</div>
  ${info}
  ${REMA&&REMA.obs?`<div class="win" style="margin-top:10px">Misurata dai mareografi alle <b>${hm(REMA.obs.ms)}</b>: <b>${REMA.obs.v>0?'montante':'scendente'} ${(Math.abs(REMA.obs.v)*MS2KN*fct).toFixed(1)} kn</b>${p?' qui':' sulla sella'}. Le prossime ore sono corrette con questo dato.</div>`:''}
- <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='armonica'?'Previsione astronomica dall\'analisi armonica di 74 giorni di misure dei mareografi ISPRA, tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: errore tipico sulle stanche ±15 min, fino a ±1 ora quando la rema è debolissima.':REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
+ <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='armonica'?'Previsione astronomica dall\'analisi armonica di 74 giorni di misure dei mareografi ISPRA, tarata su 14 giorni di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina: stanche di solito entro ±10–20 min, fino a ±45 min quando la rema è debolissima. Lato siciliano (Ganzirri) e lato calabro (Punta Pezzo) hanno curve diverse.':REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
 function drawRemaFigs(){document.querySelectorAll('.remafig').forEach(fig=>{
  const svg=fig.querySelector('svg'),W=fig.clientWidth||600,H=fig.clientHeight||180,fct=+fig.dataset.f||1,o=(+fig.dataset.o||0)*60000;
  if(!REMA){svg.innerHTML='';return}
  const now=Date.now(),t0=now-2*3600e3,t1=now+30*3600e3,L=8,R=8,T=14,B=22;
- const pts=[];for(let t=t0;t<=t1;t+=15*60000)pts.push([t,remaAt(t-o)*MS2KN*fct]);
+ const fp=fig.dataset.lat?{lat:+fig.dataset.lat,lon:+fig.dataset.lon}:null;const pts=[];for(let t=t0;t<=t1;t+=15*60000)pts.push([t,(fp?remaAtP(fp,t-o):remaAt(t-o))*MS2KN*fct]);
  const vmax=Math.max(1,Math.ceil(Math.max(...pts.map(p=>Math.abs(p[1])))));
  const x=t=>L+(t-t0)/(t1-t0)*(W-L-R),mid=T+(H-T-B)/2,y=v=>mid-v/vmax*((H-T-B)/2);
  const line=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
@@ -862,7 +873,7 @@ function comeFunziona(){const L=(c,t,d)=>`<div class="lg"><i style="${c}"></i><s
  ${L('background:#b9f3ff;height:3px;box-shadow:0 0 0 1px #7ab','Onde','creste che avanzano nella direzione delle onde')}
  ${L('background:linear-gradient(90deg,#cfeefa,#3a8fc8,#0b2f6b)','Fondali','dal più basso (chiaro) al più profondo (scuro)')}</div>
  <div style="font-size:14px;line-height:1.5">
- <p><b>Rema dello Stretto.</b> La calcoliamo dalla differenza di livello tra Ionio e Tirreno, misurata dai mareografi ISPRA di Catania e Palinuro: 74 giorni di misure, scomposti in 16 componenti di marea (analisi armonica), danno la previsione per i giorni futuri. Ogni ora l'ultima misura dei mareografi corregge le ore successive. La forza è massima sulla sella Ganzirri – Punta Pezzo e cala allontanandosi. Errore tipico sulle stanche ±15 min, fino a ±1 ora quando la rema è debolissima. Puoi correggere l'orario di ogni punto, e il diario ti suggerisce la correzione dalle tue uscite.</p>
+ <p><b>Rema dello Stretto.</b> La calcoliamo dalla differenza di livello tra Ionio e Tirreno, misurata dai mareografi ISPRA di Catania e Palinuro: 74 giorni di misure, scomposti in 16 componenti di marea (analisi armonica), danno la previsione per i giorni futuri. Il calcolo è tarato su 14 giorni di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina, con una curva per ciascuno dei due punti: Ganzirri gira a montante circa 25 minuti prima di Punta Pezzo e a scendente 15–20 minuti dopo. Verificato su giorni non usati per la taratura: stanche entro ~10 min nella metà dei casi, entro ~20 min nel 90%, fino a ~45 min quando la rema è debolissima. La forza è massima sulla sella e cala allontanandosi. Puoi correggere l'orario di ogni punto, e il diario ti suggerisce la correzione dalle tue uscite.</p>
  <p><b>Correnti fuori dallo Stretto.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora). Dentro lo Stretto lo mostriamo solo come confronto: con celle di 4 km sottostima molto la rema.</p>
  <p><b>Vento e corrente.</b> Il vento si indica da dove viene, corrente e onde verso dove vanno. Confrontiamo dove va il vento con dove va la corrente: fino a 60° <i>concorde</i>, oltre 120° <i>contrario</i>, altrimenti <i>traversale</i>. La componente contraria è la parte del vento (in nodi) che spinge contro la corrente. Vento contrario a una rema sopra 1,5 kn e vento da 10 kn in su rende lo spot sconsigliato: le onde diventano corte e ripide. La direzione delle onde è confrontata a parte, perché può essere diversa da quella del vento.</p>
  <p><b>Vento e meteo.</b> Modello italiano ICON-2I (2 km) per i primi giorni, poi ECMWF (9 km). Quando i due non sono d'accordo il vento è segnato come incerto e l'indice usa il più forte.</p>
@@ -884,7 +895,7 @@ async function showSpot(p){
   if(sk.sun.rise&&sk.sun.set&&s[i].ms>=sk.sun.rise+1800e3&&s[i].ms<=sk.sun.set-3600e3&&rate(s[i])===3){win=s[i];break}}
  const wtxt=win?`Prossima finestra buona di giorno: <b>${dayName(win.ms)} alle ${hm(win.ms)}</b>`:`Nessuna finestra buona di giorno nei prossimi ${DAYS} giorni.`;
  let slTrend='';if(r.sl!=null&&s[i0+1]&&s[i0+1].sl!=null)slTrend=s[i0+1].sl>r.sl?'in crescita':'in calo';
- const ns=strait?stanche(now,now+30*3600e3,(s.off||0)*60000)[0]:null;
+ const ns=strait?stanche(now,now+30*3600e3,(s.off||0)*60000,p)[0]:null;
  const sk=sky(dayStartOf(now));
  const curTile=strait
   ?`<div class="tile rema"${ventoControCorrente(r)?' style="border-color:#d64531;background:#fdecea"':''}><b>Rema (stima)${ventoControCorrente(r)?' · vento contro corrente':''}</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}${r.cmCv!=null?`<br>Copernicus (4 km): ${f(r.cmCv,1)} kn verso ${PUNTI[oct(r.cmCd)]}`:''}</div></div>`
@@ -964,7 +975,7 @@ $('logf').onsubmit=async e=>{e.preventDefault();if(!logCtx)return;const {p,s}=lo
  /* stanca osservata: confronto con la stanca prevista più vicina in quel punto */
  let stObs=null,stPred=null;const st=$('lg_st').value;
  if(st&&REMA&&inStrait(p)){const[hh,mm]=st.split(':').map(Number);const d0=new Date(t);d0.setHours(hh,mm,0,0);stObs=d0.getTime();
-  const c=stanche(stObs-4*3600e3,stObs+4*3600e3,getOff(p)*60000);let b=1e15;c.forEach(x=>{const dd=Math.abs(x.ms-stObs);if(dd<b){b=dd;stPred=x.ms}})}
+  const c=stanche(stObs-4*3600e3,stObs+4*3600e3,getOff(p)*60000,p);let b=1e15;c.forEach(x=>{const dd=Math.abs(x.ms-stObs);if(dd<b){b=dd;stPred=x.ms}})}
  DIARY.unshift({id:Date.now(),t,n:p.n,lat:p.lat,lon:p.lon,z:+$('lg_z').value||null,vis:+$('lg_v').value||null,prede:$('lg_f').value.trim(),note:$('lg_n').value.trim(),voto:logRate,
   stObs,stPred,cond:r?{ws:r.ws,wd:r.wd,wg:r.wg,hs:r.hs,cv:r.cv,rm:r.rm||null,sst:r.sst}:null,luna:{nome:sk.name,illum:sk.illum,maree:sk.maree},visPrev:visM(kd)});
  saveDiary();$('log').classList.remove('on');showSpot(p)};
@@ -995,7 +1006,7 @@ $('dlgf').onsubmit=e=>{e.preventDefault();if(!pending)return;
    ===================================================================== */
 let tmp=null;
 function quickRema(p){if(!REMA||!inStrait(p))return '';const now=Date.now(),o=getOff(p)*60000,f=remaFactor(p);
- const v=remaAt(now-o),kn=Math.abs(v)*MS2KN*f,st=stanche(now,now+30*3600e3,o)[0];
+ const v=remaAtP(p,now-o),kn=Math.abs(v)*MS2KN*f,st=stanche(now,now+30*3600e3,o,p)[0];
  const rm=Math.abs(v)*MS2KN<0.5?'stanca':v>0?'montante':'scendente',col=rm==='montante'?'#1287a8':rm==='scendente'?'#e8603c':'#5b707a';
  return `<div style="font-size:15px"><b style="color:${col}">Rema ${rm}</b> · ${kn.toFixed(1)} kn<br>${st?`Stanca alle <b>${hm(st.ms)}</b>, poi ${st.poi}`:''}</div>`}
 map.on('click',e=>{const p={n:'Punto scelto',z:inStrait({lat:e.latlng.lat,lon:e.latlng.lng})?'Stretto · punto sulla mappa':'Punto sulla mappa',lat:e.latlng.lat,lon:e.latlng.lng};
