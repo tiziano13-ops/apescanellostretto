@@ -306,10 +306,10 @@ const torb=seaLayer(async c=>{const dz=Math.max(0,c.z-10),px=c.x>>dz,py=c.y>>dz,
  const[cv,x]=srcCanvas();x.drawImage(im,(c.x-(px<<dz))*sz,(c.y-(py<<dz))*sz,sz,sz,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
  for(let k=0;k<d.length;k+=4){if(d[k+3]<128){d[k+3]=0;continue}const kd=KD0*Math.pow(KD1/KD0,d[k]/255),col=visCol(Math.min(30,.7/kd));d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=255}
  return d},{alpha:.8,attribution:'Limpidezza © Copernicus Marine'});
-map.on('overlayadd',e=>{if(e.layer===torb){if(map.hasLayer(fondali))map.removeLayer(fondali);$('leg').hidden=false;
-  $('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})}
- if(e.layer===fondali&&map.hasLayer(torb))map.removeLayer(torb)});
-map.on('overlayremove',e=>{if(e.layer===torb)$('leg').hidden=true});
+/* fondali e limpidezza si escludono a vicenda (rimando a dopo il clic sul menu, che altrimenti li riattiva) */
+map.on('overlayadd',e=>{if(e.layer===torb)setTimeout(()=>{if(map.hasLayer(fondali))map.removeLayer(fondali)});if(e.layer===fondali)setTimeout(()=>{if(map.hasLayer(torb))map.removeLayer(torb)})});
+map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer(torb);$('leg').hidden=!on;
+ if(on)$('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})});
 L.control.layers({'Mappa':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
  {'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
