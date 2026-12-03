@@ -560,6 +560,13 @@ async function cmGFIt(layer,lat,lon,iso,z=10){const sz=180/2**z,fx=(lon+180)/sz,
  const u=`${CMW}&REQUEST=GetFeatureInfo&LAYER=${encodeURIComponent(layer)}&STYLE=&TILEMATRIXSET=EPSG:4326&TILEMATRIX=${z}&TILEROW=${r}&TILECOL=${c}&I=${Math.floor((fx-c)*256)}&J=${Math.floor((fy-r)*256)}&INFOFORMAT=application/json&time=${iso}`;
  try{const j=await getJSON(u);const v=j?.features?.[0]?.properties?.value;return(v==null||isNaN(v))?null:+v}catch(e){return null}}
 const wavCache=new Map();
+/* se il punto cade in una cella che il modello (4 km) considera terra, uso la cella di mare più vicina (entro ~8 km) */
+const nearCache=new Map();
+function cmNear(layer,p,iso){const k=layer.split('/')[0]+key(p);if(nearCache.has(k))return nearCache.get(k);
+ const pr=(async()=>{const R=[[0,0]];for(const d of[.035,.07])for(let a=0;a<360;a+=45)R.push([d*Math.cos(a*Math.PI/180),d*Math.sin(a*Math.PI/180)/.79]);
+  for(let i=0;i<R.length;i+=9){const grp=R.slice(i,i+9),vals=await Promise.all(grp.map(([dl,dn])=>cmGFIt(layer,p.lat+dl,p.lon+dn,iso)));
+   const j=vals.findIndex(v=>v!=null);if(j>=0){const q={lat:p.lat+grp[j][0],lon:p.lon+grp[j][1]};q.km=distKm(p,q);return q}}return null})();
+ nearCache.set(k,pr);return pr}
 /* CORRENTI: modello Copernicus del Mediterraneo (MEDSEA_ANALYSISFORECAST_PHY_006_013, 4,2 km, orario, in superficie).
    Fuori dallo Stretto è la fonte migliore; dentro lo Stretto la griglia di 4 km sottostima molto la rema, quindi lì resta il nostro calcolo. */
 const CC='MEDSEA_ANALYSISFORECAST_PHY_006_013/cmems_mod_med_phy-cur_anfc_4.2km-2D_PT1H-m_202611/';
@@ -567,12 +574,13 @@ const curCache=new Map();
 async function curCM(p){const k=key(p);if(curCache.has(k))return curCache.get(k);
  const pr=(async()=>{const t0=Math.floor(Date.now()/3600e3)*3600e3,T=[];for(let t=t0;t<=t0+DAYS*86400e3;t+=(t<t0+48*3600e3?10800e3:21600e3))T.push(t);
   const iso=t=>new Date(t).toISOString().slice(0,14)+'30:00Z';
-  const[u,v]=await Promise.all([pool(T.map(t=>()=>cmGFIt(CC+'uo',p.lat,p.lon,iso(t))),7),pool(T.map(t=>()=>cmGFIt(CC+'vo',p.lat,p.lon,iso(t))),7)]);
+  const q=await cmNear(CC+'uo',p,iso(T[0]));if(!q)return null;
+  const[u,v]=await Promise.all([pool(T.map(t=>()=>cmGFIt(CC+'uo',q.lat,q.lon,iso(t))),7),pool(T.map(t=>()=>cmGFIt(CC+'vo',q.lat,q.lon,iso(t))),7)]);
   if(u.every(x=>x==null))return null;
-  return T.map((t,i)=>u[i]==null||v[i]==null?null:{ms:t,cv:Math.hypot(u[i],v[i])*MS2KN,cd:nrm(Math.atan2(u[i],v[i])*180/Math.PI)}).filter(Boolean)})();
+  const out=T.map((t,i)=>u[i]==null||v[i]==null?null:{ms:t,cv:Math.hypot(u[i],v[i])*MS2KN,cd:nrm(Math.atan2(u[i],v[i])*180/Math.PI)}).filter(Boolean);out.km=q.km;return out})();
  curCache.set(k,pr);return pr}
 function applyCur(s,C,strait){if(!C||!C.length)return false;s.forEach(r=>{let b=null,d=1e15;C.forEach(c=>{const x=Math.abs(c.ms-r.ms);if(x<d){d=x;b=c}});if(!b||d>4*3600e3)return;
-  if(strait){r.cmCv=b.cv;r.cmCd=b.cd}else{r.cvOM=r.cvOM??r.cv;r.cdOM=r.cdOM??r.cd;r.cv=b.cv;r.cd=b.cd;r.csrc='cm'}});s.cmc=true;return true}
+  if(strait){r.cmCv=b.cv;r.cmCd=b.cd}else{r.ckm=C.km;r.cvOM=r.cvOM??r.cv;r.cdOM=r.cdOM??r.cd;r.cv=b.cv;r.cd=b.cd;r.csrc='cm'}});s.cmc=true;return true}
 /* VENTO, CORRENTE E ONDE: il vento è "da", la corrente e le onde sono "verso". Angolo tra dove va il vento e dove va la corrente:
    fino a 60° concorde, da 120° contrario, altrimenti traversale. Componente contraria = vento proiettato contro la corrente (nodi). */
 const angD=(a,b)=>Math.abs(((a-b+540)%360)-180);
@@ -585,15 +593,16 @@ const ITXT={contrario:'onde più corte e ripide dove la corrente è forte',trave
 async function ondeCM(p){const k=key(p);if(wavCache.has(k))return wavCache.get(k);
  const pr=(async()=>{const t0=Math.ceil(Date.now()/10800e3)*10800e3-10800e3,T=[];for(let t=t0;t<=t0+DAYS*86400e3;t+=(t<t0+48*3600e3?10800e3:21600e3))T.push(t); /* ogni 3 h per 2 giorni, poi ogni 6 h */
   const iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
-  const hs=await pool(T.map(t=>()=>cmGFIt(CW+'VHM0',p.lat,p.lon,iso(t))),14);
+  const q=await cmNear(CW+'VHM0',p,iso(T[0]));if(!q)return null;
+  const hs=await pool(T.map(t=>()=>cmGFIt(CW+'VHM0',q.lat,q.lon,iso(t))),14);
   if(hs.every(v=>v==null))return null; // punto fuori dalla griglia del modello (es. troppo sotto costa)
   const T6=T.filter((t,i)=>i%2===0); /* periodo e direzione cambiano più lentamente */
-  const [tp,dr]=await Promise.all([pool(T6.map(t=>()=>cmGFIt(CW+'VTM10',p.lat,p.lon,iso(t))),7),pool(T6.map(t=>()=>cmGFIt(CW+'VMDR',p.lat,p.lon,iso(t))),7)]);
-  return T.map((t,i)=>({ms:t,hs:hs[i],tp:tp[i>>1],dir:dr[i>>1]}))})();
+  const [tp,dr]=await Promise.all([pool(T6.map(t=>()=>cmGFIt(CW+'VTM10',q.lat,q.lon,iso(t))),7),pool(T6.map(t=>()=>cmGFIt(CW+'VMDR',q.lat,q.lon,iso(t))),7)]);
+  const out=T.map((t,i)=>({ms:t,hs:hs[i],tp:tp[i>>1],dir:dr[i>>1]}));out.km=q.km;return out})();
  wavCache.set(k,pr);return pr}
 function applyOnde(s,W){if(!W||s.cmw)return false;const at=ms=>{for(let i=1;i<W.length;i++)if(ms<=W[i].ms&&ms>=W[i-1].ms){const a=W[i-1],b=W[i],f=(ms-a.ms)/(b.ms-a.ms);
    if(a.hs==null||b.hs==null)return null;return{hs:a.hs+(b.hs-a.hs)*f,tp:(f<.5?a:b).tp,dir:(f<.5?a:b).dir}}return null};
- let n=0;s.forEach(r=>{const w=at(r.ms);if(w){r.hsOM=r.hsOM??r.hs;r.hs=w.hs;if(w.tp!=null)r.hp=w.tp;if(w.dir!=null)r.hd=w.dir;r.wsrc='cm';n++}});s.cmw=n>0;return n>0}
+ let n=0;s.forEach(r=>{const w=at(r.ms);if(w){r.hsOM=r.hsOM??r.hs;r.hs=w.hs;if(w.tp!=null)r.hp=w.tp;if(w.dir!=null)r.hd=w.dir;r.wsrc='cm';r.wkm=W.km;n++}});s.cmw=n>0;return n>0}
 const isoDay=ms=>{const d=new Date(ms+OFF*1000);return d.toISOString().slice(0,10)};
 /* visibilità orizzontale stimata dalla trasparenza: ~0,7/Kd490 (stima indicativa, max 30 m) */
 const visM=kd=>kd==null?null:Math.min(30,0.7/kd);
@@ -860,11 +869,11 @@ async function showSpot(p){
  const sk=sky(dayStartOf(now));
  const curTile=strait
   ?`<div class="tile rema"${ventoControCorrente(r)?' style="border-color:#d64531;background:#fdecea"':''}><b>Rema (stima)${ventoControCorrente(r)?' · vento contro corrente':''}</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}${r.cmCv!=null?`<br>Copernicus (4 km): ${f(r.cmCv,1)} kn verso ${PUNTI[oct(r.cmCd)]}`:''}</div></div>`
-  :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}<br>${r.csrc==='cm'?'Copernicus Mediterraneo · 4 km':'<span id="cursrc">modello globale · carico Copernicus…</span>'}</div></div>`;
+  :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}<br>${r.csrc==='cm'?`Copernicus Mediterraneo · 4 km${r.ckm>1?` · cella a ${Math.round(r.ckm)} km`:''}`:'<span id="cursrc">modello globale · carico Copernicus…</span>'}</div></div>`;
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
   <div class="tile${r.unc?' uncb':''}"><b>Vento${r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}</div></div>
-  <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}<br>${r.wsrc==='cm'?'Copernicus Mediterraneo · 4 km':'<span id="wavsrc">modello europeo · carico Copernicus…</span>'}</div></div>
+  <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}<br>${r.wsrc==='cm'?`Copernicus Mediterraneo · 4 km${r.wkm>1?` · cella a ${Math.round(r.wkm)} km`:''}`:'<span id="wavsrc">modello europeo · carico Copernicus…</span>'}</div></div>
   ${curTile}
   ${(()=>{const I=interazione(r);if(!I)return'';const bad=I.cls==='contrario'&&I.opp>=8&&r.cv>=1.5;
    return `<div class="tile"${bad?' style="border-color:#d64531;background:#fdecea"':''}><b>Vento e corrente</b><div class="v" style="font-size:20px">${I.cls[0].toUpperCase()+I.cls.slice(1)}</div><div class="x">${I.opp>=.5?`${f(I.opp)} kn di vento contro la corrente · `:''}${ITXT[I.cls]}${I.wcls?`<br>Onde ${I.wcls==='concorde'?'concordi':I.wcls==='contrario'?'contrarie':'traversali'} alla corrente`:''}</div></div>`})()}
