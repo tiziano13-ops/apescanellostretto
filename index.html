@@ -464,7 +464,7 @@ async function showSpot(p){
   <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}</div></div>
   ${curTile}
   <div class="tile"><b>Acqua</b><div class="v">${f(r.sst,1)} °C</div><div class="x">Aria ${f(r.ta)} °C · ${WC(r.wc)}</div></div>
-  ${r.sl!=null?`<div class="tile"><b>Marea</b><div class="v">${r.sl>=0?'+':''}${f(r.sl*100)} cm</div><div class="x">${slTrend}</div></div>`:''}
+  ${r.sl!=null?`<div class="tile"><b>Marea</b><div class="v">${Math.round(r.sl*100)>0?'+':''}${Math.round(r.sl*100)||0} cm</div><div class="x">${slTrend}</div></div>`:''}
   <div class="tile" id="deptile" hidden><b>Fondale</b><div class="v" id="depv">–</div><div class="x">media sulla cella EMODnet (~115 m)</div></div>
   <div class="tile"><b>Luna</b><div class="v">${moonSVG(sk.k,sk.wax).replace('<svg','<svg style="width:24px;height:24px"')}${sk.illum}%</div><div class="x">${sk.name}${sk.maree?` · maree ${sk.maree==='viva'?'vive':'morte'}`:''}</div></div>
  </div>
@@ -496,7 +496,7 @@ function table(s,i0,sl,strait){let out='',last=null;const cols=sl?9:8;
    out+=`<tr class="day"><td colspan="${cols}"><b>${dayName(r.ms)}</b>${k.name} ${k.illum}% · alba ${hm(k.sun.rise)} · tramonto ${hm(k.sun.set)}${k.maree?` · maree ${k.maree==='viva'?'vive':'morte'}`:''} · vento: ${srcName(r.src)}</td></tr>`;last=ds}
   const kk=rate(r),cc=strait&&r.rm?(r.rm==='montante'?'M':r.rm==='scendente'?'S':''):'';
   const cur=strait&&r.rm?`${f(r.cv,1)} ${r.rm==='stanca'?'stanca':r.rm==='montante'?'↑':'↓'}`:f(r.cv,1);
-  out+=`<tr${r.ms===start?' class="now"':''}><td>${r.ms===start?'Ora':hm(r.ms)}</td><td${r.unc?` class="unc" title="Modelli in disaccordo: ICON-2I ${f(r.ws)} kn, ECMWF ${f(r.ws2)} kn"`:''}>${f(r.ws)} ${PUNTI[oct(r.wd)]}${r.unc?` <small>/${f(r.ws2)}</small>`:''}</td><td>${f(r.wg)}</td><td>${f(r.hs,1)} m</td><td>${f(r.hp)} s</td><td class="${cc}">${cur}</td><td>${f(r.sst,1)}°</td>${sl?`<td>${r.sl==null?'–':f(r.sl*100)}</td>`:''}<td><span class="dot" style="background:${RC[kk]}" title="${RL[kk]}"></span></td></tr>`}
+  out+=`<tr${r.ms===start?' class="now"':''}><td>${r.ms===start?'Ora':hm(r.ms)}</td><td${r.unc?` class="unc" title="Modelli in disaccordo: ICON-2I ${f(r.ws)} kn, ECMWF ${f(r.ws2)} kn"`:''}>${f(r.ws)} ${PUNTI[oct(r.wd)]}${r.unc?` <small>/${f(r.ws2)}</small>`:''}</td><td>${f(r.wg)}</td><td>${f(r.hs,1)} m</td><td>${f(r.hp)} s</td><td class="${cc}">${cur}</td><td>${f(r.sst,1)}°</td>${sl?`<td>${r.sl==null?'–':(Math.round(r.sl*100)||0)}</td>`:''}<td><span class="dot" style="background:${RC[kk]}" title="${RL[kk]}"></span></td></tr>`}
  return out}
 
 /* =====================================================================
@@ -521,7 +521,7 @@ function quickRema(p){if(!REMA||!inStrait(p))return '';const now=Date.now(),o=ge
  return `<div style="font-size:15px"><b style="color:${col}">Rema ${rm}</b> · ${kn.toFixed(1)} kn<br>${st?`Stanca alle <b>${hm(st.ms)}</b>, poi ${st.poi}`:''}</div>`}
 map.on('click',e=>{const p={n:'Punto scelto',z:inStrait({lat:e.latlng.lat,lon:e.latlng.lng})?'Stretto · punto sulla mappa':'Punto sulla mappa',lat:e.latlng.lat,lon:e.latlng.lng};
  if(tmp)tmp.remove();tmp=L.circleMarker(e.latlng,{radius:7,color:'#ff6b4a',weight:3,fillOpacity:0}).addTo(map);
- const qr=quickRema(p),pop=L.popup({autoPan:false,closeButton:false,offset:[0,-6]}).setLatLng(e.latlng)
+ const qr=quickRema(p),pop=L.popup({autoPan:true,autoPanPadding:[24,24],closeButton:false,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng)
   .setContent(`${qr||'<div style="font-size:14px">Carico le condizioni…</div>'}<div id="popdep" style="font-size:13px;color:#5b707a;margin-top:4px">Cerco la profondità…</div>`).openOn(map);
  depthAt(p).then(d=>{const el=document.getElementById('popdep');if(el)el.textContent=depthTxt(d)||'Profondità non disponibile'});
  showSpot(p)});
