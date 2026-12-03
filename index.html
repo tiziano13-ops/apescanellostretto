@@ -217,14 +217,16 @@ divieti.addTo(map);
 function inPoly(pt,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>pt.lat)!==(yj>pt.lat))&&(pt.lon<(xj-xi)*(pt.lat-yi)/(yj-yi)+xi))ins=!ins}return ins}
 /* VINCOLI VICINI da OpenStreetMap (© contributori OSM, ODbL): spiagge, porti/approdi, rotte dei traghetti entro ~1,2 km.
    I dati OSM possono essere incompleti: l'assenza di una spiaggia mappata non significa che non ci sia. */
-const OVP=['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter'];
+const OVP=['https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter'];
 const vinc=L.layerGroup().addTo(map);const vCache=new Map();
 function segDist(p,a,b){const kx=111320*Math.cos(p.lat*Math.PI/180),ky=110540;const ax=(a.lon-p.lon)*kx,ay=(a.lat-p.lat)*ky,bx=(b.lon-p.lon)*kx,by=(b.lat-p.lat)*ky;
  const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1)));return Math.hypot(ax+t*dx,ay+t*dy)}
 function lineDist(p,g){let m=1e9;for(let i=1;i<g.length;i++)m=Math.min(m,segDist(p,g[i-1],g[i]));return g.length===1?segDist(p,g[0],g[0]):m}
 async function vincoli(p){const k=p.lat.toFixed(2)+','+p.lon.toFixed(2)+'|'+p.lat.toFixed(4)+','+p.lon.toFixed(4);if(vCache.has(k))return vCache.get(k);
  const r=1200,q=`[out:json][timeout:20];(way(around:${r},${p.lat},${p.lon})["natural"="beach"];way(around:${r},${p.lat},${p.lon})["landuse"="harbour"];way(around:${r},${p.lat},${p.lon})["harbour"];way(around:${r},${p.lat},${p.lon})["leisure"="marina"];way(around:${r},${p.lat},${p.lon})["route"="ferry"];relation(around:${r},${p.lat},${p.lon})["route"="ferry"];);out geom;`;
- let j=null;for(const ep of OVP){try{const res=await fetch(ep+'?data='+encodeURIComponent(q)); /* GET: così il service worker può salvarlo per l'uso offline */if(res.ok){j=await res.json();break}}catch(e){}}
+ /* tre server in parallelo, vince la prima risposta valida; GET così il service worker la salva per l'uso offline */
+ let j=null;try{j=await Promise.any(OVP.map(ep=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);
+  return fetch(ep+'?data='+encodeURIComponent(q),{signal:c.signal}).then(res=>{if(!res.ok)throw new Error(res.status);return res.json()})}))}catch(e){j=null}
  if(!j)return null;const F=[];
  j.elements.forEach(e=>{const t=e.tags||{};const kind=t.route==='ferry'?'traghetti':t.natural==='beach'?'spiaggia':'porto';
   const geoms=e.type==='relation'?(e.members||[]).filter(m=>m.geometry).map(m=>m.geometry):[e.geometry||[]];
