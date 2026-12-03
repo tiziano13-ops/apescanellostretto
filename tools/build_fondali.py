@@ -115,3 +115,19 @@ json.dump({'lat0': LAT0, 'lat1': LAT1, 'lon0': LON0, 'lon1': LON1, 'step': STEP,
           open(f'{OUT}/fondali.json', 'w'))
 for f in ['prof.png', 'fondali.png', 'isobate.json']:
     print(f, round(os.path.getsize(f'{OUT}/{f}')/1e6, 2), 'MB', file=sys.stderr)
+
+# --- fondali_fill.png: colori estesi per al massimo ~300 m oltre il dato (valore più vicino),
+#     così sotto costa non restano buchi; nell'app il colore viene poi ritagliato sulla linea di costa della mappa.
+def build_fill(src='fondali/fondali.png', dst='fondali/fondali_fill.png', maxcells=6):
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage as nd
+    a = np.array(Image.open(src).convert('RGBA'))
+    nodata = a[..., 3] == 0
+    d, (iy, ix) = nd.distance_transform_edt(nodata, return_indices=True)
+    b = a[iy, ix]
+    b[d > maxcells] = 0
+    Image.fromarray(b).save(dst, optimize=True)
+
+if __name__ == '__main__' and 'fill' in __import__('sys').argv:
+    build_fill()

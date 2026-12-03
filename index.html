@@ -36,6 +36,10 @@ header small{display:block;font-size:12px;font-weight:500;opacity:.75}
 #tbar button{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font:700 15px Barlow,sans-serif;cursor:pointer}
 #tbar input{flex:1;accent-color:#ff8a5c;min-height:30px}
 #tlab{flex:none;font:600 14px Barlow,sans-serif;min-width:92px;text-align:right;white-space:nowrap}
+#leg{position:fixed;z-index:900;left:10px;bottom:132px;width:min(300px,calc(100vw - 20px));background:rgba(255,255,255,.94);border-radius:12px;padding:9px 12px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:13px;color:#0b3d5c}
+#leg .bar{height:12px;border-radius:6px;margin:6px 0 3px;background:linear-gradient(90deg,rgb(122,86,44) 0%,rgb(176,140,62) 20%,rgb(118,170,92) 40%,rgb(54,170,190) 57.5%,rgb(30,110,215) 75%,rgb(20,50,160) 100%)}
+#leg .lb{display:flex;justify-content:space-between;font-size:11px;color:#355}#leg .lx{font-size:11px;color:#567;margin-top:3px}#legd{font-weight:400;color:#567}
+@media(min-width:900px){#leg{bottom:28px}}
 #anim{position:fixed;z-index:900;left:10px;top:calc(env(safe-area-inset-top) + 122px);display:flex;gap:6px}
 #anim button{border:0;border-radius:999px;padding:6px 12px;font:600 13px Barlow,sans-serif;background:rgba(255,255,255,.92);color:var(--sea);box-shadow:0 1px 6px rgba(0,0,0,.2);cursor:pointer;min-height:34px}
 #anim button.on{background:var(--sea);color:#fff}
@@ -131,6 +135,7 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 </header>
 <div id="map"></div>
 <div id="tbar"><button id="tplay" aria-label="Avvia o ferma l'animazione delle previsioni">▶</button><input type="range" id="tsl" min="0" max="95" value="0" aria-label="Ora della previsione"><span id="tlab">Adesso</span></div>
+<div id="leg" hidden><b>Limpidezza dell'acqua</b> <span id="legd"></span><div class="bar"></div><div class="lb"><span>torbida</span><span>5 m</span><span>10 m</span><span>20 m</span><span>30 m+</span></div><div class="lx">Visibilità sott'acqua stimata. Tocca il mare per il valore del punto.</div></div>
 <div id="anim"><button id="bw" class="on">Vento</button><button id="br" class="on">Rema</button></div>
 <section id="sheet">
  <button class="grip" id="grip" aria-label="Espandi o riduci pannello"><span></span></button>
@@ -200,7 +205,7 @@ const dayShort=ms=>new Date(ms).toLocaleDateString('it-IT',{weekday:'short',day:
 const AREA=L.latLngBounds([[37.70,14.15],[38.50,15.95]]);
 const map=L.map('map',{zoomControl:false,maxBounds:AREA,maxBoundsViscosity:1,minZoom:9,maxZoom:17}).setView([38.12,15.20],9);
 const loCls=()=>map.getContainer().classList.toggle('lo',map.getZoom()<11);map.on('zoomend',loCls);loCls();
-const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:'anonymous',attribution:'© OpenStreetMap'});
 const ocean=L.layerGroup([
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Mappa mare © Esri, GEBCO, NOAA'}),
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16})]);
@@ -214,7 +219,24 @@ osm.addTo(map);
 const FM={lat0:37.75,lat1:38.45,lon0:14.25,lon1:15.85,step:0.0005,w:3201,h:1401};
 const FB=[[FM.lat0-FM.step/2,FM.lon0-FM.step/2],[FM.lat1+FM.step/2,FM.lon1+FM.step/2]];
 const MAGIC_ATTR='Fondali © MaGIC – Protezione Civile / CNR-IGAG (CC BY 4.0)';
-const fondali=L.imageOverlay('fondali/fondali.png',FB,{opacity:.85,attribution:MAGIC_ATTR});
+/* Strati colorati ritagliati sulla costa: la tessera della mappa OSM fa da maschera,
+   il colore viene steso solo sui pixel che la mappa disegna come mare (così non sborda a terra e non lascia scalini) */
+const ldImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
+const isWater=(d,k)=>Math.abs(d[k]-170)+Math.abs(d[k+1]-211)+Math.abs(d[k+2]-223)<24;
+function seaLayer(paint,opt){const Lyr=L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;
+  const x=cv.getContext('2d',{willReadFrequently:true});
+  Promise.all([ldImg(`https://tile.openstreetmap.org/${c.z}/${c.x}/${c.y}.png`),paint(c).catch(()=>null)]).then(([im,src])=>{x.drawImage(im,0,0);
+   if(src){const o=x.getImageData(0,0,256,256),d=o.data;for(let k=0;k<d.length;k+=4){const a=src[k+3]/255*opt.alpha;if(a>0&&isWater(d,k)){d[k]+=(src[k]-d[k])*a;d[k+1]+=(src[k+1]-d[k+1])*a;d[k+2]+=(src[k+2]-d[k+2])*a}}x.putImageData(o,0,0)}
+   done(null,cv)}).catch(e=>done(e,cv));return cv}});return new Lyr({maxZoom:19,...opt})}
+const tileLL=c=>({nw:map.unproject([c.x*256,c.y*256],c.z),se:map.unproject([(c.x+1)*256,(c.y+1)*256],c.z)});
+function srcCanvas(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';return[c,x]}
+let FIMG=null;const fimg=()=>FIMG||(FIMG=ldImg('fondali/fondali_fill.png'));
+const fondali=seaLayer(async c=>{const im=await fimg(),{nw,se}=tileLL(c),x0=FM.lon0-FM.step/2,y0=FM.lat1+FM.step/2;
+ const sx=(nw.lng-x0)/FM.step,sy=(y0-nw.lat)/FM.step,sw=(se.lng-nw.lng)/FM.step,sh=(nw.lat-se.lat)/FM.step;
+ if(sx>im.width||sy>im.height||sx+sw<0||sy+sh<0)return null;
+ const[cv,x]=srcCanvas();const cx0=Math.max(0,sx),cy0=Math.max(0,sy),cx1=Math.min(im.width,sx+sw),cy1=Math.min(im.height,sy+sh);
+ x.drawImage(im,cx0,cy0,cx1-cx0,cy1-cy0,(cx0-sx)/sw*256,(cy0-sy)/sh*256,(cx1-cx0)/sw*256,(cy1-cy0)/sh*256);
+ return x.getImageData(0,0,256,256).data},{alpha:.85,attribution:MAGIC_ATTR});
 const isoCanvas=L.canvas({padding:.3});
 const isobate=L.layerGroup();let isoLines=[];
 const ISO_STYLE=z=>z===10||z===50||z===100||z===500||z===1000?{color:'#0b3d5c',weight:1.6,opacity:.9}:{color:'#0b3d5c',weight:.8,opacity:.6};
@@ -273,9 +295,22 @@ const CL={kdMod:'MEDSEA_ANALYSISFORECAST_BGC_006_014/cmems_mod_med_bgc-optics_an
  kdMap:'OCEANCOLOUR_MED_BGC_L4_NRT_009_142/cmems_obs-oc_med_bgc-transp_nrt_l4-gapfree-multi-1km_P1D-m_202611/KD490',
  temp:'MEDSEA_ANALYSISFORECAST_PHY_006_013/cmems_mod_med_phy-temp_anfc_4.2km_P1D-m_202611/thetao'};
 const TLEV=[-1.0182366371154785,-5.464963436126709,-10.536603927612305,-16.270586013793945,-22.706392288208008,-29.885643005371094,-37.85219192504883,-46.6522102355957,-56.334285736083984]; // livelli esatti del modello
-const torb=L.tileLayer(`${CMW}&REQUEST=GetTile&LAYER=${encodeURIComponent(CL.kdMap)}&STYLE=cmap:viridis,logScale&FORMAT=image/png&TILEMATRIXSET=EPSG:3857&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,{opacity:.6,maxNativeZoom:10,attribution:'Trasparenza © Copernicus Marine'});
+/* Limpidezza: mappa satellitare Copernicus senza buchi (1 km) del giorno prima, letta in scala di grigi (Kd490 0,02–0,25, logaritmica)
+   e trasformata in visibilità stimata (~0,7/Kd490) con colori nostri */
+const KD0=.02,KD1=.25,TDAY=new Date(Date.now()-86400e3).toISOString().slice(0,10);
+const VSTOPS=[[0,[122,86,44]],[4,[176,140,62]],[8,[118,170,92]],[13,[54,170,190]],[20,[30,110,215]],[30,[20,50,160]]];
+function visCol(v){for(let i=1;i<VSTOPS.length;i++){const[a,ca]=VSTOPS[i-1],[b,cb]=VSTOPS[i];if(v<=b){const t=Math.max(0,(v-a)/(b-a));return ca.map((q,j)=>q+(cb[j]-q)*t)}}return VSTOPS[VSTOPS.length-1][1]}
+const torbURL=(z,x,y)=>`${CMW}&REQUEST=GetTile&LAYER=${encodeURIComponent(CL.kdMap)}&STYLE=${encodeURIComponent(`cmap:gray,range:${KD0}/${KD1},logScale`)}&FORMAT=image/png&TILEMATRIXSET=EPSG:3857&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}&time=${TDAY}T00:00:00Z`;
+const torb=seaLayer(async c=>{const dz=Math.max(0,c.z-10),px=c.x>>dz,py=c.y>>dz,sz=256/2**dz;const im=await ldImg(torbURL(c.z-dz,px,py));
+ const[cv,x]=srcCanvas();x.drawImage(im,(c.x-(px<<dz))*sz,(c.y-(py<<dz))*sz,sz,sz,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
+ for(let k=0;k<d.length;k+=4){if(d[k+3]<128){d[k+3]=0;continue}const kd=KD0*Math.pow(KD1/KD0,d[k]/255),col=visCol(Math.min(30,.7/kd));d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=255}
+ return d},{alpha:.8,attribution:'Limpidezza © Copernicus Marine'});
+map.on('overlayadd',e=>{if(e.layer===torb){if(map.hasLayer(fondali))map.removeLayer(fondali);$('leg').hidden=false;
+  $('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})}
+ if(e.layer===fondali&&map.hasLayer(torb))map.removeLayer(torb)});
+map.on('overlayremove',e=>{if(e.layer===torb)$('leg').hidden=true});
 L.control.layers({'Mappa':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Torbidità dell\'acqua (giallo = torbida, viola = limpida)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
@@ -670,10 +705,11 @@ function showList(){
  sel=null;if(innerWidth<900&&$('sheet').className!=='big')setSheet('min');
  const groups=['Stretto · Sicilia','Stretto · Calabria','Tirreno','Ionio'];
  let h=`<h2>Oggi sullo Stretto</h2><div class="sub">Tocca uno spot, oppure <b>un punto qualsiasi del mare</b> sulla mappa: nello Stretto vedi la rema proprio in quel punto, con stanche e profondità.</div>
- ${bestHTML()}<h3>Luna, sole e maree</h3>${moonCard()}<h3>Correnti dello Stretto</h3>${remaCard(null,1)}`;
+ <h3>Luna, sole e maree</h3>${moonCard()}<h3>Correnti dello Stretto</h3>${remaCard(null,1)}`;
  h+=diaryHTML();
  if(mine.length)h+=`<h3>I miei spot</h3><div class="list">${mine.map(rowHTML).join('')}</div>`;
  groups.forEach(g=>{h+=`<h3>${g}</h3><div class="list">${SPOTS.filter(p=>p.z===g).map(rowHTML).join('')}</div>`});
+ h+=bestHTML();
  h+=`<h3>Regole per la pesca in apnea</h3><div class="card" style="font-size:14px;line-height:1.5">
  <b>Distanze</b> (DPR 1639/1968, art. 129): almeno <b>500 m</b> dalle spiagge frequentate dai bagnanti; <b>100 m</b> da impianti fissi da pesca e reti da posta; <b>100 m</b> dalle navi ancorate fuori dai porti; mai nelle zone di transito in entrata e uscita dai porti.<br>
  <b>Segnalazione</b>: galleggiante con bandiera rossa a striscia bianca diagonale; resta entro <b>50 m</b> dalla bandiera (o dal mezzo d'appoggio con la bandiera issata).<br>
@@ -854,16 +890,16 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  const spawnW=()=>({x:Math.random()*W,y:Math.random()*H,a:Math.random()*60|0});
  function spawnR(){for(let t=0;t<20;t++){const x=Math.random()*W,y=Math.random()*H,ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&sea(q.lat,q.lon))return{x,y,a:Math.random()*50|0}}return null}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;
-  cx.globalCompositeOperation='destination-in';cx.fillStyle='rgba(0,0,0,.90)';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
-  if(on.w){if(!grid||gT!==SELT)buildGrid();cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=1.2;cx.beginPath();
-   const k=.35;P.forEach((q,i)=>{const[u,v]=gAt(q.x,q.y),nx=q.x+u*k,ny=q.y-v*k;cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny;if(++q.a>80||nx<0||ny<0||nx>W||ny>H)P[i]=spawnW()});cx.stroke()}
-  if(on.r&&REMA){const v=remaAt(SELT)||0,dir=v>=0?'#4fc3e8':'#ff8a5c',sp=Math.abs(v)*MS2KN;
-   cx.strokeStyle=dir;cx.lineWidth=2;cx.beginPath();const zf=Math.pow(2,map.getZoom()-11);
+  cx.globalCompositeOperation='destination-in';cx.fillStyle='rgba(0,0,0,.86)';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
+  if(on.w){if(!grid||gT!==SELT)buildGrid();cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1;cx.beginPath();
+   const k=.12;P.forEach((q,i)=>{const[u,v]=gAt(q.x,q.y),nx=q.x+u*k,ny=q.y-v*k;cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny;if(++q.a>120||nx<0||ny<0||nx>W||ny>H)P[i]=spawnW()});cx.stroke()}
+  if(on.r&&REMA){const v=remaAt(SELT)||0,dir=v>=0?'rgba(79,195,232,.7)':'rgba(255,138,92,.7)',sp=Math.abs(v)*MS2KN;
+   cx.strokeStyle=dir;cx.lineWidth=1.5;cx.beginPath();const zf=Math.pow(2,map.getZoom()-11);
    R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};
-    if(!inStrait(pt)||!sea(pt.lat,pt.lon)||++q.a>60){R[i]=spawnR();return}
-    const fct=remaFactor(pt),ax=(axisDir(pt)+(v>=0?0:180))*Math.PI/180,spd=sp*fct*.9*zf;const nx=q.x+Math.sin(ax)*spd,ny=q.y-Math.cos(ax)*spd;
+    if(!inStrait(pt)||!sea(pt.lat,pt.lon)||++q.a>110){R[i]=spawnR();return}
+    const fct=remaFactor(pt),ax=(axisDir(pt)+(v>=0?0:180))*Math.PI/180,spd=sp*fct*.3*zf;const nx=q.x+Math.sin(ax)*spd,ny=q.y-Math.cos(ax)*spd;
     cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny});cx.stroke()}}
- function reset(){size();cx.clearRect(0,0,W,H);grid=null;P=on.w?[...Array(Math.round(W*H/2600))].map(spawnW):[];R=on.r?[...Array(260)].map(()=>spawnR()):[]}
+ function reset(){size();cx.clearRect(0,0,W,H);grid=null;P=on.w?[...Array(Math.round(W*H/9000))].map(spawnW):[];R=on.r?[...Array(90)].map(()=>spawnR()):[]}
  map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[]});map.on('moveend zoomend resize',reset);
  const btn=(id,k)=>{const b=$(id);b.classList.toggle('on',on[k]);b.onclick=()=>{on[k]=!on[k];b.classList.toggle('on',on[k]);reset()}};btn('bw','w');btn('br','r');
  setTimeout(()=>{reset();raf=requestAnimationFrame(frame)},300);window.FXR=reset;return{reset}})();
