@@ -125,6 +125,7 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 #dlg input{width:100%;font:16px Barlow,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;min-height:44px}
 .spotpin{background:#ff6b4a;border:2px solid #fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .leaflet-top.leaflet-right{margin-top:4px}
+body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layers-expanded) #anim,body:has(.leaflet-control-layers-expanded) #leg{visibility:hidden}
 </style>
 </head>
 <body>
@@ -894,7 +895,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   if(on.w){if(!grid||gT!==SELT)buildGrid();cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1;cx.beginPath();
    const k=.12;P.forEach((q,i)=>{const[u,v]=gAt(q.x,q.y),nx=q.x+u*k,ny=q.y-v*k;cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny;if(++q.a>120||nx<0||ny<0||nx>W||ny>H)P[i]=spawnW()});cx.stroke()}
   if(on.r&&REMA){const v=remaAt(SELT)||0,dir=v>=0?'rgba(79,195,232,.7)':'rgba(255,138,92,.7)',sp=Math.abs(v)*MS2KN;
-   cx.strokeStyle=dir;cx.lineWidth=1.5;cx.beginPath();const zf=Math.pow(2,map.getZoom()-11);
+   cx.strokeStyle=dir;cx.lineWidth=1.5;cx.beginPath();const zf=Math.min(2.5,Math.pow(2,map.getZoom()-11));
    R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};
     if(!inStrait(pt)||!sea(pt.lat,pt.lon)||++q.a>110){R[i]=spawnR();return}
     const fct=remaFactor(pt),ax=(axisDir(pt)+(v>=0?0:180))*Math.PI/180,spd=sp*fct*.3*zf;const nx=q.x+Math.sin(ax)*spd,ny=q.y-Math.cos(ax)*spd;
