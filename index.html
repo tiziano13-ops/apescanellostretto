@@ -349,6 +349,24 @@ function blendRema(model,obs){if(!model||!obs)return model;const mAt=ms=>{const 
  const fut=model.pts.filter(p=>p.ms>obs.last.ms).map(p=>({ms:p.ms,v:p.v+delta*Math.exp(-(p.ms-obs.last.ms)/(3*3600e3))}));
  const past=model.pts.filter(p=>p.ms<obs.pts[0].ms);
  return{...model,pts:[...past,...obs.pts,...fut],obs:{ms:obs.last.ms,v:obs.last.v,delta}}}
+/* PREVISIONE ASTRONOMICA DELLA REMA (metodo principale)
+   1) Analisi armonica di 74 giorni di misure orarie dei mareografi ISPRA di Catania (Ionio) e Palinuro (Tirreno):
+      differenza di livello Ionio−Tirreno = somma di 16 componenti di marea (spiega il 93,5% della variazione).
+   2) Corrente a Punta Pezzo = combinazione lineare, separata per componente semidiurna e diurna, del dislivello e del suo
+      integrale (inerzia dello Stretto); tarata il 3/12/2026 su 4 giorni di previsioni basate sulle tavole della Marina
+      (3, 5, 8, 11 dicembre): errore tipico sulle stanche ~15 min, fino a ~1 h quando la rema è debolissima. */
+const HARM={names:['M2','S2','N2','K1','O1','Q1','MU2','L2','M4','MS4','MN4','M6','MK3','J1','OO1','M3'],
+ sp:{M2:28.9841042,S2:30,N2:28.4397295,K1:15.0410686,O1:13.9430356,Q1:13.3986609,MU2:27.9682084,L2:29.5284789,M4:57.9682084,MS4:58.9841042,MN4:57.4238337,M6:86.9523127,MK3:44.0251729,J1:15.5854433,OO1:16.1391017,M3:43.4761563},
+ x:[0.198508,-0.053502,-0.152439,0.0482897,0.0627001,-0.0258964,0.0146385,0.0350474,0.00315377,-0.00721451,-0.00678566,-0.000961959,-0.00177944,0.00609211,0.00376345,-0.00227795,0.00158481,0.00214889,-0.0004726,-0.00180399,-0.000664037,-0.000365068,-0.00121355,0.000013346,-0.0000508821,-0.000793632,-0.00191158,-0.00216499,0.00243062,0.00291316,0.000675444,-0.00170825,0.00524257],
+ w:[11.499,0.38284,8.0808,9.3731,-1.2879],diur:['K1','O1','Q1','J1','OO1']};
+function remaFromHarm(){const now=Date.now(),H0=Math.floor((now-3*86400e3)/3600e3),N=(DAYS+6)*24*6;
+ const band=d=>{const dl=new Float64Array(N);for(let i=0;i<N;i++){const h=H0+i/6;let s=0;HARM.names.forEach((n,k)=>{if(HARM.diur.includes(n)!==d)return;const a=HARM.sp[n]*Math.PI/180*h;s+=HARM.x[1+2*k]*Math.cos(a)+HARM.x[2+2*k]*Math.sin(a)});dl[i]=s}
+  let m=0;dl.forEach(v=>m+=v);m/=N;let c=0;const I=Array.from(dl,v=>c+=(v-m)/6);const hp=I.map((v,i)=>{let t=0,q=0;for(let j=i-74;j<=i+74;j++)if(j>=0&&j<N){t+=I[j];q++}return v-t/q});return{dl,hp}};
+ const S=band(false),Dd=band(true),w=HARM.w,pts=[];
+ for(let i=0;i<N;i+=2){const kn=w[0]*S.hp[i]+w[1]*S.dl[i]+w[2]*Dd.hp[i]+w[3]*Dd.dl[i]+w[4];pts.push({ms:(H0+i/6)*3600e3,v:kn/MS2KN})}
+ return{src:'armonica',pts}}
+/* incertezza della stanca: larga se intorno la rema resta debole (picco vicino < 1,5 kn sulla sella) */
+function stancaErr(ms){if(!REMA)return 30;let mx=0;REMA.pts.forEach(p=>{if(Math.abs(p.ms-ms)<3*3600e3)mx=Math.max(mx,Math.abs(p.v)*MS2KN)});return mx<1.5?60:15}
 async function loadRefs(){ // livelli ai due imbocchi, con 2 giorni passati per calcolare l'integrale
  const u=`https://marine-api.open-meteo.com/v1/marine?latitude=${REF_T.lat},${REF_I.lat}&longitude=${REF_T.lon},${REF_I.lon}&timezone=Europe%2FRome&past_days=2&forecast_days=${DAYS+1}&hourly=sea_level_height_msl`;
  const j=arr(await getJSON(u));const h0=j[0].hourly,h1=j[1].hourly;
@@ -464,7 +482,8 @@ async function refresh(){
  try{
   const all=[...SPOTS,...mine];
   const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null)]);
-  let lv=R?remaFromLevels(R):null;
+  let lv=null;try{lv=remaFromHarm()}catch(e){lv=null}
+  if(!lv&&R)lv=remaFromLevels(R);
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
   REMA=blendRema(lv||remaFromMoon(res[0].map(r=>r.ms)),O);
   all.forEach((p,i)=>data.set(key(p),applyRema(p,res[i])));
@@ -503,10 +522,10 @@ function remaCard(p,fct,off=0){const now=Date.now(),o=off*60000,st=stanche(now,n
  return `<div class="card"><b>Rema prevista ${label}</b>
  <div class="fig remafig" data-f="${fct}" data-o="${off}"><svg></svg></div>
  <div class="legend"><span><i style="background:var(--up)"></i>Montante (verso nord)</span><span><i style="background:var(--down)"></i>Scendente (verso sud)</span></div>
- <div class="chips">${st.length?st.map(x=>`<span class="chip">Stanca <b>${dayShort(x.ms).split(' ')[0]} ${hm(x.ms)}</b>, poi ${x.poi}</span>`).join(''):'<span class="chip">Nessuna inversione nelle prossime 30 ore</span>'}</div>
+ <div class="chips">${st.length?st.map(x=>`<span class="chip">Stanca <b>${dayShort(x.ms).split(' ')[0]} ${hm(x.ms)}</b> <small>±${stancaErr(x.ms-o)} min</small>, poi ${x.poi}</span>`).join(''):'<span class="chip">Nessuna inversione nelle prossime 30 ore</span>'}</div>
  ${info}
  ${REMA&&REMA.obs?`<div class="win" style="margin-top:10px">Misurata dai mareografi alle <b>${hm(REMA.obs.ms)}</b>: <b>${REMA.obs.v>0?'montante':'scendente'} ${(Math.abs(REMA.obs.v)*MS2KN*fct).toFixed(1)} kn</b>${p?' qui':' sulla sella'}. Le prossime ore sono corrette con questo dato.</div>`:''}
- <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
+ <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='armonica'?'Previsione astronomica dall\'analisi armonica di 74 giorni di misure dei mareografi ISPRA, tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: errore tipico sulle stanche ±15 min, fino a ±1 ora quando la rema è debolissima.':REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
 function drawRemaFigs(){document.querySelectorAll('.remafig').forEach(fig=>{
  const svg=fig.querySelector('svg'),W=fig.clientWidth||600,H=fig.clientHeight||180,fct=+fig.dataset.f||1,o=(+fig.dataset.o||0)*60000;
  if(!REMA){svg.innerHTML='';return}
