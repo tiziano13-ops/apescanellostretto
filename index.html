@@ -450,12 +450,12 @@ async function cmGFIt(layer,lat,lon,iso,z=10){const sz=180/2**z,fx=(lon+180)/sz,
  try{const j=await getJSON(u);const v=j?.features?.[0]?.properties?.value;return(v==null||isNaN(v))?null:+v}catch(e){return null}}
 const wavCache=new Map();
 async function ondeCM(p){const k=key(p);if(wavCache.has(k))return wavCache.get(k);
- const pr=(async()=>{const t0=Math.ceil(Date.now()/10800e3)*10800e3-10800e3,T=[];for(let t=t0;t<=t0+DAYS*86400e3;t+=10800e3)T.push(t);
+ const pr=(async()=>{const t0=Math.ceil(Date.now()/10800e3)*10800e3-10800e3,T=[];for(let t=t0;t<=t0+DAYS*86400e3;t+=(t<t0+48*3600e3?10800e3:21600e3))T.push(t); /* ogni 3 h per 2 giorni, poi ogni 6 h */
   const iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
-  const hs=await pool(T.map(t=>()=>cmGFIt(CW+'VHM0',p.lat,p.lon,iso(t))));
+  const hs=await pool(T.map(t=>()=>cmGFIt(CW+'VHM0',p.lat,p.lon,iso(t))),14);
   if(hs.every(v=>v==null))return null; // punto fuori dalla griglia del modello (es. troppo sotto costa)
-  const T6=T.filter((_,i)=>i%2===0);
-  const [tp,dr]=await Promise.all([pool(T6.map(t=>()=>cmGFIt(CW+'VTM10',p.lat,p.lon,iso(t)))),pool(T6.map(t=>()=>cmGFIt(CW+'VMDR',p.lat,p.lon,iso(t))))]);
+  const T6=T.filter((t,i)=>i%2===0); /* periodo e direzione cambiano più lentamente */
+  const [tp,dr]=await Promise.all([pool(T6.map(t=>()=>cmGFIt(CW+'VTM10',p.lat,p.lon,iso(t))),7),pool(T6.map(t=>()=>cmGFIt(CW+'VMDR',p.lat,p.lon,iso(t))),7)]);
   return T.map((t,i)=>({ms:t,hs:hs[i],tp:tp[i>>1],dir:dr[i>>1]}))})();
  wavCache.set(k,pr);return pr}
 function applyOnde(s,W){if(!W||s.cmw)return false;const at=ms=>{for(let i=1;i<W.length;i++)if(ms<=W[i].ms&&ms>=W[i-1].ms){const a=W[i-1],b=W[i],f=(ms-a.ms)/(b.ms-a.ms);
