@@ -290,7 +290,6 @@ const mareBase=new(L.GridLayer.extend({createTile(c,done){const cv=document.crea
 const nomiCosta=L.layerGroup();
 fetch('vincoli/localita.json').then(r=>r.json()).then(js=>js.forEach(([n,pr,cape,la,lo])=>L.marker([la,lo],{icon:L.divIcon({className:'locw',html:`<span class="loc p${pr}${cape?' cape':''}">${esc(n)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(nomiCosta))).catch(()=>{});
 const lzCls=()=>{const z=map.getZoom(),el=map.getContainer();el.classList.toggle('lz10',z<11);el.classList.toggle('lz12',z<13)};lzCls();map.on('zoomend',lzCls);
-mareBase.addTo(map);nomiCosta.addTo(map);
 map.on('baselayerchange',e=>{if(e.layer===mareBase){if(!map.hasLayer(nomiCosta))nomiCosta.addTo(map)}else if(map.hasLayer(nomiCosta))map.removeLayer(nomiCosta)});
 /* Fondali dettagliati: rilievi multibeam MaGIC (Dip. Protezione Civile / CNR-IGAG, CC BY 4.0), griglia ~50 m.
    Elaborati in fondali/ dallo script tools/build_fondali.py */
@@ -412,6 +411,7 @@ const torb=seaLayer(async c=>{const dz=Math.max(0,c.z-10),px=c.x>>dz,py=c.y>>dz,
 map.on('overlayadd',e=>{if(e.layer===torb)setTimeout(()=>{if(map.hasLayer(fondali))map.removeLayer(fondali)});if(e.layer===fondali)setTimeout(()=>{if(map.hasLayer(torb))map.removeLayer(torb)})});
 map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer(torb);$('leg').hidden=!on;
  if(on)$('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})});
+mareBase.addTo(map);nomiCosta.addTo(map);
 L.control.layers({'Mappa del mare':mareBase,'Mappa stradale':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
  {'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
