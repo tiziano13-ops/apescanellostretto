@@ -869,7 +869,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  setTimeout(()=>{reset();raf=requestAnimationFrame(frame)},300);window.FXR=reset;return{reset}})();
 refresh();
 /* funzionamento senza rete: service worker (solo su sito https) */
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}
 window.addEventListener('online',()=>{data.clear();refresh()});
 window.addEventListener('offline',()=>{$('upd').textContent='Offline · uso le previsioni salvate'});
 }
