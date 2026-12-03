@@ -86,6 +86,17 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 #dlg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px}
 #dlg.on{display:flex}
 #dlg form{background:#fff;border-radius:16px;padding:16px;width:min(380px,100%)}
+#log{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+#log.on{display:flex}
+#log form{background:#fff;border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);width:min(560px,100%);max-height:92vh;overflow-y:auto}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px;margin:10px 0}
+.fgrid label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.fgrid input,.fgrid select,#log textarea{font:16px Barlow,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:44px;width:100%}
+#log textarea{min-height:70px}
+.stars{display:flex;gap:4px}.stars button{border:0;background:none;font-size:28px;cursor:pointer;color:#c9d3d8;min-width:40px;min-height:44px}.stars button.on{color:#e0a106}
+.entry{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.entry .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}.entry .c{font-size:13px;color:var(--muted);margin-top:4px}
+.entry button{border:0;background:none;color:var(--bad);font:600 13px Barlow,sans-serif;cursor:pointer;min-height:32px}
 #dlg input{width:100%;font:16px Barlow,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;min-height:44px}
 .spotpin{background:#ff6b4a;border:2px solid #fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .leaflet-top.leaflet-right{margin-top:4px}
@@ -102,6 +113,18 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
  <button class="grip" id="grip" aria-label="Espandi o riduci pannello"><span></span></button>
  <div id="body"><p class="sub">Caricamento…</p></div>
 </section>
+<div id="log"><form id="logf"><b style="font-size:18px">Registra uscita</b><div class="sub" id="logwhere"></div>
+ <div class="fgrid">
+  <label>Data e ora<input type="datetime-local" id="lg_t" required></label>
+  <label>Profondità a cui hai pescato (m)<input type="number" id="lg_z" min="0" max="80" step="0.5" inputmode="decimal"></label>
+  <label>Visibilità vista in acqua (m)<input type="number" id="lg_v" min="0" max="50" step="1" inputmode="numeric"></label>
+  <label>Ora in cui hai visto girare la rema<input type="time" id="lg_st"></label>
+  <label>Prede<input type="text" id="lg_f" maxlength="80" placeholder="es. 2 saraghi, 1 cefalo"></label>
+ </div>
+ <div class="sub">Com'è andata?</div><div class="stars" id="lg_r"></div>
+ <label class="sub" style="display:grid;gap:4px;margin-top:8px">Note<textarea id="lg_n" maxlength="400" placeholder="Corrente, torbidità, pesce visto…"></textarea></label>
+ <p class="note">Insieme ai tuoi dati salvo da solo le condizioni previste: vento, onda, rema, luna, temperatura e visibilità. Resta solo su questo dispositivo.</p>
+ <div class="btns" style="margin:0"><button class="btn p" type="submit">Salva uscita</button><button class="btn" type="button" id="lg_c">Annulla</button></div></form></div>
 <div id="dlg"><form id="dlgf"><b>Salva questo punto</b><div class="sub">Resta solo su questo dispositivo.</div>
  <input id="dlgn" maxlength="40" placeholder="Nome (es. secca davanti al faro)" autocomplete="off">
  <div class="btns" style="margin:0"><button class="btn p" type="submit">Salva</button><button class="btn" type="button" id="dlgc">Annulla</button></div></form></div>
@@ -475,7 +498,7 @@ function remaCard(p,fct,off=0){const now=Date.now(),o=off*60000,st=stanche(now,n
  const info=p?`<div class="kv"><div><span>Forza rispetto alla sella</span> <b>${Math.round(fct*100)}%</b></div>
   <div><span>Montante verso</span> <b>${PUNTI[oct(axisDir(p))]}</b> · <span>scendente verso</span> <b>${PUNTI[oct(axisDir(p)+180)]}</b></div>
   ${pk.map(x=>`<div><span>Massima ${x.v>0?'montante':'scendente'}</span> <b>${hm(x.ms)} · ${(Math.abs(x.v)*MS2KN*fct).toFixed(1)} kn</b></div>`).join('')}</div>
-  <div class="btns" style="margin:10px 0 0;align-items:center"><span class="sub" style="flex-basis:100%">Orario qui: <b>${offTxt(off)}</b>. Se dalla tua esperienza la stanca qui arriva prima o dopo, correggilo:</span>
+  <div class="btns" style="margin:10px 0 0;align-items:center"><span class="sub" style="flex-basis:100%">Orario qui: <b>${offTxt(off)}</b>. Se dalla tua esperienza la stanca qui arriva prima o dopo, correggilo:</span>${(()=>{const sg=suggOff(p);return sg&&sg.min!==off?`<span class="sub" style="flex-basis:100%">Dal tuo diario (${sg.n} ${sg.n>1?'uscite':'uscita'}): qui la rema gira in media <b>${offTxt(sg.min)}</b>. <button class="btn" data-off-set="${sg.min}">Applica</button></span>`:''})()}
   <button class="btn" data-off="-15">− 15 min</button><button class="btn" data-off="15">+ 15 min</button>${off?'<button class="btn" data-off="0">Azzera</button>':''}</div>`:'';
  return `<div class="card"><b>Rema prevista ${label}</b>
  <div class="fig remafig" data-f="${fct}" data-o="${off}"><svg></svg></div>
@@ -519,10 +542,11 @@ function showList(){
  const groups=['Stretto · Sicilia','Stretto · Calabria','Tirreno','Ionio'];
  let h=`<h2>Oggi sullo Stretto</h2><div class="sub">Tocca uno spot, oppure <b>un punto qualsiasi del mare</b> sulla mappa: nello Stretto vedi la rema proprio in quel punto, con stanche e profondità.</div>
  <h3>Luna, sole e maree</h3>${moonCard()}<h3>Correnti dello Stretto</h3>${remaCard(null,1)}`;
+ h+=diaryHTML();
  if(mine.length)h+=`<h3>I miei spot</h3><div class="list">${mine.map(rowHTML).join('')}</div>`;
  groups.forEach(g=>{h+=`<h3>${g}</h3><div class="list">${SPOTS.filter(p=>p.z===g).map(rowHTML).join('')}</div>`});
  h+=disclaimer();
- $('body').innerHTML=h;drawRemaFigs();
+ $('body').innerHTML=h;drawRemaFigs();bindDiary();
  $('body').querySelectorAll('.row').forEach(b=>b.onclick=()=>{const p=[...SPOTS,...mine].find(x=>key(x)===b.dataset.k);if(p){map.setView([p.lat,p.lon],12);showSpot(p)}});
 }
 function disclaimer(){return `<p class="note">Vento e cielo: ${MULTI?'modello italiano ICON-2I di ItaliaMeteo (2 km) per i primi giorni, poi ECMWF (9 km); quando i due modelli non sono d\'accordo il vento è segnato come incerto e l\'indice usa il valore più forte':'scelta automatica di Open-Meteo (modelli dedicati non raggiungibili)'}. Mare: Open-Meteo Marine e Copernicus. Previsioni indicative: non uscire mai da solo e valuta sempre il mare sul posto.</p>`}
@@ -557,6 +581,7 @@ async function showSpot(p){
  <div class="win ${win?'':'no'}">${wtxt}</div>
  <div class="btns">
   ${isSpot?'':(isMine?`<button class="btn" id="del">Elimina dai miei spot</button>`:`<button class="btn p" id="save">Salva nei miei spot</button>`)}
+  <button class="btn p" id="logbtn">Registra uscita qui</button>
   <button class="btn" id="back">Tutti gli spot</button>
  </div>
  ${strait?remaCard(p,s.rema,s.off||0):''}
@@ -570,6 +595,8 @@ async function showSpot(p){
  depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.round(d.m)} m`;$('depx').textContent=d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
  $('back').onclick=()=>{showList();setSheet('')};
  if($('save'))$('save').onclick=()=>openDlg(p);
+ $('logbtn').onclick=()=>openLog(p);
+ $('body').querySelectorAll('[data-off-set]').forEach(b=>b.onclick=()=>{setOff(p,+b.dataset.offSet);applyRema(p,s);drawMarkers();showSpot(p)});
  $('body').querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const d=+b.dataset.off;
   setOff(p,d===0?0:Math.max(-180,Math.min(180,getOff(p)+d)));
   const sc=$('body').scrollTop;applyRema(p,s);drawMarkers();showSpot(p).then(()=>{$('body').scrollTop=sc})});
@@ -590,6 +617,42 @@ function table(s,i0,sl,strait){let out='',last=null;const cols=sl?9:8;
 /* =====================================================================
    SALVATAGGIO SPOT
    ===================================================================== */
+/* =====================================================================
+   DIARIO DELLE USCITE (solo su questo dispositivo)
+   ===================================================================== */
+let DIARY=[];try{DIARY=JSON.parse(localStorage.getItem('diario')||'[]')}catch(e){DIARY=[]}
+const saveDiary=()=>{try{localStorage.setItem('diario',JSON.stringify(DIARY))}catch(e){}};
+let logCtx=null,logRate=3;
+function drawStars(){$('lg_r').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="${n<=logRate?'on':''}" data-n="${n}" aria-label="${n} su 5">★</button>`).join('');
+ $('lg_r').querySelectorAll('button').forEach(b=>b.onclick=()=>{logRate=+b.dataset.n;drawStars()})}
+function openLog(p){const s=data.get(key(p));logCtx={p,s};logRate=3;drawStars();
+ const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('lg_t').value=d.toISOString().slice(0,16);
+ ['lg_z','lg_v','lg_st','lg_f','lg_n'].forEach(i=>$(i).value='');$('logwhere').textContent=`${p.n} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}`;$('log').classList.add('on')}
+$('lg_c').onclick=()=>$('log').classList.remove('on');
+$('logf').onsubmit=async e=>{e.preventDefault();if(!logCtx)return;const {p,s}=logCtx;const t=new Date($('lg_t').value).getTime();
+ /* condizioni previste nell'ora più vicina */
+ let r=null;if(s){let best=1e15;s.forEach(x=>{const d=Math.abs(x.ms-t);if(d<best){best=d;r=x}})}
+ const sk=sky(dayStartOf(t)),o=await oceano(p).catch(()=>null),kd=o?(o.obs?.kd??o.mod?.[0]?.kd):null;
+ /* stanca osservata: confronto con la stanca prevista più vicina in quel punto */
+ let stObs=null,stPred=null;const st=$('lg_st').value;
+ if(st&&REMA&&inStrait(p)){const[hh,mm]=st.split(':').map(Number);const d0=new Date(t);d0.setHours(hh,mm,0,0);stObs=d0.getTime();
+  const c=stanche(stObs-4*3600e3,stObs+4*3600e3,getOff(p)*60000);let b=1e15;c.forEach(x=>{const dd=Math.abs(x.ms-stObs);if(dd<b){b=dd;stPred=x.ms}})}
+ DIARY.unshift({id:Date.now(),t,n:p.n,lat:p.lat,lon:p.lon,z:+$('lg_z').value||null,vis:+$('lg_v').value||null,prede:$('lg_f').value.trim(),note:$('lg_n').value.trim(),voto:logRate,
+  stObs,stPred,cond:r?{ws:r.ws,wd:r.wd,wg:r.wg,hs:r.hs,cv:r.cv,rm:r.rm||null,sst:r.sst}:null,luna:{nome:sk.name,illum:sk.illum,maree:sk.maree},visPrev:visM(kd)});
+ saveDiary();$('log').classList.remove('on');showSpot(p)};
+function diaryStats(){if(!DIARY.length)return'';const g=(f)=>{const m={};DIARY.forEach(e=>{const k=f(e);if(!k)return;(m[k]=m[k]||[]).push(e.voto)});
+  return Object.entries(m).map(([k,v])=>`${k}: <b>${(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)}★</b> (${v.length})`).join(' · ')};
+ return `<p class="sub">Voto medio per rema — ${g(e=>e.cond?.rm)||'n.d.'}<br>Voto medio per luna — ${g(e=>e.luna?.nome)||'n.d.'}</p>`}
+/* correzione oraria suggerita per un punto dalle stanche osservate (entro ~1 km) */
+function suggOff(p){const v=DIARY.filter(e=>e.stObs&&e.stPred&&distKm(e,p)<1).map(e=>(e.stObs-e.stPred)/60000);if(!v.length)return null;
+ const m=v.reduce((a,b)=>a+b,0)/v.length;return{min:Math.round(m/5)*5,n:v.length}}
+function diaryHTML(){if(!DIARY.length)return `<h3>Il mio diario</h3><p class="sub">Nessuna uscita registrata. Apri uno spot e premi "Registra uscita qui": le condizioni vengono salvate da sole.</p>`;
+ return `<h3>Il mio diario (${DIARY.length})</h3>${diaryStats()}<div class="list">${DIARY.slice(0,30).map(e=>`<div class="entry"><div class="h"><span>${esc(e.n)} · ${new Date(e.t).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'2-digit'})} ${hm(e.t)}</span><span>${'★'.repeat(e.voto)}</span></div>
+  <div class="c">${[e.prede&&esc(e.prede),e.z!=null&&`a ${e.z} m`,e.vis!=null&&`visibilità ${e.vis} m${e.visPrev?` (prevista ${Math.round(e.visPrev)})`:''}`,e.cond&&`vento ${f(e.cond.ws)} kn · onda ${f(e.cond.hs,1)} m${e.cond.rm?` · rema ${e.cond.rm} ${f(e.cond.cv,1)} kn`:''}`,e.luna&&e.luna.nome,e.stObs&&e.stPred&&`rema girata ${Math.round((e.stObs-e.stPred)/60000)} min ${e.stObs>=e.stPred?'dopo':'prima'} della previsione`].filter(Boolean).join(' · ')}</div>
+  ${e.note?`<div class="c">${esc(e.note)}</div>`:''}<button data-del="${e.id}">Elimina</button></div>`).join('')}</div>
+  <div class="btns"><button class="btn" id="dexp">Copia il diario (per backup)</button></div>`}
+function bindDiary(){$('body').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{DIARY=DIARY.filter(e=>e.id!=b.dataset.del);saveDiary();showList()});
+ if($('dexp'))$('dexp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(DIARY));$('dexp').textContent='Copiato negli appunti'}catch(e){$('dexp').textContent='Copia non riuscita'}}}
 let pending=null;
 function openDlg(p){pending=p;$('dlgn').value='';$('dlg').classList.add('on');setTimeout(()=>$('dlgn').focus(),50)}
 $('dlgc').onclick=()=>$('dlg').classList.remove('on');
