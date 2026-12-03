@@ -738,7 +738,8 @@ let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(d
    PANNELLO
    ===================================================================== */
 function rowHTML(p){const s=data.get(key(p)),r=s?rowAt(s,Date.now()):null,amp=zonaAMP(p),k=amp?1:rate(r);
- const lab=amp?'Vietato (AMP)':r&&ventoControCorrente(r)?'Vento contro rema':RL[k];
+ const why=[];if(r&&k<3){const ws=r.unc?Math.max(r.ws,r.ws2??0):r.ws,lim=k===2?[10,.4,.6]:[15,.8,1.2];if((r.cv??0)>lim[2])why.push('rema forte');if(ws>lim[0]||(r.wg??0)>(k===2?16:22))why.push('vento');if((r.hs??0)>lim[1])why.push('onda')}
+ const lab=amp?'Vietato (AMP)':r&&ventoControCorrente(r)?'Sconsigliato · vento contro rema':RL[k]+(why.length?' · '+why.join(', '):'');
  const w=r&&r.ws!=null?`<span class="c" title="${VENTI[oct(r.wd)]}">${arrow(r.wd+180)}${f(r.ws)}<small>kn</small></span>`:'<span class="c mu">–</span>';
  const o=r&&r.hs!=null?`<span class="c">${f(r.hs,1)}<small>m</small></span>`:'<span class="c mu">–</span>';
  const rm=!r||!r.rm?'<span class="c mu">–</span>':r.rm==='stanca'?'<span class="c mu">stanca</span>':`<span class="c ${r.rm==='montante'?'up':'dn'}">${r.rm==='montante'?'↑':'↓'}${f(r.cv,1)}</span>`;
@@ -758,7 +759,7 @@ function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(k
  <div class="s"><b>Onda</b><div class="v">${mm(hs)} m</div><div class="x">${Math.max(...hs)<=.4?'mare calmo':Math.max(...hs)<=.8?'poco mosso':'mosso'}</div></div>
  <div class="s"><b>Luna</b><div class="v">${sk.name}</div><div class="x">${sk.maree==='viva'?'maree vive · ':sk.maree==='morta'?'maree morte · ':''}alba ${hm(sk.sun.rise)}, tramonto ${hm(sk.sun.set)}</div></div></div>
  <div class="okbar${good.length?'':' no'}"><span class="dot" style="background:${good.length?RC[3]:RC[1]}"></span>${good.length?`<span><b>${good.length} spot su ${rows.length}</b> con condizioni buone adesso</span>`:'<span>Adesso nessuno spot con condizioni buone</span>'}</div>`}
-const sec=(t,hint,body,open)=>`<details class="sec"${open?' open':''}><summary>${t}${hint?`<span class="hint">${hint}</span>`:''}</summary><div class="in">${body}</div></details>`;
+const sec=(t,hint,body,open)=>`<details class="sec"${open?' open':''}><summary>${t}<span class="hint">${hint||''}</span></summary><div class="in">${body}</div></details>`;
 /* migliori finestre di giorno (indice Buono per almeno 2 ore di fila) su tutti gli spot */
 function bestWindows(){const out=[],now=Date.now();
  [...SPOTS,...mine].forEach(p=>{const s=data.get(key(p));if(!s||zonaAMP(p))return;let cur=null;
