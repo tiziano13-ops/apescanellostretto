@@ -550,9 +550,10 @@ function quickRema(p){if(!REMA||!inStrait(p))return '';const now=Date.now(),o=ge
  return `<div style="font-size:15px"><b style="color:${col}">Rema ${rm}</b> · ${kn.toFixed(1)} kn<br>${st?`Stanca alle <b>${hm(st.ms)}</b>, poi ${st.poi}`:''}</div>`}
 map.on('click',e=>{const p={n:'Punto scelto',z:inStrait({lat:e.latlng.lat,lon:e.latlng.lng})?'Stretto · punto sulla mappa':'Punto sulla mappa',lat:e.latlng.lat,lon:e.latlng.lng};
  if(tmp)tmp.remove();tmp=L.circleMarker(e.latlng,{radius:7,color:'#ff6b4a',weight:3,fillOpacity:0}).addTo(map);
- const qr=quickRema(p),pop=L.popup({autoPan:true,autoPanPadding:[24,24],closeButton:false,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng)
-  .setContent(`${qr||'<div style="font-size:14px">Fuori dallo Stretto: condizioni complete nella scheda qui sotto</div>'}<div id="popdep" style="font-size:13px;color:#5b707a;margin-top:4px">Cerco la profondità…</div>`).openOn(map);
- depthAt(p).then(d=>{const el=document.getElementById('popdep');if(el)el.textContent=depthTxt(d)||'Profondità non disponibile'});
+ const qr=quickRema(p)||'<div style="font-size:14px">Fuori dallo Stretto: condizioni complete nella scheda qui sotto</div>';
+ const dep=t=>`<div style="font-size:13px;color:#5b707a;margin-top:4px">${esc(t)}</div>`;
+ const pop=L.popup({autoPan:true,autoPanPadding:[24,24],closeButton:false,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng).setContent(qr+dep('Cerco la profondità…')).openOn(map);
+ depthAt(p).then(d=>{if(map.hasLayer(pop))pop.setContent(qr+dep(depthTxt(d)||'Profondità non disponibile'))});
  showSpot(p)});
 function setSheet(c){$('sheet').className=c;setTimeout(drawRemaFigs,300)}
 $('grip').onclick=()=>{const c=$('sheet').className;setSheet(c==='big'?'min':c==='min'?'':'big')};
