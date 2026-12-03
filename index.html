@@ -244,7 +244,7 @@ const dayShort=ms=>new Date(ms).toLocaleDateString('it-IT',{weekday:'short',day:
    ===================================================================== */
 /* la mappa resta nella zona che analizziamo: Stretto, costa tirrenica e ionica della provincia */
 const AREA=L.latLngBounds([[ZONA.la0,ZONA.lo0],[ZONA.la1,ZONA.lo1]]);
-const map=L.map('map',{zoomControl:false,maxBounds:AREA,maxBoundsViscosity:1,minZoom:9,maxZoom:17}).setView([38.21,15.59],10);
+const map=L.map('map',{zoomControl:false,maxBounds:AREA,maxBoundsViscosity:1,minZoom:9,maxZoom:17,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:140,wheelDebounceTime:30}).setView([38.21,15.59],10);
 /* non si può allontanare oltre la zona: lo zoom minimo è quello che la fa stare tutta nello schermo */
 const fitMin=()=>{const z=map.getBoundsZoom(AREA,false);map.setMinZoom(Math.max(9,z));if(map.getZoom()<map.getMinZoom())map.setZoom(map.getMinZoom())};fitMin();map.on('resize',fitMin);
 const loCls=()=>map.getContainer().classList.toggle('lo',map.getZoom()<11);map.on('zoomend',loCls);loCls();
@@ -1081,7 +1081,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  /* --- maschera del mare (dall'immagine dei fondali estesa fino a riva) --- */
  /* mare/terra al pixel: stessa linea di costa della mappa (tessere OSM), caricata al bisogno */
  const MV=new Map();let needC=false;
- function seaPx(x,y){const z=Math.round(map.getZoom()),p=map.containerPointToLayerPoint([x,y]).add(map.getPixelOrigin()),tx=Math.floor(p.x/256),ty=Math.floor(p.y/256),k=z+'/'+tx+'/'+ty;
+ function seaPx(x,y){const z=Math.round(map.getZoom()),p=map.project(map.containerPointToLatLng([x,y]),z),tx=Math.floor(p.x/256),ty=Math.floor(p.y/256),k=z+'/'+tx+'/'+ty;
   const m=MV.get(k);if(m===undefined){MV.set(k,null);if(MV.size>300)MV.delete(MV.keys().next().value);seaMask({z,x:tx,y:ty}).then(a=>{MV.set(k,a);needC=true}).catch(()=>{})}
   if(!m)return false;return m[(Math.floor(p.y)-ty*256)*256+(Math.floor(p.x)-tx*256)]>.5}
  /* --- campi interpolati (inverso del quadrato della distanza) da tutti i punti con previsione, calcolati su griglia --- */
