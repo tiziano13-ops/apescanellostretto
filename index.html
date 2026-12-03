@@ -151,7 +151,7 @@ const dayShort=ms=>new Date(ms).toLocaleDateString('it-IT',{weekday:'short',day:
    MAPPA
    ===================================================================== */
 const map=L.map('map',{zoomControl:false}).setView([38.12,15.20],9);
-const osm=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
 const ocean=L.layerGroup([
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Mappa mare © Esri, GEBCO, NOAA'}),
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16})]);
@@ -321,7 +321,7 @@ const getOff=p=>OFFS[key(p)]||0;
 function setOff(p,m){OFFS[key(p)]=m;if(!m)delete OFFS[key(p)];try{localStorage.setItem('scartoRema',JSON.stringify(OFFS))}catch(e){}}
 function applyRema(p,s){if(!REMA||!inStrait(p)||!s)return s;const f=remaFactor(p),o=getOff(p)*60000,ax=axisDir(p);
  s.forEach(r=>{const v=remaAt(r.ms-o);if(v==null)return;const kn=Math.abs(v)*MS2KN*f;
-  r.cvm=r.cvm??r.cv;r.cv=kn;r.cd=v>=0?ax:ax+180;r.rm=kn<0.3?'stanca':v>0?'montante':'scendente'});
+  r.cvm=r.cvm??r.cv;r.cv=kn;r.cd=v>=0?ax:ax+180;r.rm=Math.abs(v)*MS2KN<0.5?'stanca':v>0?'montante':'scendente'}); // stanca = quando la rema sta girando (sulla sella < 0,5 kn), non solo dove è debole
  s.rema=f;s.off=getOff(p);return s}
 
 /* =====================================================================
@@ -517,7 +517,7 @@ $('dlgf').onsubmit=e=>{e.preventDefault();if(!pending)return;
 let tmp=null;
 function quickRema(p){if(!REMA||!inStrait(p))return '';const now=Date.now(),o=getOff(p)*60000,f=remaFactor(p);
  const v=remaAt(now-o),kn=Math.abs(v)*MS2KN*f,st=stanche(now,now+30*3600e3,o)[0];
- const rm=kn<0.3?'stanca':v>0?'montante':'scendente',col=rm==='montante'?'#1287a8':rm==='scendente'?'#e8603c':'#5b707a';
+ const rm=Math.abs(v)*MS2KN<0.5?'stanca':v>0?'montante':'scendente',col=rm==='montante'?'#1287a8':rm==='scendente'?'#e8603c':'#5b707a';
  return `<div style="font-size:15px"><b style="color:${col}">Rema ${rm}</b> · ${kn.toFixed(1)} kn<br>${st?`Stanca alle <b>${hm(st.ms)}</b>, poi ${st.poi}`:''}</div>`}
 map.on('click',e=>{const p={n:'Punto scelto',z:inStrait({lat:e.latlng.lat,lon:e.latlng.lng})?'Stretto · punto sulla mappa':'Punto sulla mappa',lat:e.latlng.lat,lon:e.latlng.lng};
  if(tmp)tmp.remove();tmp=L.circleMarker(e.latlng,{radius:7,color:'#ff6b4a',weight:3,fillOpacity:0}).addTo(map);
