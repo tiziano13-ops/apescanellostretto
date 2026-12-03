@@ -93,6 +93,7 @@ td.M{color:var(--up);font-weight:600}td.S{color:var(--down);font-weight:600}
 .row .n{flex:1;font-weight:600}.row .z{font-size:13px;color:var(--muted);font-weight:500;display:block}
 .row .k{font-size:14px;color:var(--muted);white-space:nowrap}
 h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
+.lgg{display:grid;gap:6px;margin:4px 0 12px}.lg{display:flex;gap:10px;align-items:center;font-size:14px}.lg i{flex:none;width:22px;height:12px}.lg span{color:var(--muted)}.lg b{color:var(--ink,#10232b)}
 /* pannello: riepilogo, tabella spot, sezioni apribili */
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}
 .sum .s{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;min-width:0}
@@ -559,6 +560,28 @@ async function cmGFIt(layer,lat,lon,iso,z=10){const sz=180/2**z,fx=(lon+180)/sz,
  const u=`${CMW}&REQUEST=GetFeatureInfo&LAYER=${encodeURIComponent(layer)}&STYLE=&TILEMATRIXSET=EPSG:4326&TILEMATRIX=${z}&TILEROW=${r}&TILECOL=${c}&I=${Math.floor((fx-c)*256)}&J=${Math.floor((fy-r)*256)}&INFOFORMAT=application/json&time=${iso}`;
  try{const j=await getJSON(u);const v=j?.features?.[0]?.properties?.value;return(v==null||isNaN(v))?null:+v}catch(e){return null}}
 const wavCache=new Map();
+/* CORRENTI: modello Copernicus del Mediterraneo (MEDSEA_ANALYSISFORECAST_PHY_006_013, 4,2 km, orario, in superficie).
+   Fuori dallo Stretto è la fonte migliore; dentro lo Stretto la griglia di 4 km sottostima molto la rema, quindi lì resta il nostro calcolo. */
+const CC='MEDSEA_ANALYSISFORECAST_PHY_006_013/cmems_mod_med_phy-cur_anfc_4.2km-2D_PT1H-m_202611/';
+const curCache=new Map();
+async function curCM(p){const k=key(p);if(curCache.has(k))return curCache.get(k);
+ const pr=(async()=>{const t0=Math.floor(Date.now()/3600e3)*3600e3,T=[];for(let t=t0;t<=t0+DAYS*86400e3;t+=(t<t0+48*3600e3?10800e3:21600e3))T.push(t);
+  const iso=t=>new Date(t).toISOString().slice(0,14)+'30:00Z';
+  const[u,v]=await Promise.all([pool(T.map(t=>()=>cmGFIt(CC+'uo',p.lat,p.lon,iso(t))),7),pool(T.map(t=>()=>cmGFIt(CC+'vo',p.lat,p.lon,iso(t))),7)]);
+  if(u.every(x=>x==null))return null;
+  return T.map((t,i)=>u[i]==null||v[i]==null?null:{ms:t,cv:Math.hypot(u[i],v[i])*MS2KN,cd:nrm(Math.atan2(u[i],v[i])*180/Math.PI)}).filter(Boolean)})();
+ curCache.set(k,pr);return pr}
+function applyCur(s,C,strait){if(!C||!C.length)return false;s.forEach(r=>{let b=null,d=1e15;C.forEach(c=>{const x=Math.abs(c.ms-r.ms);if(x<d){d=x;b=c}});if(!b||d>4*3600e3)return;
+  if(strait){r.cmCv=b.cv;r.cmCd=b.cd}else{r.cvOM=r.cvOM??r.cv;r.cdOM=r.cdOM??r.cd;r.cv=b.cv;r.cd=b.cd;r.csrc='cm'}});s.cmc=true;return true}
+/* VENTO, CORRENTE E ONDE: il vento è "da", la corrente e le onde sono "verso". Angolo tra dove va il vento e dove va la corrente:
+   fino a 60° concorde, da 120° contrario, altrimenti traversale. Componente contraria = vento proiettato contro la corrente (nodi). */
+const angD=(a,b)=>Math.abs(((a-b+540)%360)-180);
+const ICLS=a=>a<=60?'concorde':a>=120?'contrario':'traversale';
+function interazione(r){if(!r||r.cv==null||r.cd==null||r.cv<.3||r.ws==null||r.wd==null)return null;
+ const a=angD(nrm(r.wd+180),r.cd),opp=Math.max(0,-r.ws*Math.cos(a*Math.PI/180));
+ const wa=r.hs!=null&&r.hd!=null&&r.hs>=.1?angD(nrm(r.hd+180),r.cd):null;
+ return{a,cls:ICLS(a),opp,wa,wcls:wa==null?null:ICLS(wa)}}
+const ITXT={contrario:'onde più corte e ripide dove la corrente è forte',traversale:'possibile scarroccio laterale',concorde:'meno opposizione, ma non vuol dire mare sicuro'};
 async function ondeCM(p){const k=key(p);if(wavCache.has(k))return wavCache.get(k);
  const pr=(async()=>{const t0=Math.ceil(Date.now()/10800e3)*10800e3-10800e3,T=[];for(let t=t0;t<=t0+DAYS*86400e3;t+=(t<t0+48*3600e3?10800e3:21600e3))T.push(t); /* ogni 3 h per 2 giorni, poi ogni 6 h */
   const iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
@@ -793,11 +816,32 @@ function showList(){
  <b>Quando e chi</b>: solo di giorno, solo dai 16 anni; vietato attraversare zone di bagnanti con il fucile carico; vietati gli autorespiratori.<br>
  <b>Aree protette</b>: nell'AMP Capo Milazzo la pesca subacquea non è consentita (zone colorate sulla mappa).<br>
  <span class="sub">Promemoria indicativo: valgono sempre le ordinanze della Capitaneria di porto di Messina e di Milazzo, che possono aggiungere divieti locali.</span></div>`);
+ h+=sec('Legenda e come funziona','',comeFunziona());
  h+=disclaimer();
  $('body').innerHTML=h;drawRemaFigs();bindDiary();
  $('body').querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)drawRemaFigs()}));
  $('body').querySelectorAll('.row').forEach(b=>b.onclick=()=>{const p=[...SPOTS,...mine].find(x=>key(x)===b.dataset.k);if(p){map.setView([p.lat,p.lon],12);showSpot(p)}});
 }
+function comeFunziona(){const L=(c,t,d)=>`<div class="lg"><i style="${c}"></i><span><b>${t}</b>${d?' – '+d:''}</span></div>`;
+ return `<div class="lgg">
+ ${L('background:'+RC[3]+';border-radius:50%','Buono','vento fino a 10 kn, raffiche 16, onda 0,4 m, corrente 0,6 kn')}
+ ${L('background:'+RC[2]+';border-radius:50%','Discreto','vento fino a 15 kn, raffiche 22, onda 0,8 m, corrente 1,2 kn')}
+ ${L('background:'+RC[1]+';border-radius:50%','Sconsigliato','oltre, oppure vento contro rema forte, oppure area vietata')}
+ ${L('background:#ff6b4a;border-radius:50%','I miei spot','')}
+ ${L('background:#4fc3e8;height:3px;border-radius:2px','Rema montante','verso nord, dallo Ionio al Tirreno')}
+ ${L('background:#ff8a5c;height:3px;border-radius:2px','Rema scendente','verso sud, dal Tirreno allo Ionio')}
+ ${L('background:#fff;height:3px;box-shadow:0 0 0 1px #9ab','Vento','scie che vanno dove soffia il vento')}
+ ${L('background:#b9f3ff;height:3px;box-shadow:0 0 0 1px #7ab','Onde','creste che avanzano nella direzione delle onde')}
+ ${L('background:linear-gradient(90deg,#cfeefa,#3a8fc8,#0b2f6b)','Fondali','dal più basso (chiaro) al più profondo (scuro)')}</div>
+ <div style="font-size:14px;line-height:1.5">
+ <p><b>Rema dello Stretto.</b> La calcoliamo dalla differenza di livello tra Ionio e Tirreno, misurata dai mareografi ISPRA di Catania e Palinuro: 74 giorni di misure, scomposti in 16 componenti di marea (analisi armonica), danno la previsione per i giorni futuri. Ogni ora l'ultima misura dei mareografi corregge le ore successive. La forza è massima sulla sella Ganzirri – Punta Pezzo e cala allontanandosi. Errore tipico sulle stanche ±15 min, fino a ±1 ora quando la rema è debolissima. Puoi correggere l'orario di ogni punto, e il diario ti suggerisce la correzione dalle tue uscite.</p>
+ <p><b>Correnti fuori dallo Stretto.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora). Dentro lo Stretto lo mostriamo solo come confronto: con celle di 4 km sottostima molto la rema.</p>
+ <p><b>Vento e corrente.</b> Il vento si indica da dove viene, corrente e onde verso dove vanno. Confrontiamo dove va il vento con dove va la corrente: fino a 60° <i>concorde</i>, oltre 120° <i>contrario</i>, altrimenti <i>traversale</i>. La componente contraria è la parte del vento (in nodi) che spinge contro la corrente. Vento contrario a una rema sopra 1,5 kn e vento da 10 kn in su rende lo spot sconsigliato: le onde diventano corte e ripide. La direzione delle onde è confrontata a parte, perché può essere diversa da quella del vento.</p>
+ <p><b>Vento e meteo.</b> Modello italiano ICON-2I (2 km) per i primi giorni, poi ECMWF (9 km). Quando i due non sono d'accordo il vento è segnato come incerto e l'indice usa il più forte.</p>
+ <p><b>Onde.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora); se manca, Open-Meteo Marine.</p>
+ <p><b>Fondali.</b> Rilievi multibeam MaGIC (Protezione Civile / CNR-IGAG, griglia ~50 m), altrimenti EMODnet (~115 m). Sotto riva i colori sono estesi fino alla costa; la profondità indicata toccando un punto è solo quella misurata.</p>
+ <p><b>Limpidezza.</b> Dal satellite (Copernicus, trasparenza Kd490): visibilità stimata ≈ 0,7 / Kd490, al massimo 30 m. Sotto costa, dopo mareggiate o piogge, può essere peggiore.</p>
+ <p><b>Cosa non vediamo.</b> Controcorrenti e vortici vicino a riva e dietro i capi, rifrazione delle onde sui bassi fondali, effetti di pressione e vento sulla marea oltre a quanto misurano i mareografi. Per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
 function disclaimer(){return `<p class="note">Vento e cielo: ${MULTI?'modello italiano ICON-2I di ItaliaMeteo (2 km) per i primi giorni, poi ECMWF (9 km); quando i due modelli non sono d\'accordo il vento è segnato come incerto e l\'indice usa il valore più forte':'scelta automatica di Open-Meteo (modelli dedicati non raggiungibili)'}. Mare: Open-Meteo Marine e Copernicus. Previsioni indicative: non uscire mai da solo e valuta sempre il mare sul posto.</p>`}
 
 async function showSpot(p){
@@ -815,13 +859,15 @@ async function showSpot(p){
  const ns=strait?stanche(now,now+30*3600e3,(s.off||0)*60000)[0]:null;
  const sk=sky(dayStartOf(now));
  const curTile=strait
-  ?`<div class="tile rema"${ventoControCorrente(r)?' style="border-color:#d64531;background:#fdecea"':''}><b>Rema (stima)${ventoControCorrente(r)?' · vento contro corrente':''}</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}</div></div>`
-  :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}</div></div>`;
+  ?`<div class="tile rema"${ventoControCorrente(r)?' style="border-color:#d64531;background:#fdecea"':''}><b>Rema (stima)${ventoControCorrente(r)?' · vento contro corrente':''}</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}${r.cmCv!=null?`<br>Copernicus (4 km): ${f(r.cmCv,1)} kn verso ${PUNTI[oct(r.cmCd)]}`:''}</div></div>`
+  :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}<br>${r.csrc==='cm'?'Copernicus Mediterraneo · 4 km':'<span id="cursrc">modello globale · carico Copernicus…</span>'}</div></div>`;
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
   <div class="tile${r.unc?' uncb':''}"><b>Vento${r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}</div></div>
   <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}<br>${r.wsrc==='cm'?'Copernicus Mediterraneo · 4 km':'<span id="wavsrc">modello europeo · carico Copernicus…</span>'}</div></div>
   ${curTile}
+  ${(()=>{const I=interazione(r);if(!I)return'';const bad=I.cls==='contrario'&&I.opp>=8&&r.cv>=1.5;
+   return `<div class="tile"${bad?' style="border-color:#d64531;background:#fdecea"':''}><b>Vento e corrente</b><div class="v" style="font-size:20px">${I.cls[0].toUpperCase()+I.cls.slice(1)}</div><div class="x">${I.opp>=.5?`${f(I.opp)} kn di vento contro la corrente · `:''}${ITXT[I.cls]}${I.wcls?`<br>Onde ${I.wcls==='concorde'?'concordi':I.wcls==='contrario'?'contrarie':'traversali'} alla corrente`:''}</div></div>`})()}
   <div class="tile"><b>Acqua</b><div class="v">${f(r.sst,1)} °C</div><div class="x">Aria ${f(r.ta)} °C · ${WC(r.wc)}</div></div>
   ${r.sl!=null?`<div class="tile"><b>Marea</b><div class="v">${Math.round(r.sl*100)>0?'+':''}${Math.round(r.sl*100)||0} cm</div><div class="x">${slTrend}</div></div>`:''}
   <div class="tile" id="deptile" hidden><b>Fondale</b><div class="v" id="depv">–</div><div class="x" id="depx">dal rilievo dei fondali</div></div>
@@ -843,6 +889,7 @@ ${(()=>{const z=zonaAMP(p);return z?`<div class="win no" style="border-color:${z
  ${disclaimer()}`;
  $('body').innerHTML=h;$('body').scrollTop=0;drawRemaFigs();
  if(!s.cmw)ondeCM(p).then(W=>{if(sel!==p)return;if(applyOnde(s,W)){const sc=$('body').scrollTop;showSpot(p).then(()=>{$('body').scrollTop=sc})}else if($('wavsrc'))$('wavsrc').textContent='modello europeo (Copernicus non disponibile qui)'}).catch(()=>{});
+ if(!s.cmc)curCM(p).then(C=>{if(sel!==p)return;if(applyCur(s,C,strait)){const sc=$('body').scrollTop;showSpot(p).then(()=>{$('body').scrollTop=sc})}else{s.cmc=true;if($('cursrc'))$('cursrc').textContent='modello globale (Copernicus non disponibile qui)'}}).catch(()=>{});
  vincoli(p).then(v=>{if(sel!==p||!$('vinc'))return;$('vinc').innerHTML=vincoliHTML(v);drawVincoli(v)}).catch(()=>{if($('vinc'))$('vinc').innerHTML=vincoliHTML(null)});
  oceano(p).then(async o=>{if(sel!==p||!$('ocean'))return;const d=await depthAt(p).catch(()=>null);$('ocean').innerHTML=oceanoHTML(o,d&&d.m)}).catch(()=>{if($('ocean'))$('ocean').innerHTML='<p class="sub">Dati sott\'acqua non disponibili ora.</p>'});
  depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.round(d.m)} m`;$('depx').textContent=d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
