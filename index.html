@@ -195,7 +195,10 @@ body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layer
 /* =====================================================================
    ZONE / SPOT  (coordinate indicative, leggermente al largo)
    ===================================================================== */
-const SPOTS=[
+/* Zona coperta dall'app: lo Stretto con un margine attorno (poco più dell'area di correnti dello stretto).
+   Per allargarla basta cambiare questi limiti: gli spot fuori zona restano nella lista completa qui sotto. */
+const ZONA={la0:37.88,la1:38.54,lo0:15.18,lo1:16.00};
+const SPOTS_TUTTI=[
  {n:"Capo Peloro – Torre Faro",z:"Stretto · Sicilia",lat:38.272,lon:15.662},
  {n:"Ganzirri",z:"Stretto · Sicilia",lat:38.255,lon:15.640},
  {n:"Messina – Paradiso",z:"Stretto · Sicilia",lat:38.220,lon:15.592},
@@ -218,6 +221,7 @@ const SPOTS=[
  {n:"Taormina – Isola Bella",z:"Ionio",lat:37.848,lon:15.305},
  {n:"Giardini Naxos – Capo Schisò",z:"Ionio",lat:37.818,lon:15.285}
 ];
+const SPOTS=SPOTS_TUTTI.filter(p=>p.lat>=ZONA.la0&&p.lat<=ZONA.la1&&p.lon>=ZONA.lo0&&p.lon<=ZONA.lo1);
 /* Punti di riferimento per la marea, fuori dallo Stretto: Tirreno a nord di Capo Peloro, Ionio a sud di Capo Alì */
 const REF_T={lat:38.380,lon:15.560},REF_I={lat:37.930,lon:15.450};
 const SILL={lat:38.255,lon:15.635};      // sella Ganzirri – Punta Pezzo
@@ -234,8 +238,10 @@ const dayShort=ms=>new Date(ms).toLocaleDateString('it-IT',{weekday:'short',day:
    MAPPA
    ===================================================================== */
 /* la mappa resta nella zona che analizziamo: Stretto, costa tirrenica e ionica della provincia */
-const AREA=L.latLngBounds([[37.70,14.15],[38.50,15.95]]);
-const map=L.map('map',{zoomControl:false,maxBounds:AREA,maxBoundsViscosity:1,minZoom:9,maxZoom:17}).setView([38.12,15.20],9);
+const AREA=L.latLngBounds([[ZONA.la0,ZONA.lo0],[ZONA.la1,ZONA.lo1]]);
+const map=L.map('map',{zoomControl:false,maxBounds:AREA,maxBoundsViscosity:1,minZoom:9,maxZoom:17}).setView([38.21,15.59],10);
+/* non si può allontanare oltre la zona: lo zoom minimo è quello che la fa stare tutta nello schermo */
+const fitMin=()=>{const z=map.getBoundsZoom(AREA,false);map.setMinZoom(Math.max(9,z));if(map.getZoom()<map.getMinZoom())map.setZoom(map.getMinZoom())};fitMin();map.on('resize',fitMin);
 const loCls=()=>map.getContainer().classList.toggle('lo',map.getZoom()<11);map.on('zoomend',loCls);loCls();
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:'anonymous',attribution:'© OpenStreetMap'});
 const ocean=L.layerGroup([
