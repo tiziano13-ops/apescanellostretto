@@ -43,6 +43,7 @@ header small{display:block;font-size:12px;font-weight:500;opacity:.75}
 #anim{position:fixed;z-index:900;left:10px;top:calc(env(safe-area-inset-top) + 122px);display:flex;gap:6px}
 #anim button{border:0;border-radius:999px;padding:6px 12px;font:600 13px Barlow,sans-serif;background:rgba(255,255,255,.92);color:var(--sea);box-shadow:0 1px 6px rgba(0,0,0,.2);cursor:pointer;min-height:34px}
 #anim button.on{background:var(--sea);color:#fff}
+#anim button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:450}
 /* segnaposto con i valori in sovraimpressione */
 .mk{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.94);border-radius:999px;padding:2px 8px 2px 3px;font:600 12px/1.2 Barlow,sans-serif;color:#10232b;box-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-9px,-50%)}
@@ -166,7 +167,7 @@ body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layer
 <div id="map"></div>
 <div id="tbar"><button id="tplay" aria-label="Avvia o ferma l'animazione delle previsioni">▶</button><input type="range" id="tsl" min="0" max="95" value="0" aria-label="Ora della previsione"><span id="tlab">Adesso</span></div>
 <div id="leg" hidden><b>Limpidezza dell'acqua</b> <span id="legd"></span><div class="bar"></div><div class="lb"><span>torbida</span><span>5 m</span><span>10 m</span><span>20 m</span><span>30 m+</span></div><div class="lx">Visibilità sott'acqua stimata. Tocca il mare per il valore del punto.</div></div>
-<div id="anim"><button id="bw" class="on">Vento</button><button id="br" class="on">Rema</button></div>
+<div id="anim"><button id="bw" class="on"><i style="background:#ffe28c"></i>Vento</button><button id="br" class="on"><i style="background:linear-gradient(90deg,#4fc3e8 50%,#ff8a5c 50%)"></i>Rema</button><button id="bo"><i style="background:#fff;box-shadow:inset 0 0 0 1px #9ab"></i>Onde</button></div>
 <section id="sheet">
  <button class="grip" id="grip" aria-label="Espandi o riduci pannello"><span></span></button>
  <div id="body"><p class="sub">Caricamento…</p></div>
@@ -951,34 +952,73 @@ let playT=null;$('tplay').onclick=()=>{if(playT){clearInterval(playT);playT=null
    Vento: interpolato dagli spot (ICON-2I/ECMWF) all'ora scelta. Rema: calcolo dell'app, solo sul mare dello Stretto.
    ===================================================================== */
 const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getContainer().appendChild(cv);const cx=cv.getContext('2d');
- let W=0,H=0,dpr=1,P=[],R=[],on={w:true,r:true},raf=null,last=0;
+ let W=0,H=0,dpr=1,P=[],R=[],Q=[],on={w:true,r:true,o:false},raf=null,last=0,tick=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){on.w=false;on.r=false}
  function size(){const sz=map.getSize();dpr=Math.min(2,devicePixelRatio||1);W=sz.x;H=sz.y;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(dpr,0,0,dpr,0,0)}
- /* campo del vento: media pesata (inverso del quadrato della distanza) dei punti con previsione */
- function windAt(lat,lon){let su=0,sv=0,sw=0;data.forEach((s,k)=>{const[la,lo]=k.split(',').map(Number);const r=rowAt(s,SELT);if(!r||r.ws==null)return;
-   const d2=(la-lat)**2+((lo-lon)*.79)**2+1e-4,w=1/d2,to=(r.wd+180)*Math.PI/180;su+=w*r.ws*Math.sin(to);sv+=w*r.ws*Math.cos(to);sw+=w});
-  return sw?[su/sw,sv/sw]:[0,0]}
- /* il campo del vento cambia lentamente: lo calcolo su una griglia di 24 px e lo riuso */
- let grid=null,gT=0;function buildGrid(){const G=24,cols=Math.ceil(W/G)+1,rows=Math.ceil(H/G)+1,g=new Float32Array(cols*rows*2);
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const ll=map.containerPointToLatLng([i*G,j*G]);const[u,v]=windAt(ll.lat,ll.lng);g[(j*cols+i)*2]=u;g[(j*cols+i)*2+1]=v}grid={G,cols,rows,g};gT=SELT}
- const gAt=(x,y)=>{if(!grid)return[0,0];const{G,cols,g}=grid,i=Math.max(0,Math.min(cols-1,Math.round(x/G))),j=Math.max(0,Math.min(grid.rows-1,Math.round(y/G))),k=(j*cols+i)*2;return[g[k],g[k+1]]};
- let PR=null;loadProf().then(x=>PR=x);
- const sea=(lat,lon)=>{if(!PR)return true;if(lat<FM.lat0||lat>FM.lat1||lon<FM.lon0||lon>FM.lon1)return false;const y=Math.round((FM.lat1-lat)/FM.step),x=Math.round((lon-FM.lon0)/FM.step);if(y<0||x<0||y>=PR.h||x>=PR.w)return false;const i=(y*PR.w+x)*4;return PR.d[i+3]>0};
- const spawnW=()=>({x:Math.random()*W,y:Math.random()*H,a:Math.random()*60|0});
- function spawnR(){for(let t=0;t<20;t++){const x=Math.random()*W,y=Math.random()*H,ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&sea(q.lat,q.lon))return{x,y,a:Math.random()*50|0}}return null}
- function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;
-  cx.globalCompositeOperation='destination-in';cx.fillStyle='rgba(0,0,0,.86)';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over';
-  if(on.w){if(!grid||gT!==SELT)buildGrid();cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1;cx.beginPath();
-   const k=.12;P.forEach((q,i)=>{const[u,v]=gAt(q.x,q.y),nx=q.x+u*k,ny=q.y-v*k;cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny;if(++q.a>120||nx<0||ny<0||nx>W||ny>H)P[i]=spawnW()});cx.stroke()}
-  if(on.r&&REMA){const v=remaAt(SELT)||0,dir=v>=0?'rgba(79,195,232,.7)':'rgba(255,138,92,.7)',sp=Math.abs(v)*MS2KN;
-   cx.strokeStyle=dir;cx.lineWidth=1.5;cx.beginPath();const zf=Math.min(2.5,Math.pow(2,map.getZoom()-11));
-   R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};
-    if(!inStrait(pt)||!sea(pt.lat,pt.lon)||++q.a>110){R[i]=spawnR();return}
-    const fct=remaFactor(pt),ax=(axisDir(pt)+(v>=0?0:180))*Math.PI/180,spd=sp*fct*.3*zf;const nx=q.x+Math.sin(ax)*spd,ny=q.y-Math.cos(ax)*spd;
-    cx.moveTo(q.x,q.y);cx.lineTo(nx,ny);q.x=nx;q.y=ny});cx.stroke()}}
- function reset(){size();cx.clearRect(0,0,W,H);grid=null;P=on.w?[...Array(Math.round(W*H/9000))].map(spawnW):[];R=on.r?[...Array(90)].map(()=>spawnR()):[]}
- map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[]});map.on('moveend zoomend resize',reset);
- const btn=(id,k)=>{const b=$(id);b.classList.toggle('on',on[k]);b.onclick=()=>{on[k]=!on[k];b.classList.toggle('on',on[k]);reset()}};btn('bw','w');btn('br','r');
+ /* --- maschera del mare (dall'immagine dei fondali estesa fino a riva) --- */
+ let SM=null;fimg().then(im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,im.width,im.height).data,a=new Uint8Array(im.width*im.height);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]>0?1:0;SM={w:im.width,h:im.height,a}}).catch(()=>{});
+ const sea=(lat,lon)=>{if(!SM)return false;const y=Math.round((FM.lat1-lat)/FM.step),x=Math.round((lon-FM.lon0)/FM.step);return y>=0&&x>=0&&y<SM.h&&x<SM.w&&SM.a[y*SM.w+x]===1};
+ const seaPx=(x,y)=>{const ll=map.containerPointToLatLng([x,y]);return sea(ll.lat,ll.lng)};
+ /* --- campi interpolati (inverso del quadrato della distanza) da tutti i punti con previsione, calcolati su griglia --- */
+ function fieldAt(lat,lon){let su=0,sv=0,sw=0,hu=0,hv=0,hs=0,hp=0,hw=0;data.forEach((s,k)=>{const[la,lo]=k.split(',').map(Number);const r=rowAt(s,SELT);if(!r)return;
+   const w=1/((la-lat)**2+((lo-lon)*.79)**2+1e-4);
+   if(r.ws!=null){const to=(r.wd+180)*Math.PI/180;su+=w*r.ws*Math.sin(to);sv+=w*r.ws*Math.cos(to);sw+=w}
+   if(r.hs!=null&&r.hd!=null){const to=(r.hd+180)*Math.PI/180;hu+=w*Math.sin(to);hv+=w*Math.cos(to);hs+=w*r.hs;hp+=w*(r.hp||5);hw+=w}});
+  return[sw?su/sw:0,sw?sv/sw:0,hw?Math.atan2(hu,hv):0,hw?hs/hw:0,hw?hp/hw:5]}
+ let grid=null,gT=0;function buildGrid(){const G=28,cols=Math.ceil(W/G)+1,rows=Math.ceil(H/G)+1,g=new Float32Array(cols*rows*5);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const ll=map.containerPointToLatLng([i*G,j*G]);g.set(fieldAt(ll.lat,ll.lng),(j*cols+i)*5)}grid={G,cols,rows,g};gT=SELT}
+ const gAt=(x,y)=>{const{G,cols,rows,g}=grid,i=Math.max(0,Math.min(cols-1,Math.round(x/G))),j=Math.max(0,Math.min(rows-1,Math.round(y/G))),k=(j*cols+i)*5;return g.subarray(k,k+5)};
+ /* --- asse dello Stretto (da sud a nord): la rema montante lo segue verso nord, la scendente verso sud --- */
+ const AX=[[37.90,15.50],[38.00,15.55],[38.08,15.575],[38.14,15.59],[38.19,15.60],[38.225,15.615],[38.250,15.632],[38.268,15.650],[38.29,15.665],[38.33,15.665],[38.37,15.645]];
+ function axisAt(lat,lon){let best=1e9,dir=0;const k=.79;for(let i=0;i<AX.length-1;i++){const[a1,o1]=AX[i],[a2,o2]=AX[i+1];const ax=(o2-o1)*k,ay=a2-a1,px=(lon-o1)*k,py=lat-a1;
+   const t=Math.max(0,Math.min(1,(px*ax+py*ay)/(ax*ax+ay*ay))),d=(px-ax*t)**2+(py-ay*t)**2;if(d<best){best=d;dir=Math.atan2(ax,ay)}}return dir}
+ /* --- particelle --- */
+ const TR=7; // lunghezza della scia (posizioni)
+ const mk=(x,y,life)=>({x,y,t:[[x,y]],a:0,life});
+ function spawnW(){return mk(Math.random()*W,Math.random()*H,60+Math.random()*60)}
+ function spawnR(){for(let t=0;t<25;t++){const x=Math.random()*W,y=Math.random()*H,ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&sea(q.lat,q.lon))return mk(x,y,50+Math.random()*50)}return null}
+ function spawnO(){for(let t=0;t<15;t++){const x=Math.random()*W,y=Math.random()*H;if(seaPx(x,y))return{x,y,a:0,life:70+Math.random()*50}}return null}
+ function step(q,nx,ny){q.x=nx;q.y=ny;q.t.push([nx,ny]);if(q.t.length>TR)q.t.shift();q.a++}
+ /* disegna le scie a "cometa": coda trasparente, testa piena (raggruppate per opacità, poche chiamate di disegno) */
+ function comets(arr,color,width,shadow){for(let s=1;s<TR;s++){const al=s/(TR-1);cx.beginPath();let any=false;
+   arr.forEach(q=>{if(!q)return;const n=q.t.length,i=n-TR+s;if(i<1)return;const p0=q.t[i-1],p1=q.t[i];cx.moveTo(p0[0],p0[1]);cx.lineTo(p1[0],p1[1]);any=true});
+   if(!any)continue;if(shadow){cx.strokeStyle=`rgba(0,0,0,${(.28*al).toFixed(3)})`;cx.lineWidth=width+2;cx.stroke()}cx.strokeStyle=color(al);cx.lineWidth=width*(.5+.5*al);cx.stroke()}}
+ function arrowHead(x,y,ang,len,col,al){const s=Math.sin(ang),c=Math.cos(ang);cx.save();cx.globalAlpha=al;cx.translate(x,y);cx.rotate(ang);
+  cx.strokeStyle=col;cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(0,len*.55);cx.lineTo(0,-len*.25);cx.stroke();
+  cx.fillStyle='#fff';cx.strokeStyle=col;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-len*.55);cx.lineTo(len*.28,-len*.12);cx.lineTo(-len*.28,-len*.12);cx.closePath();cx.fill();cx.stroke();cx.restore()}
+ function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
+  cx.clearRect(0,0,W,H);if(!grid||gT!==SELT)buildGrid();cx.lineCap='round';
+  /* onde: creste che avanzano nella direzione delle onde */
+  if(on.o){Q.forEach((q,i)=>{if(!q){Q[i]=spawnO();return}const g=gAt(q.x,q.y),ang=g[2],hs=g[3],per=g[4];
+    if(hs<.05||++q.a>q.life||!seaPx(q.x,q.y)){Q[i]=spawnO();return}
+    const sp=.08*per,nx=q.x+Math.sin(ang)*sp,ny=q.y-Math.cos(ang)*sp;q.x=nx;q.y=ny;
+    const L=Math.min(26,7+hs*16),fade=Math.sin(Math.PI*q.a/q.life),al=Math.min(.95,.35+hs*.6)*fade;
+    cx.save();cx.translate(nx,ny);cx.rotate(ang);cx.strokeStyle=`rgba(255,255,255,${al.toFixed(3)})`;cx.lineWidth=1.6+Math.min(1.6,hs*1.5);
+    cx.beginPath();cx.moveTo(-L/2,3);cx.quadraticCurveTo(0,-3,L/2,3);cx.stroke();
+    if(hs>.5){cx.globalAlpha=.55;cx.beginPath();cx.moveTo(-L/2.6,9);cx.quadraticCurveTo(0,4,L/2.6,9);cx.stroke()}cx.restore()})}
+  /* vento: scie gialle con ombra, velocità proporzionale ai nodi */
+  if(on.w){P.forEach((q,i)=>{const g=gAt(q.x,q.y),k=.16,nx=q.x+g[0]*k,ny=q.y-g[1]*k;
+    if(q.a>q.life||nx<-5||ny<-5||nx>W+5||ny>H+5){P[i]=spawnW();return}step(q,nx,ny)});
+   comets(P,al=>`rgba(255,226,140,${(.95*al).toFixed(3)})`,2,true)}
+  /* rema: scie fitte lungo l'asse dello Stretto, che scivolano lungo la costa */
+  if(on.r&&REMA){const v=remaAt(SELT)||0,kn=Math.abs(v)*MS2KN,up=v>=0,rgb=up?'79,195,232':'255,138,92',zf=Math.min(2.2,Math.pow(2,map.getZoom()-11));
+   R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}if(q.a>q.life){R[i]=spawnR();return}
+    const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)){R[i]=spawnR();return}
+    const spd=Math.max(.25,kn*remaFactor(pt)*.55*zf);let ang=axisAt(pt.lat,pt.lon)+(up?0:Math.PI),ok=false,nx,ny;
+    for(const d of[0,.35,-.35,.7,-.7,1.05,-1.05]){const a=ang+d;nx=q.x+Math.sin(a)*spd;ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny)){ok=true;break}}
+    if(!ok){R[i]=spawnR();return}step(q,nx,ny)});
+   comets(R,al=>`rgba(${al>.95&&kn>3?'235,250,255':rgb},${(.9*al).toFixed(3)})`,2.2,false);
+   /* frecce grandi che scorrono lungo l'asse */
+   if(kn>=.3)for(let i=1;i<AX.length-1;i++){const[la,lo]=AX[i];const pt={lat:la,lon:lo};if(!inStrait(pt))continue;const p=map.latLngToContainerPoint([la,lo]);if(p.x<-30||p.y<-30||p.x>W+30||p.y>H+30)continue;
+    const f=remaFactor(pt);if(kn*f<.3)continue;const ang=axisAt(la,lo)+(up?0:Math.PI),cyc=((tick*(.4+kn*f*.25))%60)/60,off=(cyc-.5)*40;
+    arrowHead(p.x+Math.sin(ang)*off,p.y-Math.cos(ang)*off,ang,16+Math.min(14,kn*f*3),`rgb(${rgb})`,Math.sin(Math.PI*cyc)*.95)}}}
+ function reset(){size();cx.clearRect(0,0,W,H);grid=null;
+  P=on.w?[...Array(Math.round(W*H/5200))].map(()=>{const q=spawnW();q.a=Math.random()*q.life|0;return q}):[];
+  R=on.r?[...Array(Math.round(Math.min(900,W*H/700)))].map(()=>spawnR()):[];
+  Q=on.o?[...Array(Math.round(W*H/7000))].map(()=>spawnO()):[]}
+ map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[];Q=[]});map.on('moveend zoomend resize',reset);
+ const btn=(id,k)=>{const b=$(id);b.classList.toggle('on',on[k]);b.onclick=()=>{on[k]=!on[k];b.classList.toggle('on',on[k]);reset()}};btn('bw','w');btn('br','r');btn('bo','o');
  setTimeout(()=>{reset();raf=requestAnimationFrame(frame)},300);window.FXR=reset;return{reset}})();
 refresh();
 /* funzionamento senza rete: service worker (solo su sito https) */
