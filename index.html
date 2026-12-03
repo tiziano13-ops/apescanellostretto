@@ -956,10 +956,11 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){on.w=false;on.r=false}
  function size(){const sz=map.getSize();dpr=Math.min(2,devicePixelRatio||1);W=sz.x;H=sz.y;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(dpr,0,0,dpr,0,0)}
  /* --- maschera del mare (dall'immagine dei fondali estesa fino a riva) --- */
- let SM=null;fimg().then(im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
-  const d=x.getImageData(0,0,im.width,im.height).data,a=new Uint8Array(im.width*im.height);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]>0?1:0;SM={w:im.width,h:im.height,a};if(W)reset()}).catch(()=>{});
- const sea=(lat,lon)=>{if(!SM)return false;const y=Math.round((FM.lat1-lat)/FM.step),x=Math.round((lon-FM.lon0)/FM.step);return y>=0&&x>=0&&y<SM.h&&x<SM.w&&SM.a[y*SM.w+x]===1};
- const seaPx=(x,y)=>{const ll=map.containerPointToLatLng([x,y]);return sea(ll.lat,ll.lng)};
+ /* mare/terra al pixel: stessa linea di costa della mappa (tessere OSM), caricata al bisogno */
+ const MV=new Map();let needC=false;
+ function seaPx(x,y){const z=Math.round(map.getZoom()),p=map.containerPointToLayerPoint([x,y]).add(map.getPixelOrigin()),tx=Math.floor(p.x/256),ty=Math.floor(p.y/256),k=z+'/'+tx+'/'+ty;
+  const m=MV.get(k);if(m===undefined){MV.set(k,null);if(MV.size>300)MV.delete(MV.keys().next().value);seaMask({z,x:tx,y:ty}).then(a=>{MV.set(k,a);needC=true}).catch(()=>{})}
+  if(!m)return false;return m[(Math.floor(p.y)-ty*256)*256+(Math.floor(p.x)-tx*256)]>.5}
  /* --- campi interpolati (inverso del quadrato della distanza) da tutti i punti con previsione, calcolati su griglia --- */
  function fieldAt(lat,lon){let su=0,sv=0,sw=0,hu=0,hv=0,hs=0,hp=0,hw=0;data.forEach((s,k)=>{const[la,lo]=k.split(',').map(Number);const r=rowAt(s,SELT);if(!r)return;
    const w=1/((la-lat)**2+((lo-lon)*.79)**2+1e-4);
@@ -977,7 +978,8 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  const TR=9; // lunghezza della scia (posizioni)
  const mk=(x,y,life)=>({x,y,t:[[x,y]],a:0,life});
  function spawnW(){return mk(Math.random()*W,Math.random()*H,60+Math.random()*60)}
- let RC0=[];function candR(){RC0=[];if(!SM)return;for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&sea(q.lat,q.lon))RC0.push([x,y])}}
+ let RC0=[];function candR(){RC0=[];for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&seaPx(x,y))RC0.push([x,y])}
+  if(on.r){const n=Math.round(Math.min(1100,RC0.length/4));if(R.length<n)while(R.length<n)R.push(null);else R.length=n}}
  function spawnR(){if(!RC0.length)return null;const c=RC0[Math.random()*RC0.length|0];return mk(c[0]+Math.random()*6-3,c[1]+Math.random()*6-3,40+Math.random()*50)}
  function spawnO(){for(let t=0;t<15;t++){const x=Math.random()*W,y=Math.random()*H;if(seaPx(x,y))return{x,y,a:0,life:70+Math.random()*50}}return null}
  function step(q,nx,ny){q.x=nx;q.y=ny;q.t.push([nx,ny]);if(q.t.length>TR)q.t.shift();q.a++}
@@ -989,7 +991,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   cx.strokeStyle=col;cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(0,len*.55);cx.lineTo(0,-len*.25);cx.stroke();
   cx.fillStyle='#fff';cx.strokeStyle=col;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-len*.55);cx.lineTo(len*.28,-len*.12);cx.lineTo(-len*.28,-len*.12);cx.closePath();cx.fill();cx.stroke();cx.restore()}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
-  cx.clearRect(0,0,W,H);if(!grid||gT!==SELT)buildGrid();cx.lineCap='round';
+  cx.clearRect(0,0,W,H);if(!grid||gT!==SELT)buildGrid();cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
   /* onde: creste che avanzano nella direzione delle onde */
   if(on.o){Q.forEach((q,i)=>{if(!q){Q[i]=spawnO();return}const g=gAt(q.x,q.y),ang=g[2],hs=g[3],per=g[4];
     if(hs<.05||++q.a>q.life||!seaPx(q.x,q.y)){Q[i]=spawnO();return}
@@ -1005,20 +1007,20 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   /* rema: scie fitte lungo l'asse dello Stretto, che scivolano lungo la costa */
   if(on.r&&REMA){const v=remaAt(SELT)||0,kn=Math.abs(v)*MS2KN,up=v>=0,rgb=up?'79,195,232':'255,138,92',zf=Math.min(2.2,Math.pow(2,map.getZoom()-11));
    R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}if(q.a>q.life){R[i]=spawnR();return}
-    const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)){R[i]=spawnR();return}
+    const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)||!seaPx(q.x,q.y)){R[i]=spawnR();return}
     const spd=Math.max(.25,kn*remaFactor(pt)*.55*zf);let ang=axisAt(pt.lat,pt.lon)+(up?0:Math.PI),ok=false,nx,ny;
     for(const d of[0,.35,-.35,.7,-.7,1.05,-1.05]){const a=ang+d;nx=q.x+Math.sin(a)*spd;ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny)){ok=true;break}}
     if(!ok){R[i]=spawnR();return}step(q,nx,ny)});
-   comets(R,al=>`rgba(${rgb},${al.toFixed(3)})`,2.6,true);
+   comets(R,al=>`rgba(${rgb},${(.92*al).toFixed(3)})`,1.9,false);
    /* frecce grandi che scorrono lungo l'asse */
    if(kn>=.3)for(let i=1;i<AX.length-1;i++){const[la,lo]=AX[i];const pt={lat:la,lon:lo};if(!inStrait(pt))continue;const p=map.latLngToContainerPoint([la,lo]);if(p.x<-30||p.y<-30||p.x>W+30||p.y>H+30)continue;
     const f=remaFactor(pt);if(kn*f<.3)continue;const ang=axisAt(la,lo)+(up?0:Math.PI),cyc=((tick*(.4+kn*f*.25))%60)/60,off=(cyc-.5)*40;
     arrowHead(p.x+Math.sin(ang)*off,p.y-Math.cos(ang)*off,ang,16+Math.min(14,kn*f*3),`rgb(${rgb})`,Math.sin(Math.PI*cyc)*.95)}}}
  function reset(){size();cx.clearRect(0,0,W,H);grid=null;
   P=on.w?[...Array(Math.round(W*H/6500))].map(()=>{const q=spawnW();q.a=Math.random()*q.life|0;return q}):[];
-  candR();R=on.r?[...Array(Math.round(Math.min(1400,RC0.length/2.5)))].map(()=>{const q=spawnR();if(q)q.a=Math.random()*q.life|0;return q}):[];
+  R=[];candR();R=R.map(()=>{const q=spawnR();if(q)q.a=Math.random()*q.life|0;return q});
   Q=on.o?[...Array(Math.round(W*H/7000))].map(()=>spawnO()):[]}
- map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[];Q=[]});map.on('moveend zoomend resize',reset);
+ map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[];Q=[]});map.on('zoomend',()=>MV.clear());map.on('moveend zoomend resize',reset);
  const btn=(id,k)=>{const b=$(id);b.classList.toggle('on',on[k]);b.onclick=()=>{on[k]=!on[k];b.classList.toggle('on',on[k]);reset()}};btn('bw','w');btn('br','r');btn('bo','o');
  setTimeout(()=>{reset();raf=requestAnimationFrame(frame)},300);window.FXR=reset;return{reset}})();
 refresh();
