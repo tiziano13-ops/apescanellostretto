@@ -974,7 +974,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  function axisAt(lat,lon){let best=1e9,dir=0;const k=.79;for(let i=0;i<AX.length-1;i++){const[a1,o1]=AX[i],[a2,o2]=AX[i+1];const ax=(o2-o1)*k,ay=a2-a1,px=(lon-o1)*k,py=lat-a1;
    const t=Math.max(0,Math.min(1,(px*ax+py*ay)/(ax*ax+ay*ay))),d=(px-ax*t)**2+(py-ay*t)**2;if(d<best){best=d;dir=Math.atan2(ax,ay)}}return dir}
  /* --- particelle --- */
- const TR=7; // lunghezza della scia (posizioni)
+ const TR=9; // lunghezza della scia (posizioni)
  const mk=(x,y,life)=>({x,y,t:[[x,y]],a:0,life});
  function spawnW(){return mk(Math.random()*W,Math.random()*H,60+Math.random()*60)}
  function spawnR(){for(let t=0;t<25;t++){const x=Math.random()*W,y=Math.random()*H,ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&sea(q.lat,q.lon))return mk(x,y,50+Math.random()*50)}return null}
@@ -998,9 +998,9 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
     cx.beginPath();cx.moveTo(-L/2,3);cx.quadraticCurveTo(0,-3,L/2,3);cx.stroke();
     if(hs>.5){cx.globalAlpha=.55;cx.beginPath();cx.moveTo(-L/2.6,9);cx.quadraticCurveTo(0,4,L/2.6,9);cx.stroke()}cx.restore()})}
   /* vento: scie gialle con ombra, velocità proporzionale ai nodi */
-  if(on.w){P.forEach((q,i)=>{const g=gAt(q.x,q.y),k=.16,nx=q.x+g[0]*k,ny=q.y-g[1]*k;
+  if(on.w){P.forEach((q,i)=>{const g=gAt(q.x,q.y),k=.32,nx=q.x+g[0]*k,ny=q.y-g[1]*k;
     if(q.a>q.life||nx<-5||ny<-5||nx>W+5||ny>H+5){P[i]=spawnW();return}step(q,nx,ny)});
-   comets(P,al=>`rgba(255,226,140,${(.95*al).toFixed(3)})`,2,true)}
+   comets(P,al=>`rgba(255,212,80,${al.toFixed(3)})`,2.4,true)}
   /* rema: scie fitte lungo l'asse dello Stretto, che scivolano lungo la costa */
   if(on.r&&REMA){const v=remaAt(SELT)||0,kn=Math.abs(v)*MS2KN,up=v>=0,rgb=up?'79,195,232':'255,138,92',zf=Math.min(2.2,Math.pow(2,map.getZoom()-11));
    R.forEach((q,i)=>{if(!q){R[i]=spawnR();return}if(q.a>q.life){R[i]=spawnR();return}
@@ -1014,7 +1014,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
     const f=remaFactor(pt);if(kn*f<.3)continue;const ang=axisAt(la,lo)+(up?0:Math.PI),cyc=((tick*(.4+kn*f*.25))%60)/60,off=(cyc-.5)*40;
     arrowHead(p.x+Math.sin(ang)*off,p.y-Math.cos(ang)*off,ang,16+Math.min(14,kn*f*3),`rgb(${rgb})`,Math.sin(Math.PI*cyc)*.95)}}}
  function reset(){size();cx.clearRect(0,0,W,H);grid=null;
-  P=on.w?[...Array(Math.round(W*H/5200))].map(()=>{const q=spawnW();q.a=Math.random()*q.life|0;return q}):[];
+  P=on.w?[...Array(Math.round(W*H/6500))].map(()=>{const q=spawnW();q.a=Math.random()*q.life|0;return q}):[];
   R=on.r?[...Array(Math.round(Math.min(900,W*H/700)))].map(()=>spawnR()):[];
   Q=on.o?[...Array(Math.round(W*H/7000))].map(()=>spawnO()):[]}
  map.on('movestart zoomstart',()=>{cx.clearRect(0,0,W,H);P=[];R=[];Q=[]});map.on('moveend zoomend resize',reset);
