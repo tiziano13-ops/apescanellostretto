@@ -51,6 +51,7 @@ header small{display:block;font-size:12px;font-weight:500;opacity:.75}
 .mk b{font-weight:700}.mk .rm{color:#1287a8}.mk .rs{color:#e8603c}
 .lo .mk span{display:none}.lo .mk{padding:2px}
 .leaflet-div-icon.mkw{background:none;border:0}
+.rfflow{stroke-dasharray:6 10;animation:rff 1.1s linear infinite}@keyframes rff{to{stroke-dashoffset:-16}}
 .leaflet-div-icon.locw{background:none;border:0}
 .loc{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1 Barlow,sans-serif;color:#3d4c52;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
 .loc.p1{font-size:14px;font-weight:700;color:#24343a;letter-spacing:.2px}.loc.p3{font-size:11px;font-weight:500;color:#56676d}
@@ -411,9 +412,10 @@ const torb=seaLayer(async c=>{const dz=Math.max(0,c.z-10),px=c.x>>dz,py=c.y>>dz,
 map.on('overlayadd',e=>{if(e.layer===torb)setTimeout(()=>{if(map.hasLayer(fondali))map.removeLayer(fondali)});if(e.layer===fondali)setTimeout(()=>{if(map.hasLayer(torb))map.removeLayer(torb)})});
 map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer(torb);$('leg').hidden=!on;
  if(on)$('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})});
-mareBase.addTo(map);nomiCosta.addTo(map);
+const refoli=L.layerGroup();
+mareBase.addTo(map);nomiCosta.addTo(map);refoli.addTo(map);
 L.control.layers({'Mappa del mare':mareBase,'Mappa stradale':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {'Refoli (segnati da chi pesca)':refoli,'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
@@ -1093,10 +1095,33 @@ $('gps').onclick=()=>{if(!navigator.geolocation){$('upd').textContent='GPS non d
    ===================================================================== */
 const H0T=()=>Math.floor(Date.now()/3600e3)*3600e3;
 function setHour(h){$('tsl').value=h;SELT=h===0?Date.now():H0T()+h*3600e3;
- $('tlab').textContent=h===0?'Adesso':`${dayShort(SELT).split(' ').slice(0,2).join(' ')} ${hm(SELT)}`;drawMarkers()}
+ $('tlab').textContent=h===0?'Adesso':`${dayShort(SELT).split(' ').slice(0,2).join(' ')} ${hm(SELT)}`;drawMarkers();refoliUpd()}
 $('tsl').max=DAYS*24-1;$('tsl').oninput=e=>setHour(+e.target.value);
 let playT=null;$('tplay').onclick=()=>{if(playT){clearInterval(playT);playT=null;$('tplay').textContent='▶';return}
  $('tplay').textContent='❚❚';playT=setInterval(()=>{let h=+$('tsl').value+1;if(h>+$('tsl').max)h=0;setHour(h)},700)};
+/* =====================================================================
+   REFOLI: controcorrenti costiere segnate da chi pesca nello Stretto (vincoli/refoli.json).
+   Ogni refolo ha la rema con cui si forma, la forza minima e il momento della rema;
+   la zona si accende quando la rema calcolata in quel punto, all'ora scelta, rispetta le condizioni.
+   ===================================================================== */
+let REFOLI=[];
+const RF_FORZA={debole:.4,media:1,forte:2,nonso:.4},RF_TXT={debole:'anche debole',media:'almeno media',forte:'forte',nonso:''},RF_Q={inizio:'all\'inizio della rema',piena:'a rema piena',fine:'verso la fine della rema',sempre:'per tutta la rema',nonso:''};
+fetch('vincoli/refoli.json').then(r=>r.json()).then(d=>{REFOLI=d;refoliUpd()}).catch(()=>{});
+function refoloStato(r,ms){if(!REMA)return null;const n=r.zona.length,c={lat:r.zona.reduce((a,p)=>a+p[0],0)/n,lon:r.zona.reduce((a,p)=>a+p[1],0)/n};
+ const o=getOff(c)*60000,v=remaAtP(c,ms-o);if(v==null)return null;const kn=Math.abs(v)*MS2KN*remaFactor(c),dir=Math.abs(v)*MS2KN<0.5?'stanca':v>0?'montante':'scendente';
+ const okDir=dir!=='stanca'&&(r.rema==='entrambe'||r.rema===dir),okF=kn>=(RF_FORZA[r.forza]??.4);
+ let okQ=true;if(okDir&&r.quando&&r.quando!=='sempre'&&r.quando!=='nonso'){const prev=stanche(ms-9*3600e3,ms,o,c).pop(),next=stanche(ms,ms+9*3600e3,o,c)[0];
+  if(prev&&next){const fr=(ms-prev.ms)/(next.ms-prev.ms);okQ=r.quando==='inizio'?fr<.35:r.quando==='fine'?fr>.65:fr>.2&&fr<.8}}
+ return{on:okDir&&okF&&okQ,dir,kn}}
+function refoliUpd(){refoli.clearLayers();if(!REFOLI.length)return;REFOLI.forEach(r=>{const st=refoloStato(r,SELT),on=st&&st.on,col=r.rema==='montante'?'#1287a8':r.rema==='scendente'?'#e8603c':'#8e5bb5';
+  const cond=`Si forma con rema <b>${r.rema==='entrambe'?'montante o scendente':r.rema}</b>${RF_TXT[r.forza]?' '+RF_TXT[r.forza]:''}${RF_Q[r.quando]?', '+RF_Q[r.quando]:''}.`;
+  const now=st?(on?`<b style="color:${col}">Attivo adesso</b> (rema ${st.dir} ${st.kn.toFixed(1)} kn)`:`Non attivo all'ora scelta (rema ${st.dir}${st.dir!=='stanca'?' '+st.kn.toFixed(1)+' kn':''})`):'';
+  const pop=`<div style="font-size:14px"><b>Refolo · ${esc(r.nome||'')}</b><br>${now}<br>${cond}${r.note?'<br>'+esc(r.note):''}<div style="font-size:12px;color:#5b707a;margin-top:4px">Segnato da chi pesca qui${r.fonte?' ('+esc(r.fonte)+')':''}: esperienza locale, non un calcolo.</div></div>`;
+  L.polygon(r.zona,on?{color:col,weight:2,fillColor:col,fillOpacity:.28}:{color:col,weight:1.5,dashArray:'4 5',fillOpacity:.04,opacity:.7}).bindPopup(pop).addTo(refoli);
+  if(r.freccia&&r.freccia.length>1)L.polyline(r.freccia,{color:on?'#fff':col,weight:on?3:2,opacity:on?.95:.5,className:on?'rfflow':'',interactive:false}).addTo(refoli)})}
+setInterval(()=>{if(+$('tsl').value===0){SELT=Date.now();refoliUpd()}},60000);
+(function wait(){if(REMA)refoliUpd();else setTimeout(wait,1500)})();
+
 /* =====================================================================
    ANIMAZIONI: particelle del vento (bianche) e flusso della rema nello Stretto (blu montante, arancio scendente)
    Vento: interpolato dagli spot (ICON-2I/ECMWF) all'ora scelta. Rema: calcolo dell'app, solo sul mare dello Stretto.
