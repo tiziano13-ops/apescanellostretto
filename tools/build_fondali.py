@@ -116,18 +116,25 @@ json.dump({'lat0': LAT0, 'lat1': LAT1, 'lon0': LON0, 'lon1': LON1, 'step': STEP,
 for f in ['prof.png', 'fondali.png', 'isobate.json']:
     print(f, round(os.path.getsize(f'{OUT}/{f}')/1e6, 2), 'MB', file=sys.stderr)
 
-# --- fondali_fill.png: colori estesi verso riva oltre il dato (valore più vicino, fino a ~1,2 km),
-#     così sotto costa non restano buchi; nell'app il colore viene poi ritagliato sulla linea di costa della mappa.
-def build_fill(src='fondali/fondali.png', dst='fondali/fondali_fill.png', maxcells=24):
+# --- fondali_fill.png: oltre il dato, verso riva, il fondale sale piano fino a ~2 m (circa 300 m) e si colora
+#     con la stessa scala senza ombreggiatura; nell'app il colore viene poi ritagliato sulla linea di costa della mappa.
+def build_fill(dst='fondali/fondali_fill.png', maxcells=24):
     import numpy as np
     from PIL import Image
     from scipy import ndimage as nd
-    a = np.array(Image.open(src).convert('RGBA'))
-    nodata = a[..., 3] == 0
-    d, (iy, ix) = nd.distance_transform_edt(nodata, return_indices=True)
-    b = a[iy, ix]
-    b[d > maxcells] = 0
-    Image.fromarray(b).save(dst, optimize=True)
+    P = np.array(Image.open('fondali/prof.png').convert('RGBA')).astype(float)
+    C = np.array(Image.open('fondali/fondali.png').convert('RGBA'))
+    nod = P[..., 3] == 0
+    Z = (P[..., 0]*256+P[..., 1])/10
+    d, (iy, ix) = nd.distance_transform_edt(nod, return_indices=True)
+    zn = Z[iy, ix]; t = np.clip(d/6, 0, 1)
+    zf = zn*(1-t)+np.minimum(zn, 2)*t
+    out = C.copy(); m = nod & (d <= maxcells)
+    out[m, :3] = np.clip(ramp(zf)[m]*0.95, 0, 255).astype(np.uint8); out[m, 3] = 215
+    bl = np.stack([nd.gaussian_filter(out[..., k].astype(float), 1.2) for k in range(3)], -1)
+    edge = nd.binary_dilation(m, iterations=2) & nd.binary_dilation(~nod, iterations=2)
+    out[edge, :3] = bl[edge].astype(np.uint8)
+    Image.fromarray(out).save(dst, optimize=True)
 
 if __name__ == '__main__' and 'fill' in __import__('sys').argv:
     build_fill()
