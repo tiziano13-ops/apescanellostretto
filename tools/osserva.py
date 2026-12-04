@@ -102,7 +102,15 @@ if tok:
                 mnw[code] = {'name': name, 'err': str(d.get('message') or d.get('error'))[:200]}
         except Exception as e:
             mnw[code] = {'name': name, 'err': str(e)[:200]}
-        time.sleep(1.2)
+        time.sleep(2.5)
+    # se una stazione non risponde (es. limite richieste) teniamo l'ultima lettura buona: l'app scarta comunque i dati vecchi
+    try:
+        prev = json.load(open(f'{OUT}/prev_obs.json')).get('mnw', {})
+    except Exception:
+        prev = {}
+    for code, v in list(mnw.items()):
+        if v.get('err') and prev.get(code, {}).get('ws') is not None:
+            mnw[code] = dict(prev[code], err_last=v['err'])
 
 json.dump(log, open(f'{OUT}/obs_log.json', 'w'), separators=(',', ':'))
 json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'stats': stats},
