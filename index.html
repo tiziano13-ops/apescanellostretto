@@ -471,7 +471,7 @@ map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer
 /* =====================================================================
    PIOGGIA: griglia prevista (ICON-2I/ECMWF, aggiornata ogni 2 ore dal ramo dati) e radar (RainViewer)
    ===================================================================== */
-let PIOG=null;
+let PIOG=null;map.createPane('rainPane').style.zIndex=420;map.getPane('rainPane').style.pointerEvents='none';
 async function loadPioggia(){try{const r=await fetch('https://raw.githubusercontent.com/tiziano13-ops/apescanellostretto/dati/pioggia.json?t='+Math.floor(Date.now()/600e3),{cache:'no-store'});if(r.ok)PIOG=await r.json()}catch(e){}return PIOG}
 const temporale=r=>r&&((r.wc??0)>=95||((r.cape??0)>=800&&(r.pr??0)>=1));
 const PSTOP=[[.1,[150,200,255,0]],[.3,[120,180,250,.45]],[1,[60,130,235,.6]],[3,[30,80,210,.7]],[6,[70,40,190,.75]],[10,[150,30,170,.8]],[20,[210,30,90,.85]]];
@@ -490,12 +490,12 @@ function paintPioggia(cv,c){const x=cv.getContext('2d');x.clearRect(0,0,256,256)
  x.font='18px sans-serif';x.textAlign='center';x.textBaseline='middle';
  PIOG.tz.forEach(([hh,k])=>{if(hh!==h)return;const nl=PIOG.lo.length,la=PIOG.la[Math.floor(k/nl)],lo=PIOG.lo[k%nl],p=L.CRS.EPSG3857.latLngToPoint(L.latLng(la,lo),c.z);
   const px=p.x-ox,py=p.y-oy;if(px>-10&&py>-10&&px<266&&py<266)x.fillText('⚡',px,py)})}
-const pioggiaL=new(L.GridLayer.extend({createTile(c){const cv=document.createElement('canvas');cv.width=cv.height=256;paintPioggia(cv,c);return cv}}))({pane:'overlayPane',zIndex:5,attribution:'Pioggia prevista: Open-Meteo (ICON-2I, ECMWF)'});
+const pioggiaL=new(L.GridLayer.extend({createTile(c){const cv=document.createElement('canvas');cv.width=cv.height=256;paintPioggia(cv,c);return cv}}))({pane:'rainPane',className:'piogL',attribution:'Pioggia prevista: Open-Meteo (ICON-2I, ECMWF)'});
 function pioggiaUpd(){if(!map.hasLayer(pioggiaL))return;for(const k in pioggiaL._tiles){const t=pioggiaL._tiles[k];paintPioggia(t.el,t.coords)}legPUpd()}
 /* radar: ultima immagine RainViewer (risoluzione massima z7, ingrandita) */
 let RADAR=null;const radarL=L.layerGroup();
 async function radarLoad(){try{const j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'})).json(),f=j.radar.past[j.radar.past.length-1];
- if(RADAR&&RADAR.t===f.time)return;const tl=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:19,opacity:.75,zIndex:6,attribution:'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>'});
+ if(RADAR&&RADAR.t===f.time)return;const tl=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:19,opacity:.75,pane:'rainPane',className:'radarL',attribution:'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>'});
  radarL.clearLayers();radarL.addLayer(tl);RADAR={t:f.time,ms:f.time*1000};legPUpd()}catch(e){RADAR=null;legPUpd()}}
 let radarT=null;
 map.on('overlayadd',e=>{if(e.layer===pioggiaL){if(!PIOG)loadPioggia().then(pioggiaUpd);legPUpd()}if(e.layer===radarL){radarLoad();radarT=setInterval(radarLoad,5*60e3)}});
