@@ -16,14 +16,16 @@ jobs:
       - name: Registro precedente
         run: |
           mkdir -p out
-          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
+          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; git show FETCH_HEAD:pioggia.json > out/prev_pioggia.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
       - name: Misure e confronto con i modelli
         env:
           MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
         run: python3 tools/osserva.py out
+      - name: Griglia di pioggia prevista
+        run: python3 tools/pioggia.py out ${{ github.event_name == 'workflow_dispatch' && 'force' || '' }} || true
       - name: Pubblica sul ramo dati
         run: |
-          cd out && rm -f prev_obs.json
+          cd out && rm -f prev_obs.json prev_pioggia.json
           git init -q && git checkout -q -b dati
           git config user.name "tiziano13-ops" && git config user.email "tiziano13-ops@users.noreply.github.com"
           git add -A && git commit -qm "osservazioni $(date -u +%FT%H:%MZ)"
