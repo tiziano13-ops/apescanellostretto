@@ -121,11 +121,12 @@ ispra = {}
 def _num(v):
     m = re.search(r'-?\d+(?:\.\d+)?', v or '')
     return float(m.group()) if m else None
-for key, (sid, name) in ISPRA.items():
+ISPRA_ON = False  # sospeso il 4/12/2026: ISPRA ha chiesto URL, modalità e IP prima di autorizzare il download
+for key, (sid, name) in (ISPRA.items() if ISPRA_ON else []):
     try:
         cj = http.cookiejar.CookieJar()
         op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-        op.addheaders = [('User-Agent', 'APescanelloStretto/1.0 (app pesca Stretto di Messina; dati ISPRA RMN CC-BY)')]
+        op.addheaders = [('User-Agent', 'APescanelloStretto/1.0 (+https://tiziano13-ops.github.io/apescanellostretto/; dati ISPRA RMN CC-BY)')]
         op.open('https://www.mareografico.it/it/stazioni.html', timeout=30).read()
         sess = next(c for c in cj if c.name == 'PHPSESSID')
         cj.set_cookie(http.cookiejar.Cookie(0, 'MG' + sess.value, '][1][%d][0][][][][][][1][1' % sid, None, False, sess.domain,
