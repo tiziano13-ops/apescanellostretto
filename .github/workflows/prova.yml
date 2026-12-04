@@ -1,20 +1,21 @@
 name: Prova grafica
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      viste:
+        description: 'viste separate da spazio (nome|parametri)'
+        default: 'a|view=38.24,15.62,12.75&sel=0,-5 b|view=38.24,15.62,12.75&sel=0,25 c|view=38.17,15.60,11&sel=0,-120 d|view=38.30,15.66,12&sel=0,-120 e|view=38.05,15.62,11.5&sel=0,-120'
 permissions:
   contents: write
 jobs:
   foto:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Fotografie del sito
         run: |
-          mkdir out
-          U='https://tiziano13-ops.github.io/apescanellostretto/?debug'
-          for c in "a|view=38.24,15.62,12.75&sel=0,-5" "b|view=38.24,15.62,12.75&sel=0,25" "c|view=38.17,15.60,11&sel=0,-120" "d|view=38.30,15.66,12&sel=0,-120" "e|view=38.05,15.62,11.5&sel=0,-120"; do
-            n=${c%%|*}; p=${c#*|}
-            google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=900,820 --virtual-time-budget=25000 --screenshot=out/$n.png "$U&$p" 2>/dev/null || true
-          done
-          ls -la out
+          pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+          mkdir out && python3 tools/prova.py ${{ github.event.inputs.viste }}
       - name: Pubblica
         run: |
           cd out && git init -q && git checkout -q -b prove
