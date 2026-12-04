@@ -1377,7 +1377,7 @@ function refoliUpd(){refoli.clearLayers();RF_ON=[];if(!REFOLI.length)return;REFO
 setInterval(()=>{if(+$('tsl').value===0){SELT=Date.now();refoliUpd()}},60000);
 (function wait(){if(REMA)refoliUpd();else setTimeout(wait,1500)})();
 if(/annota/.test(location.search))window.__map=map;
-if(/debug/.test(location.search))Object.assign(window,{dbgRefoli:()=>REFOLI,refoloStato,dbgMap:map,dbgMeteo:()=>METEO});
+if(/debug/.test(location.search))Object.assign(window,{dbgRefoli:()=>REFOLI,refoloStato,dbgMap:map,dbgMeteo:()=>METEO,dbgSel:ms=>{SELT=ms},dbgStanche:()=>stanche(Date.now()-6*3600e3,Date.now()+30*3600e3)});
 
 /* =====================================================================
    ANIMAZIONI: particelle del vento (bianche) e flusso della rema nello Stretto (blu montante, arancio scendente)
