@@ -1455,7 +1455,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  function moveR(q,kn,up,zf){const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)||!seaPx(q.x,q.y))return null;
   if(RF_ON.length&&refoloCalma(pt.lat,pt.lon))return null;
   const[dm,ox,oy]=coastAt(q.x,q.y),vl=remaLoc(pt,dm);kn=Math.abs(vl)*MS2KN;up=vl>=0;q.up=up;
-  const prof=.3+.7*Math.min(1,dm/350)**.7,f=remaFactor(pt)*prof,ra=RF_ON.length?refoloAng(pt.lat,pt.lon):null,spd=Math.max(.15,kn*f*(ra!=null?.2:.3)*zf);
+  const prof=.3+.7*Math.min(1,dm/350)**.7,f=remaFactor(pt)*prof,ra=RF_ON.length?refoloAng(pt.lat,pt.lon):null,spd=Math.max(.6,kn*f*(ra!=null?.2:.3)*zf);
   let ang=ra!=null?ra:axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
   /* vicino alla riva la corrente la costeggia: mescolo l'asse con la tangente alla costa (nel verso dell'asse) */
   if(ra==null&&dm<600){let tx=-oy,ty=ox;const axx=Math.sin(ang),axy=-Math.cos(ang);if(tx*axx+ty*axy<0){tx=-tx;ty=-ty}const w=Math.exp(-dm/220);
@@ -1482,7 +1482,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
    for(const up of[true,false])for(const[from,to,al,w]of[[0,.55,.38,1.3],[.5,1,.95,1.7]])for(const slow of[true,false]){cx.beginPath();let any=false;
      R.forEach(q=>{if(!q||q.t.length<4||q.up!==up||((q.kn||0)<.35)!==slow)return;const n=q.t.length,a=Math.floor(n*from),b=Math.ceil(n*to);any=true;
       cx.moveTo(q.t[a][0],q.t[a][1]);for(let k=a+1;k<b;k++)cx.lineTo(q.t[k][0],q.t[k][1])});
-     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(slow?al*.65:al).toFixed(2)})`;cx.lineWidth=w;cx.lineJoin='round';cx.stroke()}
+     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(slow?al*.5:al).toFixed(2)})`;cx.lineWidth=w;cx.lineJoin='round';cx.stroke()}
    A.forEach((q,i)=>{if(!q||q.a>q.life){A[i]=spawnR(90+Math.random()*60);return}const m=moveR(q,0,true,zf);if(!m){A[i]=spawnR(90+Math.random()*60);return}
     q.x=m[0];q.y=m[1];q.a++;if(m[4]<.3)return;const fade=Math.min(1,q.a/12,(q.life-q.a)/12);dart(q.x,q.y,m[2],26+Math.min(14,m[4]*m[3]*3),`rgb(${RGB[m[5]]})`,fade)})}}
  function reset(){size();cx.clearRect(0,0,W,H);grid=null;
