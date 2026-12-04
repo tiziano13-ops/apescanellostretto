@@ -1,0 +1,18 @@
+name: Storico modelli (una tantum)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Previsioni storiche Open-Meteo (ICON-2I, ECMWF) ai porti di Messina e Reggio
+        run: |
+          mkdir out && cd out
+          curl -sf "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=38.196,38.122&longitude=15.564,15.649&start_date=2024-12-01&end_date=2026-12-03&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&models=italia_meteo_arpae_icon_2i,ecmwf_ifs025&wind_speed_unit=kn&timezone=GMT" -o modelli_porti.json
+          ls -la
+          git init -q && git checkout -q -b storico
+          git config user.name "tiziano13-ops" && git config user.email "tiziano13-ops@users.noreply.github.com"
+          git add -A && git commit -qm "storico modelli"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" storico
