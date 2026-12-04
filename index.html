@@ -771,9 +771,9 @@ async function depthMagic(p){if(p.lat<FM.lat0||p.lat>FM.lat1||p.lon<FM.lon0||p.l
   const wt=(1-Math.abs(fy-y))*(1-Math.abs(fx-x));s+=wt*(P.d[i]*256+P.d[i+1])/10;w+=wt}
  return w>0.05?s/w:null}
 /* mare o terra: stessa linea di costa della mappa (OpenStreetMap), letta ad alta risoluzione attorno al punto */
-async function seaAt(p){const z=16,P=L.CRS.EPSG3857.latLngToPoint(L.latLng(p.lat,p.lon),z),c={z,x:Math.floor(P.x/256),y:Math.floor(P.y/256)};
+async function seaAt(p){const z=17,P=L.CRS.EPSG3857.latLngToPoint(L.latLng(p.lat,p.lon),z),c={z,x:Math.floor(P.x/256),y:Math.floor(P.y/256)};
  const m=await seaMask(c),px=Math.floor(P.x-c.x*256),py=Math.floor(P.y-c.y*256);let s=0,n=0;
- for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>255||Y>255)continue;s+=m[Y*256+X];n++}
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>255||Y>255)continue;s+=m[Y*256+X];n++}
  return n?s/n>=.5:null}
 /* dove il rilievo non arriva (sotto costa): valore del punto misurato più vicino, che sale piano verso riva (come i colori della mappa) */
 async function depthNear(p){if(p.lat<FM.lat0||p.lat>FM.lat1||p.lon<FM.lon0||p.lon>FM.lon1)return null;const P=await loadProf();if(!P)return null;
@@ -797,7 +797,7 @@ async function depthAt(p){const k=p.lat.toFixed(5)+','+p.lon.toFixed(5);if(depth
  if(sea===false){const o={ok:true,m:null,land:true,src:'OSM'};depthCache.set(k,o);return o}
  if(sea){const rv=await depthRiva(p).catch(()=>null);if(rv){const o={ok:true,m:rv.m,land:false,src:'riva',est:true,riva:rv.riva};depthCache.set(k,o);return o}}
  const mg=await depthMagic(p).catch(()=>null);if(mg!=null){const o={ok:true,m:mg,land:false,src:'MaGIC'};depthCache.set(k,o);return o}
- if(sea){const nr=await depthNear(p).catch(()=>null);if(nr!=null){const o={ok:true,m:nr,land:false,src:'stima',est:true};depthCache.set(k,o);return o}}
+ if(sea){let nr=await depthNear(p).catch(()=>null);if(nr!=null&&p.lat>=RIVA_TIZ.la0&&p.lat<=RIVA_TIZ.la1&&p.lon>=RIVA_TIZ.lo0&&p.lon<=RIVA_TIZ.lo1)nr=Math.max(5,nr);if(nr!=null){const o={ok:true,m:nr,land:false,src:'stima',est:true};depthCache.set(k,o);return o}}
  let out;try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),7000);
   const r=await fetch(`https://rest.emodnet-bathymetry.eu/depth_sample?geom=POINT(${p.lon.toFixed(5)}%20${p.lat.toFixed(5)})`,{signal:c.signal});clearTimeout(tm);
   if(!r.ok)throw new Error();const j=await r.json();const v=j&&(j.avg??j.smoothed);
