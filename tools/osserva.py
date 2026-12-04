@@ -8,7 +8,7 @@ AXIS = 5  # asse dello Stretto all'altezza dell'aeroporto (gradi, verso nord)
 MODELS = {'i2': 'italia_meteo_arpae_icon_2i', 'ec': 'ecmwf_ifs', 'eu': 'icon_eu'}
 
 def get(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'MareStretto/1.0 (app pesca Stretto di Messina)'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'APescanelloStretto/1.0 (app pesca Stretto di Messina)'})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode('utf-8', 'replace')
 
@@ -84,7 +84,7 @@ if tok:
         try:
             req = urllib.request.Request(f'https://api.meteonetwork.it/v3/data-realtime/{code}',
                                          headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/json',
-                                                  'User-Agent': 'MareStretto/1.0 (app pesca Stretto di Messina)'})
+                                                  'User-Agent': 'APescanelloStretto/1.0 (app pesca Stretto di Messina)'})
             with urllib.request.urlopen(req, timeout=30) as r:
                 d = json.loads(r.read().decode('utf-8', 'replace'))
             d = d[0] if isinstance(d, list) and d else d
