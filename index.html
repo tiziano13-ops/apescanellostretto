@@ -51,6 +51,7 @@ header small{display:block;font-size:12px;font-weight:500;opacity:.75}
 .mk b{font-weight:700}.mk .rm{color:#1287a8}.mk .rs{color:#e8603c}
 .lo .mk span{display:none}.lo .mk{padding:2px}
 .leaflet-div-icon.mkw{background:none;border:0}
+.leaflet-div-icon.navar{background:none;border:0}.navar span{display:block;width:14px;height:14px;line-height:14px;text-align:center;font-size:11px;color:#b07a00;text-shadow:0 0 2px #fff}
 .rfflow{stroke-dasharray:6 10;animation:rff 1.1s linear infinite}@keyframes rff{to{stroke-dashoffset:-16}}
 .leaflet-div-icon.locw{background:none;border:0}
 .loc{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1 Barlow,sans-serif;color:#3d4c52;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
@@ -388,9 +389,26 @@ const vinc=L.layerGroup().addTo(map);const vCache=new Map();
 function segDist(p,a,b){const kx=111320*Math.cos(p.lat*Math.PI/180),ky=110540;const ax=(a.lon-p.lon)*kx,ay=(a.lat-p.lat)*ky,bx=(b.lon-p.lon)*kx,by=(b.lat-p.lat)*ky;
  const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1)));return Math.hypot(ax+t*dx,ay+t*dy)}
 function lineDist(p,g){let m=1e9;for(let i=1;i<g.length;i++)m=Math.min(m,segDist(p,g[i-1],g[i]));return g.length===1?segDist(p,g[0],g[0]):m}
-let TRAG=null;const tragLoad=fetch('vincoli/traghetti.json').then(r=>r.json()).then(d=>{TRAG=d.map(([n,c])=>({kind:'traghetti',name:n,g:c.map(([la,lo])=>({lat:la,lon:lo})),closed:false}));
- TRAG.forEach(f=>L.polyline(f.g.map(x=>[x.lat,x.lon]),{color:'#7a3cc8',weight:2.5,dashArray:'6 6',opacity:.8,interactive:false}).addTo(divieti))}).catch(()=>{});
-async function vincoli(p){const k=p.lat.toFixed(4)+','+p.lon.toFixed(4);if(vCache.has(k))return vCache.get(k);await tragLoad;
+let TRAG=null;const tragLoad=fetch('vincoli/traghetti.json').then(r=>r.json()).then(d=>{TRAG=d.map(([n,c])=>({kind:'traghetti',name:n,g:c.map(([la,lo])=>({lat:la,lon:lo})),closed:false}))}).catch(()=>{});
+/* NAVIGAZIONE: zone vietate (porto di Messina, imboccatura, Rada San Francesco: ordinanze della Capitaneria) e schema di
+   separazione del traffico dello Stretto (corsie, rotatoria, zone di separazione e di precauzione: geometria OpenSeaMap/OSM).
+   Disegno indicativo: fanno fede le ordinanze della Capitaneria di porto e le carte nautiche. */
+let NAV=[];const NAVST={vietato:{color:'#c0262d',weight:2,fillColor:'#c0262d',fillOpacity:.28},separazione:{color:'#d64531',weight:1.5,dashArray:'4 4',fillColor:'#d64531',fillOpacity:.16},
+ corsia:{color:'#e0a106',weight:3,dashArray:'10 6',fill:false},rotatoria:{color:'#e0a106',weight:3,dashArray:'10 6',fill:false},limite:{color:'#b0743a',weight:1.5,dashArray:'2 5',fill:false},
+ precauzione:{color:'#e0a106',weight:1.5,fillColor:'#e0a106',fillOpacity:.1},interdetta:{color:'#7a3cc8',weight:1.5,fillColor:'#7a3cc8',fillOpacity:.15}};
+const navLoad=fetch('vincoli/navigazione.json').then(r=>r.json()).then(d=>{NAV=d;
+ const brg=(a,b)=>Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI;
+ const arrow=(a,b)=>L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'navar',iconSize:[14,14],html:`<span style="transform:rotate(${brg(a,b).toFixed(0)}deg)">▲</span>`})});
+ d.forEach(f=>{const st={...NAVST[f.k],bubblingMouseEvents:false},line=f.k==='corsia'||f.k==='limite';
+  const lay=(line?L.polyline(f.g,st):L.polygon(f.g,st)).bindPopup(`<div style="font-size:14px;max-width:260px"><b>${esc(f.n)}</b><br>${esc(f.r)}<div style="font-size:12px;color:#5b707a;margin-top:5px">${esc(f.s)}. Disegno indicativo: fanno fede le ordinanze della Capitaneria di porto e le carte nautiche.</div></div>`);
+  lay.addTo(nav);
+  if(f.k==='corsia')for(let i=1;i<f.g.length;i++)arrow(f.g[i-1],f.g[i]).addTo(nav);
+  if(f.k==='rotatoria'){const g=[...f.g].reverse();for(let i=2;i<g.length;i+=4)arrow(g[i-1],g[i]).addTo(nav)}})}).catch(()=>{});
+function navCheck(p){const out=[];NAV.forEach(f=>{const g=f.g.map(([la,lo])=>({lat:la,lon:lo}));
+ if(['vietato','separazione','interdetta','precauzione'].includes(f.k)&&inPoly(p,f.g))out.push({d:0,f});
+ else if(f.k==='corsia'||f.k==='rotatoria'){const d=lineDist(p,g);if(d<350)out.push({d,f})}
+ else if(f.k==='vietato'){const d=lineDist(p,g);if(d<200)out.push({d,f})}});return out}
+async function vincoli(p){const k=p.lat.toFixed(4)+','+p.lon.toFixed(4);if(vCache.has(k))return vCache.get(k);await tragLoad;await navLoad;
  const r=900,q=`[out:json][timeout:12];(way(around:${r},${p.lat},${p.lon})["natural"="beach"];way(around:${r},${p.lat},${p.lon})["landuse"="harbour"];way(around:${r},${p.lat},${p.lon})["leisure"="marina"];);out geom;`;
  /* porti e spiagge: tre server in parallelo, vince la prima risposta valida (GET, così resta in memoria per l'offline) */
  let j=null;try{j=await Promise.any(OVP.map(ep=>{const c=new AbortController();setTimeout(()=>c.abort(),12000);
@@ -398,11 +416,13 @@ async function vincoli(p){const k=p.lat.toFixed(4)+','+p.lon.toFixed(4);if(vCach
  const F=[...(TRAG||[])];
  if(j)j.elements.forEach(e=>{const t=e.tags||{},g=e.geometry||[];if(!g.length)return;F.push({kind:t.natural==='beach'?'spiaggia':'porto',g,name:t.name||'',closed:g.length>3&&g[0].lat===g[g.length-1].lat&&g[0].lon===g[g.length-1].lon})});
  const best={};F.forEach(f=>{const d=f.closed&&f.kind!=='traghetti'&&inPoly(p,f.g.map(x=>[x.lat,x.lon]))?0:lineDist(p,f.g);if(!best[f.kind]||d<best[f.kind].d)best[f.kind]={d,name:f.name}});
- const out={F:F.filter(f=>f.kind!=='traghetti'),best,osm:!!j};if(j)vCache.set(k,out);return out}
+ const out={F:F.filter(f=>f.kind!=='traghetti'),best,osm:!!j,nav:navCheck(p)};if(j)vCache.set(k,out);return out}
 function vincoliHTML(v){if(!v)return'<p class="sub">Controllo di spiagge, porti e traghetti non disponibile ora (servizio OpenStreetMap non raggiungibile).</p>';
  const b=v.best,w=[];
  if(b.porto)w.push(b.porto.d===0?`<b>Sei dentro un'area portuale</b>${b.porto.name?' ('+esc(b.porto.name)+')':''}: pesca vietata.`:b.porto.d<400?`<b>Porto o approdo a ~${Math.round(b.porto.d)} m</b>${b.porto.name?' ('+esc(b.porto.name)+')':''}: vietata la pesca nelle zone di transito in entrata e uscita.`:'');
- if(b.traghetti&&b.traghetti.d<400)w.push(`<b>Rotta dei traghetti a ~${Math.round(b.traghetti.d)} m</b>: zona di transito, pericolosa e vietata alla pesca.`);
+ (v.nav||[]).forEach(({d,f})=>{const L0={vietato:'zona vietata',separazione:'zona di separazione del traffico',interdetta:'zona con divieti',precauzione:'zona di precauzione',corsia:'corsia delle navi',rotatoria:'rotatoria delle navi'}[f.k];
+  w.push(d===0?`<b>Sei dentro: ${esc(f.n)}</b> (${L0}). ${esc(f.r)}`:`<b>${f.k==='vietato'?esc(f.n):'Corsia delle navi'} a ~${Math.round(d/10)*10} m</b>: ${f.k==='vietato'?'area con divieti della Capitaneria.':'traffico di navi, non fermarti a pescare in corsia.'}`)});
+ if(b.traghetti&&b.traghetti.d<400)w.push(`<b>Rotta dei traghetti a ~${Math.round(b.traghetti.d)} m</b>: passaggio continuo di traghetti, pericoloso fermarsi.`);
  if(b.spiaggia&&b.spiaggia.d<500)w.push(`<b>Spiaggia a ~${Math.round(b.spiaggia.d)} m</b>${b.spiaggia.name?' ('+esc(b.spiaggia.name)+')':''}: se ci sono bagnanti, pesca subacquea vietata entro 500 m.`);
  const ok=w.filter(Boolean);
  return `<div class="win ${ok.length?'no':''}">${ok.length?ok.join('<br>'):(v.osm?'Nessuna spiaggia, porto o rotta dei traghetti mappata entro 400–500 m.':'Nessuna rotta dei traghetti entro 400 m.')}${v.osm?'':'<br><b>Porti e spiagge non verificati ora</b> (servizio OpenStreetMap lento): controlla a vista.'}<br><span class="sub">Dati OpenStreetMap, possono essere incompleti: controlla sempre sul posto e le ordinanze della Capitaneria.</span></div>`}
@@ -430,10 +450,10 @@ const torb=seaLayer(async c=>{const dz=Math.max(0,c.z-10),px=c.x>>dz,py=c.y>>dz,
 map.on('overlayadd',e=>{if(e.layer===torb)setTimeout(()=>{if(map.hasLayer(fondali))map.removeLayer(fondali)});if(e.layer===fondali)setTimeout(()=>{if(map.hasLayer(torb))map.removeLayer(torb)})});
 map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer(torb);$('leg').hidden=!on;
  if(on)$('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})});
-const refoli=L.layerGroup();
-mareBase.addTo(map);nomiCosta.addTo(map);refoli.addTo(map);
+const refoli=L.layerGroup(),nav=L.layerGroup();
+mareBase.addTo(map);nomiCosta.addTo(map);refoli.addTo(map);nav.addTo(map);
 L.control.layers({'Mappa del mare':mareBase,'Mappa stradale':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {'Refoli (segnati da chi pesca)':refoli,'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {'Navigazione: zone vietate e corsie delle navi':nav,'Refoli (segnati da chi pesca)':refoli,'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
