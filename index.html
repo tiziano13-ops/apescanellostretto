@@ -712,6 +712,15 @@ const axisDir=p=>p.lat>=38.25?35:p.lat>=38.17?18:5;
 let OFFS={};try{OFFS=JSON.parse(localStorage.getItem('scartoRema')||'{}')}catch(e){OFFS={}}
 const getOff=p=>OFFS[key(p)]||0;
 function setOff(p,m){OFFS[key(p)]=m;if(!m)delete OFFS[key(p)];try{localStorage.setItem('scartoRema',JSON.stringify(OFFS))}catch(e){}}
+/* VENTO INCANALATO NELLO STRETTO: tra Peloritani e Aspromonte il vento al livello del mare soffia lungo lo Stretto
+   (da nord: tramontana/grecale, o da sud: scirocco/ostro). Il modello (celle di 2 km) a volte lo fa arrivare di traverso.
+   Qui la direzione viene portata sull'asse dello Stretto più vicino e la forza ridotta della parte che arriva di traverso.
+   Verificato il 4/12/2026: modello 6 kn da 317° (maestrale), osservato a Contemplazione tramontana quasi assente. */
+function applyCanale(p,s){if(!s||!inStrait(p))return s;const ax=axisDir(p);
+ s.forEach(r=>{if(r.wdM==null){r.wdM=r.wd;r.wsM=r.ws;r.wgM=r.wg;r.ws2M=r.ws2}if(r.wdM==null||r.wsM==null)return;
+  const a1=angD(r.wdM,ax),a2=angD(r.wdM,(ax+180)%360),to=a1<=a2?ax:(ax+180)%360,c=Math.max(.25,Math.cos(Math.min(a1,a2)*Math.PI/180));
+  r.wd=to;r.ws=r.wsM*c;r.wg=r.wgM!=null?r.wgM*c:null;r.ws2=r.ws2M!=null?r.ws2M*c:null;r.unc=discordi(r.ws,r.ws2);r.can=Math.min(a1,a2)>15});
+ return s}
 function applyRema(p,s){if(!REMA||!inStrait(p)||!s)return s;const f=remaFactor(p),o=getOff(p)*60000,ax=axisDir(p);
  s.forEach(r=>{const v=remaAtP(p,r.ms-o);if(v==null)return;const kn=Math.abs(v)*MS2KN*f;
   r.cvm=r.cvm??r.cv;r.cv=kn;r.cd=v>=0?ax:ax+180;r.rm=Math.abs(v)*MS2KN<0.5?'stanca':v>0?'montante':'scendente'}); // stanca = quando la rema sta girando (sulla sella < 0,5 kn), non solo dove è debole
@@ -762,7 +771,7 @@ async function refresh(){
     t+=`${hh}|${base?(at(base,ms)*MS2KN).toFixed(2):'-'}|${base&&base.ptsG?(at({pts:base.ptsG},ms)*MS2KN).toFixed(2):'-'}\n`}
    t+='obs:'+JSON.stringify(REMA.obs||null)+' obspts:'+(O?O.pts.map(p=>new Date(p.ms+3600e3).toISOString().slice(11,16)+'='+(p.v*MS2KN).toFixed(2)).join(','):'none');
    let pre=document.getElementById('dbg');if(!pre){pre=document.createElement('pre');pre.id='dbg';pre.style.cssText='position:fixed;left:0;top:0;z-index:5000;background:#fff;font-size:10px;max-height:40vh;overflow:auto';document.body.appendChild(pre)}pre.textContent=t}
-  all.forEach((p,i)=>data.set(key(p),applyRema(p,res[i])));
+  all.forEach((p,i)=>data.set(key(p),applyRema(p,applyCanale(p,res[i]))));
   drawMarkers();if(window.FXR)FXR();
   const d=new Date();
   if(navigator.onLine===false){let t=null;try{t=localStorage.getItem('ultimoAgg')}catch(e){}
@@ -913,7 +922,7 @@ function comeFunziona(){const L=(c,t,d)=>`<div class="lg"><i style="${c}"></i><s
  <p><b>Rema dello Stretto.</b> La calcoliamo dalla differenza di livello tra Ionio e Tirreno, misurata dai mareografi ISPRA di Catania e Palinuro: 74 giorni di misure, scomposti in 16 componenti di marea (analisi armonica), danno la previsione per i giorni futuri. Il calcolo è tarato su 14 giorni di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina, con una curva per ciascuno dei due punti: Ganzirri gira a montante circa 25 minuti prima di Punta Pezzo e a scendente 15–20 minuti dopo. Errore sulle stanche: entro ~15 minuti nella metà dei casi, entro ~45 minuti in 9 casi su 10, in alcuni giorni fino a circa un'ora. La forza è massima sulla sella e cala allontanandosi. Puoi correggere l'orario di ogni punto, e il diario ti suggerisce la correzione dalle tue uscite.</p>
  <p><b>Correnti fuori dallo Stretto.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora). Dentro lo Stretto lo mostriamo solo come confronto: con celle di 4 km sottostima molto la rema.</p>
  <p><b>Vento e corrente.</b> Il vento si indica da dove viene, corrente e onde verso dove vanno. Confrontiamo dove va il vento con dove va la corrente: fino a 60° <i>concorde</i>, oltre 120° <i>contrario</i>, altrimenti <i>traversale</i>. La componente contraria è la parte del vento (in nodi) che spinge contro la corrente. Vento contrario a una rema sopra 1,5 kn e vento da 10 kn in su rende lo spot sconsigliato: le onde diventano corte e ripide. La direzione delle onde è confrontata a parte, perché può essere diversa da quella del vento.</p>
- <p><b>Vento e meteo.</b> Modello italiano ICON-2I (2 km) per i primi giorni, poi ECMWF (9 km). Quando i due non sono d'accordo il vento è segnato come incerto e l'indice usa il più forte.</p>
+ <p><b>Vento e meteo.</b> Modello italiano ICON-2I (2 km) per i primi giorni, poi ECMWF (9 km). Quando i due non sono d'accordo il vento è segnato come incerto e l'indice usa il più forte. Dentro lo Stretto il vento viene incanalato tra Peloritani e Aspromonte e al livello del mare soffia da nord o da sud: la direzione del modello viene portata lungo lo Stretto e la forza ridotta della parte che arriva di traverso (nella scheda resta indicato il valore originale del modello).</p>
  <p><b>Onde.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora); se manca, Open-Meteo Marine.</p>
  <p><b>Fondali.</b> Rilievi multibeam MaGIC (Protezione Civile / CNR-IGAG, griglia ~50 m), altrimenti EMODnet (~115 m). Sotto riva i colori sono estesi fino alla costa; la profondità indicata toccando un punto è solo quella misurata.</p>
  <p><b>Limpidezza.</b> Dal satellite (Copernicus, trasparenza Kd490): visibilità stimata ≈ 0,7 / Kd490, al massimo 30 m. Sotto costa, dopo mareggiate o piogge, può essere peggiore.</p>
@@ -924,7 +933,7 @@ async function showSpot(p){
  sel=p;setSheet('');
  let s=data.get(key(p));
  if(!s){$('body').innerHTML=`<h2>${esc(p.n)}</h2><p class="sub">Scarico le previsioni per questo punto…</p>`;
-  try{s=applyRema(p,(await load([p]))[0]);data.set(key(p),s)}catch(e){$('body').innerHTML=`<div class="err">Errore: ${esc(e.message)}</div>`;return}
+  try{s=applyRema(p,applyCanale(p,(await load([p]))[0]));data.set(key(p),s)}catch(e){$('body').innerHTML=`<div class="err">Errore: ${esc(e.message)}</div>`;return}
   if(sel!==p)return}
  const i0=nowIdx(s),r=s[i0],k=rate(r),isMine=mine.some(m=>key(m)===key(p)),isSpot=SPOTS.includes(p);
  const hasSea=r.hs!=null,strait=!!s.rema,now=Date.now();
@@ -939,7 +948,7 @@ async function showSpot(p){
   :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}<br>${r.csrc==='cm'?`Copernicus Mediterraneo · 4 km${r.ckm>1?` · cella a ${Math.round(r.ckm)} km`:''}`:'<span id="cursrc">modello globale · carico Copernicus…</span>'}</div></div>`;
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
-  <div class="tile${r.unc?' uncb':''}"><b>Vento${r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}</div></div>
+  <div class="tile${r.unc?' uncb':''}"><b>Vento${r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}${r.can?`<br>incanalato nello Stretto (modello: ${f(r.wsM)} kn, ${VENTI[oct(r.wdM)]})`:''}</div></div>
   <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}<br>${r.wsrc==='cm'?`Copernicus Mediterraneo · 4 km${r.wkm>1?` · cella a ${Math.round(r.wkm)} km`:''}`:'<span id="wavsrc">modello europeo · carico Copernicus…</span>'}</div></div>
   ${curTile}
   ${(()=>{const I=interazione(r);if(!I)return'';const bad=I.cls==='contrario'&&I.opp>=8&&r.cv>=1.5;
