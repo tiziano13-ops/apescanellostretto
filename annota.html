@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segnala difetti grafici – APescanelloStretto</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#10232b;background:#e9eff1}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#0a4d66;color:#fff}
+.top b{font-size:15px;margin-right:6px}
+.top button{border:0;border-radius:9px;padding:8px 12px;font:600 13px system-ui;cursor:pointer;background:#fff;color:#0a4d66}
+.top button.on{background:#e8833a;color:#fff}
+.top .sp{flex:1}
+.main{display:flex;gap:12px;padding:12px;height:calc(100% - 52px)}
+.stage{flex:1;display:flex;justify-content:center;align-items:flex-start;overflow:auto;min-width:0}
+.dev{position:relative;background:#111;border-radius:22px;padding:10px;box-shadow:0 6px 24px #0003;transform-origin:top center}
+.dev iframe{display:block;border:0;border-radius:14px;background:#fff}
+#ov{position:absolute;inset:10px;border-radius:14px;cursor:crosshair}
+#ov.off{pointer-events:none;cursor:default}
+.mk{position:absolute;border:3px solid #e8333a;border-radius:6px;background:#e8333a18;pointer-events:none}
+.mk span{position:absolute;left:-12px;top:-12px;background:#e8333a;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font:700 13px system-ui}
+.side{width:330px;flex:none;background:#fff;border-radius:12px;padding:12px;overflow:auto}
+.side h3{margin:0 0 6px;font-size:15px}
+.hint{font-size:13px;color:#5b707a;margin-bottom:10px}
+.it{border:1px solid #d8e4e8;border-radius:10px;padding:8px;margin-bottom:8px}
+.it .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#e8333a;color:#fff;align-items:center;justify-content:center;font:700 12px system-ui;margin-right:6px}
+.it textarea{width:100%;min-height:54px;margin-top:6px;border:1px solid #c9d7dc;border-radius:8px;padding:6px;font:13px system-ui}
+.it .row{display:flex;justify-content:space-between;align-items:center}
+.it a{color:#c0262d;cursor:pointer;font-size:12px}
+.it .w{font-size:12px;color:#5b707a}
+#send{width:100%;border:0;border-radius:10px;padding:11px;background:#2e8b57;color:#fff;font:700 14px system-ui;cursor:pointer;margin-top:6px}
+#out{width:100%;min-height:90px;font:11px monospace;margin-top:8px;display:none}
+#msg{font-size:13px;color:#2e8b57;margin-top:6px}
+@media (max-width:900px){.main{flex-direction:column;height:auto}.side{width:auto}}
+</style>
+</head>
+<body>
+<div class="top"><b>Segnala difetti grafici</b>
+ <button id="bPhone" class="on">📱 Telefono</button><button id="bPc">💻 Computer</button>
+ <span class="sp"></span>
+ <button id="bUse">👆 Usa l'app</button><button id="bMark" class="on">✏️ Segna</button>
+</div>
+<div class="main">
+ <div class="stage" id="stage"><div class="dev" id="dev"><iframe id="app" src="./?annota=1"></iframe><div id="ov"></div></div></div>
+ <div class="side">
+  <h3>Le tue segnalazioni</h3>
+  <div class="hint">Con <b>✏️ Segna</b> trascina un riquadro sopra la parte che non ti piace e scrivi cosa non va. Con <b>👆 Usa l'app</b> puoi scorrere, aprire il pannello o cambiare mappa per arrivare al punto da segnalare.</div>
+  <div id="list"></div>
+  <button id="send">📤 Manda a Claude</button>
+  <div id="msg"></div>
+  <textarea id="out" readonly></textarea>
+ </div>
+</div>
+<script>
+const KEY='annota_v1',$=id=>document.getElementById(id);
+let N=[];try{N=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(N))}catch(e){}};
+let view='phone';const SIZES={phone:[390,844],pc:[1280,800]};
+function layout(){const[w,h]=SIZES[view],f=$('app');f.width=w;f.height=h;const st=$('stage'),avail=st.clientWidth-30,sc=Math.min(1,avail/(w+20));
+ $('dev').style.transform=`scale(${sc})`;$('dev').style.marginBottom=`${-(h+20)*(1-sc)}px`;draw()}
+window.addEventListener('resize',layout);
+$('bPhone').onclick=()=>{view='phone';$('bPhone').classList.add('on');$('bPc').classList.remove('on');layout()};
+$('bPc').onclick=()=>{view='pc';$('bPc').classList.add('on');$('bPhone').classList.remove('on');layout()};
+const mode=m=>{$('ov').classList.toggle('off',m!=='mark');$('bMark').classList.toggle('on',m==='mark');$('bUse').classList.toggle('on',m!=='mark')};
+$('bUse').onclick=()=>mode('use');$('bMark').onclick=()=>mode('mark');
+/* disegno del riquadro: coordinate nel sistema della pagina dell'app (non scalate) */
+const ov=$('ov');let st0=null,tmp=null;
+const pt=e=>{const r=ov.getBoundingClientRect(),[w,h]=SIZES[view];return{x:(e.clientX-r.left)*w/r.width,y:(e.clientY-r.top)*h/r.height}};
+ov.addEventListener('pointerdown',e=>{st0=pt(e);tmp=document.createElement('div');tmp.className='mk';ov.appendChild(tmp);ov.setPointerCapture(e.pointerId)});
+ov.addEventListener('pointermove',e=>{if(!st0)return;const p=pt(e);Object.assign(tmp.style,box(st0,p))});
+ov.addEventListener('pointerup',e=>{if(!st0)return;const p=pt(e),b={x:Math.min(st0.x,p.x),y:Math.min(st0.y,p.y),w:Math.abs(p.x-st0.x),h:Math.abs(p.y-st0.y)};st0=null;tmp.remove();
+ if(b.w<8||b.h<8){b.x-=20;b.y-=20;b.w=40;b.h=40}
+ N.push({n:N.length+1,view,box:{x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.w),h:Math.round(b.h)},nota:'',ctx:context(b)});save();draw();
+ setTimeout(()=>{const t=document.querySelectorAll('#list textarea');t[t.length-1]&&t[t.length-1].focus()},50)});
+function box(a,b){const[w,h]=SIZES[view];return{left:Math.min(a.x,b.x)/w*100+'%',top:Math.min(a.y,b.y)/h*100+'%',width:Math.abs(b.x-a.x)/w*100+'%',height:Math.abs(b.y-a.y)/h*100+'%'}}
+/* cosa c'è sotto il riquadro nell'app (stessa origine): elemento, testo, stato del pannello */
+function context(b){try{const d=$('app').contentDocument,el=d.elementFromPoint(b.x+b.w/2,b.y+b.h/2);const path=[];let e=el;
+  for(let i=0;e&&e!==d.body&&i<5;i++){path.unshift(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.classList.length?'.'+[...e.classList].slice(0,2).join('.'):''));e=e.parentElement}
+  const sh=d.getElementById('sheet'),bd=d.getElementById('body');
+  return{el:path.join(' > '),testo:(el&&el.innerText||'').trim().replace(/\s+/g,' ').slice(0,120),pannello:sh?sh.className||'normale':'',scroll:bd?Math.round(bd.scrollTop):0,
+   livelli:[...d.querySelectorAll('.leaflet-control-layers-selector:checked')].map(i=>i.nextElementSibling&&i.nextElementSibling.textContent.trim()).filter(Boolean).slice(0,8)}}catch(e){return{err:String(e)}}}
+function draw(){[...ov.querySelectorAll('.mk')].forEach(m=>m.remove());const[w,h]=SIZES[view];
+ N.filter(x=>x.view===view).forEach(x=>{const m=document.createElement('div');m.className='mk';Object.assign(m.style,{left:x.box.x/w*100+'%',top:x.box.y/h*100+'%',width:x.box.w/w*100+'%',height:x.box.h/h*100+'%'});m.innerHTML=`<span>${x.n}</span>`;ov.appendChild(m)});
+ const L=$('list');L.innerHTML=N.length?'':'<div class="hint">Nessuna segnalazione ancora.</div>';
+ N.forEach((x,i)=>{const d=document.createElement('div');d.className='it';d.innerHTML=`<div class="row"><span><span class="n">${x.n}</span><span class="w">${x.view==='phone'?'telefono':'computer'}${x.ctx&&x.ctx.testo?' · '+x.ctx.testo.slice(0,40).replace(/</g,'&lt;'):''}</span></span><a>elimina</a></div><textarea placeholder="Cosa non va? (colori, dimensioni, posizione, testo…)"></textarea>`;
+  const ta=d.querySelector('textarea');ta.value=x.nota;ta.oninput=()=>{x.nota=ta.value;save()};
+  d.querySelector('a').onclick=()=>{N.splice(i,1);N.forEach((y,j)=>y.n=j+1);save();draw()};L.appendChild(d)})}
+$('send').onclick=async()=>{if(!N.length){$('msg').textContent='Segna prima almeno un difetto.';return}
+ const t='DIFETTI GRAFICI APescanelloStretto ('+N.length+')\n'+N.map(x=>`#${x.n} [${x.view}] ${x.nota||'(senza nota)'}\n   riquadro ${x.box.x},${x.box.y} ${x.box.w}x${x.box.h} · ${JSON.stringify(x.ctx)}`).join('\n');
+ const o=$('out');o.value=t;o.style.display='block';let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{o.select();ok=document.execCommand('copy')}catch(e2){}}
+ $('msg').textContent=ok?'Copiato! Torna nella chat con Claude e incolla (Ctrl+V).':'Seleziona il testo qui sotto, copialo e incollalo nella chat.'};
+layout();mode('mark');
+</script>
+</body>
+</html>
