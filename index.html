@@ -1104,7 +1104,12 @@ let playT=null;$('tplay').onclick=()=>{if(playT){clearInterval(playT);playT=null
    Ogni refolo ha la rema con cui si forma, la forza minima e il momento della rema;
    la zona si accende quando la rema calcolata in quel punto, all'ora scelta, rispetta le condizioni.
    ===================================================================== */
-let REFOLI=[];
+let REFOLI=[],RF_ON=[];
+function inPoly(la,lo,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a1,o1]=P[i],[a2,o2]=P[j];if((a1>la)!==(a2>la)&&lo<(o2-o1)*(la-a1)/(a2-a1)+o1)c=!c}return c}
+/* direzione (0 = nord, senso orario) del tratto di percorso più vicino, se il punto è dentro un refolo attivo */
+function refoloAng(la,lo){for(const r of RF_ON){if(!inPoly(la,lo,r.zona))continue;const F=r.freccia;let best=1e9,ang=null;
+  for(let i=0;i<F.length-1;i++){const[a1,o1]=F[i],[a2,o2]=F[i+1],dx=(o2-o1)*.79,dy=a2-a1,px=(lo-o1)*.79,py=la-a1,L2=dx*dx+dy*dy||1e-12,t=Math.max(0,Math.min(1,(px*dx+py*dy)/L2)),d=(px-t*dx)**2+(py-t*dy)**2;
+   if(d<best){best=d;ang=Math.atan2(dx,dy)}}if(ang!=null)return ang}return null}
 const RF_FORZA={debole:.4,media:1,forte:2,nonso:.4},RF_TXT={debole:'anche debole',media:'almeno media',forte:'forte',nonso:''},RF_Q={inizio:'all\'inizio della rema',piena:'a rema piena',fine:'verso la fine della rema',sempre:'per tutta la rema',nonso:''};
 fetch('vincoli/refoli.json').then(r=>r.json()).then(d=>{REFOLI=d;refoliUpd()}).catch(()=>{});
 function refoloStato(r,ms){if(!REMA)return null;const n=r.zona.length,c={lat:r.zona.reduce((a,p)=>a+p[0],0)/n,lon:r.zona.reduce((a,p)=>a+p[1],0)/n};
@@ -1113,7 +1118,7 @@ function refoloStato(r,ms){if(!REMA)return null;const n=r.zona.length,c={lat:r.z
  let okQ=true;if(okDir&&r.quando&&r.quando!=='sempre'&&r.quando!=='nonso'){const prev=stanche(ms-9*3600e3,ms,o,c).pop(),next=stanche(ms,ms+9*3600e3,o,c)[0];
   if(prev&&next){const fr=(ms-prev.ms)/(next.ms-prev.ms);okQ=r.quando==='inizio'?fr<.35:r.quando==='fine'?fr>.65:fr>.2&&fr<.8}}
  return{on:okDir&&okF&&okQ,dir,kn}}
-function refoliUpd(){refoli.clearLayers();if(!REFOLI.length)return;REFOLI.forEach(r=>{const st=refoloStato(r,SELT),on=st&&st.on,col=r.rema==='montante'?'#1287a8':r.rema==='scendente'?'#e8603c':'#8e5bb5';
+function refoliUpd(){refoli.clearLayers();RF_ON=[];if(!REFOLI.length)return;REFOLI.forEach(r=>{const st=refoloStato(r,SELT),on=st&&st.on;if(on&&r.freccia&&r.freccia.length>1)RF_ON.push(r);const col=r.rema==='montante'?'#1287a8':r.rema==='scendente'?'#e8603c':'#8e5bb5';
   const cond=`Si forma con rema <b>${r.rema==='entrambe'?'montante o scendente':r.rema}</b>${RF_TXT[r.forza]?' '+RF_TXT[r.forza]:''}${RF_Q[r.quando]?', '+RF_Q[r.quando]:''}.`;
   const now=st?(on?`<b style="color:${col}">Attivo adesso</b> (rema ${st.dir} ${st.kn.toFixed(1)} kn)`:`Non attivo all'ora scelta (rema ${st.dir}${st.dir!=='stanca'?' '+st.kn.toFixed(1)+' kn':''})`):'';
   const pop=`<div style="font-size:14px"><b>Refolo · ${esc(r.nome||'')}</b><br>${now}<br>${cond}${r.note?'<br>'+esc(r.note):''}<div style="font-size:12px;color:#5b707a;margin-top:4px">Segnato da chi pesca qui${r.fonte?' ('+esc(r.fonte)+')':''}: esperienza locale, non un calcolo.</div></div>`;
@@ -1176,7 +1181,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   cx.fillStyle=col;cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.4;cx.lineJoin='round';cx.stroke();cx.restore()}
  /* sposta una particella della rema lungo l'asse; se davanti c'è terra prova a scivolare lungo la costa */
  function moveR(q,kn,up,zf){const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)||!seaPx(q.x,q.y))return null;
-  const f=remaFactor(pt),spd=Math.max(.3,kn*f*.3*zf),ang=axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
+  const f=remaFactor(pt),ra=RF_ON.length?refoloAng(pt.lat,pt.lon):null,spd=Math.max(.3,kn*f*(ra!=null?.2:.3)*zf),ang=ra!=null?ra:axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
   for(const d of[0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2]){const a=ang+d,nx=q.x+Math.sin(a)*spd,ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny))return[nx,ny,a,f]}return null}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
   cx.clearRect(0,0,W,H);if(!grid||gT!==SELT)buildGrid();cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
