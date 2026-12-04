@@ -201,7 +201,7 @@ body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layer
 </header>
 <div id="map"></div>
 <div id="tbar"><button id="tplay" aria-label="Avvia o ferma l'animazione delle previsioni">▶</button><input type="range" id="tsl" min="0" max="95" value="0" aria-label="Ora della previsione"><span id="tlab">Adesso</span></div>
-<div id="legP" hidden><b>Pioggia</b><div id="legPt"></div><div class="bar"></div><div class="lb"><span>debole</span><span>1</span><span>3</span><span>6</span><span>10+ mm/h</span></div><div class="lx">⚡ temporale previsto. Muovi la barra delle ore per vedere dove va.</div></div>
+<div id="legP" hidden><b>Pioggia e nuvole</b><div id="legPt"></div><div class="bar"></div><div class="lb"><span>debole</span><span>1</span><span>3</span><span>6</span><span>10+ mm/h</span></div><div class="lx">⚡ temporale previsto. Muovi la barra delle ore per vedere dove va.</div></div>
 <div id="leg" hidden><b>Limpidezza dell'acqua</b> <span id="legd"></span><div class="bar"></div><div class="lb"><span>torbida</span><span>5 m</span><span>10 m</span><span>20 m</span><span>30 m+</span></div><div class="lx">Visibilità sott'acqua stimata. Tocca il mare per il valore del punto.</div></div>
 <div id="anim"><button id="bw" class="on"><i style="background:#fff;box-shadow:inset 0 0 0 1px #9ab"></i>Vento</button><button id="br" class="on"><i style="background:linear-gradient(90deg,#4fc3e8 50%,#ff8a5c 50%)"></i>Rema</button><button id="bo"><i style="background:#b9f3ff;box-shadow:inset 0 0 0 1px #7ab"></i>Onde</button></div>
 <div id="meteoB"><span>Meteo</span><button id="bpp">🌧 Pioggia prevista</button><button id="bpr">📡 Radar e nuvole adesso</button></div>
@@ -504,10 +504,10 @@ let RADAR=null,NUV=null;const radarL=L.layerGroup();
 const nuvL=new(L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;
   if(!NUV){done(null,cv);return cv}const b=L.CRS.EPSG3857.project(L.CRS.EPSG3857.pointToLatLng(L.point(c.x*256,(c.y+1)*256),c.z)),t=L.CRS.EPSG3857.project(L.CRS.EPSG3857.pointToLatLng(L.point((c.x+1)*256,c.y*256),c.z));
   const im=new Image();im.crossOrigin='anonymous';
-  im.onload=()=>{try{const x=cv.getContext('2d');x.drawImage(im,0,0);const o=x.getImageData(0,0,256,256),d=o.data;
+  im.onload=()=>{try{const x=cv.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,0,0,256,256);const o=x.getImageData(0,0,256,256),d=o.data;
     for(let i=0;i<d.length;i+=4){const v=d[i],a=Math.max(0,Math.min(1,(v-68)/75));d[i]=236+(v>150?19:0);d[i+1]=241;d[i+2]=246;d[i+3]=d[i+3]?a*0.82*255:0}
     x.putImageData(o,0,0)}catch(e){}done(null,cv)};im.onerror=()=>done(null,cv);
-  im.src=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&layers=mtg_fd:ir105_hrfi&styles=&format=image/png&transparent=true&version=1.3.0&width=256&height=256&crs=EPSG:3857&bbox=${b.x},${b.y},${t.x},${t.y}&time=${NUV.iso}`;return cv}}))({pane:'rainPane',className:'nuvL',maxNativeZoom:11,zIndex:1,attribution:'Nuvole: © EUMETSAT (Meteosat MTG)'});
+  im.src=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&layers=mtg_fd:ir105_hrfi&styles=&format=image/png&transparent=true&version=1.3.0&width=${c.z>=10?48:96}&height=${c.z>=10?48:96}&crs=EPSG:3857&bbox=${b.x},${b.y},${t.x},${t.y}&time=${NUV.iso}`;return cv}}))({pane:'rainPane',className:'nuvL',maxNativeZoom:11,zIndex:1,attribution:'Nuvole: © EUMETSAT (Meteosat MTG)'});
 async function radarLoad(){try{const j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'})).json(),f=j.radar.past[j.radar.past.length-1];
  if(RADAR&&RADAR.t===f.time)return;const tl=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:19,opacity:.75,pane:'rainPane',className:'radarL',attribution:'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>'});
  if(RADAR&&RADAR.tl)radarL.removeLayer(RADAR.tl);radarL.addLayer(tl);tl.setZIndex(2);RADAR={t:f.time,ms:f.time*1000,tl};legPUpd()}catch(e){legPUpd()}}
