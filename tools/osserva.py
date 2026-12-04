@@ -97,7 +97,9 @@ if tok:
                          'wd': float(wd) if wd is not None else None,
                          'ws': round(float(ws) / 1.852, 1) if ws is not None else None,  # km/h -> nodi
                          'gust': round(float(gs) / 1.852, 1) if gs is not None else None,
-                         'keys': sorted(d.keys())[:40] if isinstance(d, dict) else str(type(d))}
+                         'lat': pick('latitude'), 'lon': pick('longitude')}
+            if isinstance(d, dict) and d.get('error'):
+                mnw[code] = {'name': name, 'err': str(d.get('message') or d.get('error'))[:200]}
         except Exception as e:
             mnw[code] = {'name': name, 'err': str(e)[:200]}
         time.sleep(1.2)
