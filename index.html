@@ -115,7 +115,9 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 .met3 .c3 .x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mis{font-size:12px;color:var(--muted);margin:0 2px 10px;line-height:1.4}
 .lg24{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
-.lg24 h3{font-size:14px;margin:0 0 6px}.lg24 svg{display:block;width:100%;height:36px}
+.lg24 h3{font-size:14px;margin:0 0 6px}.lg24 svg.lgA{display:block;width:100%;height:auto;overflow:visible}
+.ft2{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.ft2 div{flex:1;min-width:130px;background:#f4f8f9;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;color:var(--muted)}
+.ft2 b{display:block;font-size:15px;color:var(--ink)}.ft2 span{font-size:11px;font-weight:600;background:#e6eef1;border-radius:8px;padding:1px 6px;margin-left:2px;color:#3b5560;white-space:nowrap}
 .lg24 .tk{position:relative;height:30px;font-size:11px;color:var(--muted)}.lg24 .tk span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .lg24 .tk span.s{color:var(--ink);font-weight:600}.lg24 .key{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:2px}
 .lg24 .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
@@ -851,7 +853,7 @@ function remaCard(p,fct,off=0){const now=Date.now(),o=off*60000,st=stanche(now,n
  ${info}
  ${REMA&&REMA.obs?`<div class="win" style="margin-top:10px">Misurata dai mareografi alle <b>${hm(REMA.obs.ms)}</b>: <b>${REMA.obs.v>0?'montante':'scendente'} ${(Math.abs(REMA.obs.v)*MS2KN*fct).toFixed(1)} kn</b>${p?' qui':' sulla sella'}. Le prossime ore sono corrette con questo dato.</div>`:''}
  <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='armonica'?'Previsione astronomica dall\'analisi armonica di 74 giorni di misure dei mareografi ISPRA, tarata su 14 giorni di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina: stanche entro ~15 min nella metà dei casi, entro ~45 min in 9 casi su 10, in alcuni giorni fino a ~1 ora. Lato siciliano (Ganzirri) e lato calabro (Punta Pezzo) hanno curve diverse.':REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
-function drawRemaFigs(){document.querySelectorAll('.remafig').forEach(fig=>{
+function drawRemaFigs(){drawLineaA();document.querySelectorAll('.remafig').forEach(fig=>{
  const svg=fig.querySelector('svg'),W=fig.clientWidth||600,H=fig.clientHeight||180,fct=+fig.dataset.f||1,o=(+fig.dataset.o||0)*60000;
  if(!REMA){svg.innerHTML='';return}
  const now=Date.now(),t0=now-2*3600e3,t1=now+30*3600e3,L=8,R=8,T=14,B=22;
@@ -903,23 +905,51 @@ function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(k
  <div class="c3"><b>Onda</b><div class="v">${mm(hs,1)} m</div><div class="x">${hmax<=.4?'mare calmo':hmax<=.8?'poco mosso':'mosso'}</div></div>
  <div class="c3"><b>Luna</b><div class="v">${sk.name.replace(/^Luna /,'')}</div><div class="x">${sk.maree==='viva'?'maree vive':sk.maree==='morta'?'maree morte':'tramonto '+hm(sk.sun.set)}</div></div></div>
  ${mis.length?`<div class="mis">Vento misurato: ${mis.join(' · ')}</div>`:''}${lineaGiorno()}`}
-/* LINEA DEL GIORNO: rema delle prossime 24 ore (colore = verso, intensità = forza), notte più scura, stanche e momenti migliori */
-function lineaGiorno(){if(!REMA)return'';const now=Date.now(),T=24*3600e3,N=144,W=1000,X=t=>(t-now)/T*W;let bars='',night='';
- for(let i=0;i<N;i++){const t=now+i*T/N,v=remaAt(t)*MS2KN,a=Math.abs(v),c=a<0.5?'#cfd8dc':v>0?'79,195,232':'255,138,92';
-  bars+=`<rect x="${(i*W/N).toFixed(1)}" width="${(W/N+.6).toFixed(1)}" height="30" fill="${a<0.5?c:`rgba(${c},${(.35+.65*Math.min(1,a/4)).toFixed(2)})`}"/>`}
- for(let d=dayStartOf(now)-864e5;d<now+T;d+=864e5){const sk=sky(d),r=sk.sun.rise,se=sk.sun.set;if(!r||!se)continue;
-  const n0=Math.max(now,se),n1=Math.min(now+T,sky(d+864e5).sun.rise||se+12*3600e3);if(n1>n0)night+=`<rect x="${X(n0).toFixed(1)}" width="${(X(n1)-X(n0)).toFixed(1)}" y="31" height="5" rx="2" fill="#0b2f3d"/>`}
- const st=stanche(now,now+T,0),tk=[`<span style="left:0;transform:none">ora</span>`];
- st.forEach((x,i)=>{const p=X(x.ms)/10;tk.push(`<span class="s" style="left:${Math.min(94,Math.max(6,p)).toFixed(1)}%;top:${i%2?15:0}px">${hm(x.ms)}</span>`)});
- const ticks=st.map(x=>`<line x1="${X(x.ms).toFixed(1)}" x2="${X(x.ms).toFixed(1)}" y1="0" y2="29" stroke="#10232b" stroke-width="3"/>`).join('');
+/* LINEA DEL GIORNO: onda della rema da mezzanotte a mezzanotte (sopra montante, sotto scendente),
+   notte ombreggiata, nodi sui picchi, orari delle stanche, segno rosso su "adesso". Disegnata in JS alla larghezza reale. */
+function lineaGiorno(){if(!REMA)return'';const now=Date.now(),T=24*3600e3,d0=dayStartOf(now);
+ const st=stanche(now,now+30*3600e3,0)[0],pk=nextPeak(now);
+ const tra=ms=>{const m=Math.max(0,Math.round((ms-now)/60000)),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')}'`:`${m} min`};
  /* momenti migliori: finestre buone delle prossime 36 ore, raggruppate per orario */
  const bw=bestWindows().filter(w=>w.t0<now+36*3600e3),G=[];bw.forEach(w=>{const g=G.find(g=>Math.abs(g.t0-w.t0)<=3600e3);if(g){g.ps.push(w.p);g.t1=Math.max(g.t1,w.t1)}else G.push({t0:w.t0,t1:w.t1,ps:[w.p],k:key(w.p)})});
  G.sort((a,b)=>b.ps.length-a.ps.length||a.t0-b.t0);const top=G.slice(0,2).sort((a,b)=>a.t0-b.t0);
  const wins=top.length?top.map(g=>`<button class="win" data-k="${esc(g.k)}"><b>${dayName(g.t0)} ${hm(g.t0)}–${hm(g.t1+3600e3)}</b><small>${g.ps.slice(0,3).map(p=>esc(p.n)).join(', ')}${g.ps.length>3?` e altri ${g.ps.length-3}`:''}</small></button>`).join(''):`<div class="sub" style="font-size:13px;margin-top:6px">Nessuna finestra buona di giorno nelle prossime 36 ore.</div>`;
- return `<div class="lg24"><h3>Rema nelle prossime 24 ore</h3><svg viewBox="0 0 ${W} 36" preserveAspectRatio="none" aria-hidden="true">${bars}${night}${ticks}</svg>
- <div class="tk">${tk.join('')}</div>
- <div class="key"><span><i style="background:#4fc3e8"></i>montante</span><span><i style="background:#ff8a5c"></i>scendente</span><span><i style="background:#10232b"></i>stanca</span><span><i style="background:#0b2f3d;border-radius:2px;height:5px;vertical-align:1px"></i>notte</span></div>
- <h3 style="margin-top:10px">Momenti migliori</h3>${wins}</div>`}
+ return `<div class="lg24"><h3>Rema di oggi · sella Ganzirri – Punta Pezzo</h3><svg class="lgA" data-d0="${d0}" aria-label="Grafico della rema di oggi"></svg>
+ <div class="ft2">${st?`<div>Prossima stanca<b>${hm(st.ms)} <span>tra ${tra(st.ms)}</span></b></div>`:''}${pk?`<div>Prossimo picco<b>${hm(pk.ms)} ${pk.v>0?'↑':'↓'} ${f(Math.abs(pk.v),1)} kn <span>tra ${tra(pk.ms)}</span></b></div>`:''}</div>
+ <h3 style="margin-top:12px">Momenti migliori</h3>${wins}</div>`}
+/* prossimo massimo di forza dopo "ms" (ricerca ogni 5 minuti sulle prossime 30 ore) */
+function nextPeak(ms){let prev=null,pp=null;for(let t=ms;t<ms+30*3600e3;t+=300e3){const v=remaAt(t)*MS2KN;if(prev!=null&&pp!=null&&Math.abs(prev)>=Math.abs(pp)&&Math.abs(prev)>Math.abs(v)&&Math.abs(prev)>0.5)return{ms:t-300e3,v:prev};pp=prev;prev=v}return null}
+function drawLineaA(){document.querySelectorAll('svg.lgA').forEach(svg=>{if(!REMA)return;const W=Math.max(260,svg.clientWidth||svg.parentNode.clientWidth-24),H=200,L=6,R=W-6,Y0=96,d0=+svg.dataset.d0,T=24*3600e3,now=Date.now();
+ const X=t=>L+(R-L)*(t-d0)/T,S=[];for(let t=d0;t<=d0+T;t+=300e3)S.push([t,remaAt(t)*MS2KN]);const mx=Math.max(1.5,...S.map(p=>Math.abs(p[1]))),K=(Y0-30)/mx,Y=k=>Y0-k*K;
+ const sk=sky(d0),out=[],e=(t,a,c='')=>out.push(`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}${c?`>${c}</${t}>`:'/>'}`);
+ /* notte */
+ if(sk.sun.rise)e('rect',{x:L,y:14,width:(X(sk.sun.rise)-L).toFixed(1),height:H-44,fill:'#0b2f3d',opacity:.08});
+ if(sk.sun.set)e('rect',{x:X(sk.sun.set).toFixed(1),y:14,width:(R-X(sk.sun.set)).toFixed(1),height:H-44,fill:'#0b2f3d',opacity:.08});
+ /* griglia oraria: linea ogni ora, più marcata ogni 3 ore */
+ for(let h=0;h<=24;h++){const x=X(d0+h*3600e3).toFixed(1);e('line',{x1:x,x2:x,y1:14,y2:H-30,stroke:'#10232b',opacity:h%3?.05:.12})}
+ const d=S.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(''),area=d+`L${X(d0+T).toFixed(1)},${Y0}L${L},${Y0}Z`;
+ e('clipPath',{id:'lgu'},`<rect x="0" y="0" width="${W}" height="${Y0}"/>`);e('clipPath',{id:'lgd'},`<rect x="0" y="${Y0}" width="${W}" height="${H}"/>`);
+ e('path',{d:area,fill:'#4fc3e8',opacity:.3,'clip-path':'url(#lgu)'});e('path',{d:area,fill:'#ff8a5c',opacity:.3,'clip-path':'url(#lgd)'});
+ e('line',{x1:L,x2:R,y1:Y0,y2:Y0,stroke:'#9fb3ba','stroke-dasharray':'3 4'});
+ e('path',{d,fill:'none',stroke:'#1287a8','stroke-width':3,'stroke-linejoin':'round','clip-path':'url(#lgu)'});e('path',{d,fill:'none',stroke:'#e8603c','stroke-width':3,'stroke-linejoin':'round','clip-path':'url(#lgd)'});
+ /* picchi: il massimo tra due stanche */
+ const Z=stanche(d0,d0+T,0).map(x=>x.ms),cuts=[d0,...Z,d0+T];
+ for(let i=0;i<cuts.length-1;i++){if(cuts[i+1]-cuts[i]<2*3600e3)continue;let b=null;S.forEach(p=>{if(p[0]>cuts[i]&&p[0]<cuts[i+1]&&(!b||Math.abs(p[1])>Math.abs(b[1])))b=p});
+  if(!b||Math.abs(b[1])<0.5)continue;const x=Math.min(R-26,Math.max(L+26,X(b[0])));
+  e('text',{x:x.toFixed(1),y:(b[1]>0?Y(b[1])-7:Y(b[1])+16).toFixed(1),'text-anchor':'middle','font-size':12,'font-weight':700,fill:b[1]>0?'#1287a8':'#e8603c'},`${b[1]>0?'↑':'↓'}${f(Math.abs(b[1]),1)} kn`);
+  e('text',{x:x.toFixed(1),y:(b[1]>0?Y(b[1])-20:Y(b[1])+29).toFixed(1),'text-anchor':'middle','font-size':10,fill:'#5b707a'},hm(b[0]))}
+ /* stanche: pallino sullo zero ed etichetta con l'orario */
+ Z.forEach(t=>{const x=X(t);e('circle',{cx:x.toFixed(1),cy:Y0,r:4.5,fill:'#fff',stroke:'#10232b','stroke-width':2});const px=Math.min(R-20,Math.max(L+20,x));
+  e('rect',{x:(px-20).toFixed(1),y:Y0+9,width:40,height:17,rx:8.5,fill:'#10232b'});e('text',{x:px.toFixed(1),y:Y0+21.5,'text-anchor':'middle','font-size':11,'font-weight':600,fill:'#fff'},hm(t))});
+ /* adesso */
+ if(now>=d0&&now<=d0+T){const x=X(now),v=remaAt(now)*MS2KN;e('line',{x1:x.toFixed(1),x2:x.toFixed(1),y1:14,y2:H-30,stroke:'#d64531','stroke-width':1.5});
+  e('circle',{cx:x.toFixed(1),cy:Y(v).toFixed(1),r:5.5,fill:'#d64531',stroke:'#fff','stroke-width':1.5});
+  e('text',{x:(x>W-70?x-4:x+4).toFixed(1),y:11,'text-anchor':x>W-70?'end':'start','font-size':11,'font-weight':700,fill:'#d64531'},`adesso ${hm(now)}`)}
+ /* orari: ogni 2 ore (ogni 3 se lo schermo è stretto), tacca ogni ora */
+ const step=W<330?3:2;for(let h=0;h<=24;h++){const x=X(d0+h*3600e3);e('line',{x1:x.toFixed(1),x2:x.toFixed(1),y1:H-30,y2:H-(h%step?26:23),stroke:'#5b707a'});
+  if(h%step===0)e('text',{x:Math.min(R-6,Math.max(L+6,x)).toFixed(1),y:H-10,'text-anchor':'middle','font-size':11,fill:'#5b707a'},String(h%24===0&&h?24:h).padStart(2,'0'))}
+ e('text',{x:L+2,y:28,'font-size':10,fill:'#1287a8'},'↑ montante');e('text',{x:L+2,y:H-36,'font-size':10,fill:'#e8603c'},'↓ scendente');
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);svg.innerHTML=out.join('')})}
 const sec=(t,hint,body,open)=>`<details class="sec"${open?' open':''}><summary>${t}<span class="hint">${hint||''}</span></summary><div class="in">${body}</div></details>`;
 /* migliori finestre di giorno (indice Buono per almeno 2 ore di fila) su tutti gli spot */
 function bestWindows(){const out=[],now=Date.now();
