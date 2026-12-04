@@ -496,13 +496,13 @@ function merge(w,m){
   const cv=g('ocean_current_velocity'),sl=g('sea_level_height_msl');
   /* valori per modello: con più modelli le variabili arrivano col suffisso del modello */
   const mv=(v,k)=>{const a=h[`${v}_${MODELS[k]}`];return a?a[i]:null};
-  let ws,wd,wg,ta,wc,src,ws2=null,wg2=null;
+  let ws,wd,wg,ta,wc,src,ws2=null,wg2=null,wd2=null;
   if(MULTI){const p=mv('wind_speed_10m',0)!=null?0:1,o=1-p;
    ws=mv('wind_speed_10m',p);wd=mv('wind_direction_10m',p);wg=mv('wind_gusts_10m',p);ta=mv('temperature_2m',p);wc=mv('weather_code',p);
-   src=p;if(p===0){ws2=mv('wind_speed_10m',o);wg2=mv('wind_gusts_10m',o)}}
+   src=p;if(p===0){ws2=mv('wind_speed_10m',o);wg2=mv('wind_gusts_10m',o);wd2=mv('wind_direction_10m',o)}}
   else{ws=h.wind_speed_10m[i];wd=h.wind_direction_10m[i];wg=h.wind_gusts_10m[i];ta=h.temperature_2m[i];wc=h.weather_code[i];src=-1}
   const unc=discordi(ws,ws2);
-  return{t:s,ms:toMs(s),ws,wd,wg,ta,wc,src,ws2,wg2,unc,
+  return{t:s,ms:toMs(s),ws,wd,wg,ta,wc,src,ws2,wg2,wd2,unc,
    hs:g('wave_height'),hd:g('wave_direction'),hp:g('wave_period'),sst:g('sea_surface_temperature'),
    cv:cv==null?null:cv*KN,cd:g('ocean_current_direction'),sl:sl==null?null:sl-slm}});
 }
@@ -716,10 +716,13 @@ function setOff(p,m){OFFS[key(p)]=m;if(!m)delete OFFS[key(p)];try{localStorage.s
    (da nord: tramontana/grecale, o da sud: scirocco/ostro). Il modello (celle di 2 km) a volte lo fa arrivare di traverso.
    Qui la direzione viene portata sull'asse dello Stretto più vicino e la forza ridotta della parte che arriva di traverso.
    Verificato il 4/12/2026: modello 6 kn da 317° (maestrale), osservato a Contemplazione tramontana quasi assente. */
-function applyCanale(p,s){if(!s||!inStrait(p))return s;const ax=axisDir(p);
+/* i due modelli non sono d'accordo sulla direzione (solo se il vento non è debole) */
+function dirIncerta(r,strait,ax){if(r.wd2==null||r.wdM==null&&r.wd==null)return false;const d1=r.wdM??r.wd,s1=r.wsM??r.ws,s2=r.ws2M??r.ws2;if((s1??0)<5&&(s2??0)<5)return false;
+ if(!strait)return angD(d1,r.wd2)>75;const side=d=>angD(d,ax)<=angD(d,(ax+180)%360);return side(d1)!==side(r.wd2)}
+function applyCanale(p,s){if(!s)return s;if(!inStrait(p)){s.forEach(r=>r.dinc=dirIncerta(r,false));return s}const ax=axisDir(p);
  s.forEach(r=>{if(r.wdM==null){r.wdM=r.wd;r.wsM=r.ws;r.wgM=r.wg;r.ws2M=r.ws2}if(r.wdM==null||r.wsM==null)return;
   const a1=angD(r.wdM,ax),a2=angD(r.wdM,(ax+180)%360),to=a1<=a2?ax:(ax+180)%360,c=Math.max(.25,Math.cos(Math.min(a1,a2)*Math.PI/180));
-  r.wd=to;r.ws=r.wsM*c;r.wg=r.wgM!=null?r.wgM*c:null;r.ws2=r.ws2M!=null?r.ws2M*c:null;r.unc=discordi(r.ws,r.ws2);r.can=Math.min(a1,a2)>15});
+  r.wd=to;r.ws=r.wsM*c;r.wg=r.wgM!=null?r.wgM*c:null;r.ws2=r.ws2M!=null?r.ws2M*c:null;r.unc=discordi(r.ws,r.ws2);r.can=Math.min(a1,a2)>15;r.dinc=dirIncerta(r,true,ax)});
  return s}
 function applyRema(p,s){if(!REMA||!inStrait(p)||!s)return s;const f=remaFactor(p),o=getOff(p)*60000,ax=axisDir(p);
  s.forEach(r=>{const v=remaAtP(p,r.ms-o);if(v==null)return;const kn=Math.abs(v)*MS2KN*f;
@@ -948,7 +951,7 @@ async function showSpot(p){
   :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}<br>${r.csrc==='cm'?`Copernicus Mediterraneo · 4 km${r.ckm>1?` · cella a ${Math.round(r.ckm)} km`:''}`:'<span id="cursrc">modello globale · carico Copernicus…</span>'}</div></div>`;
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
-  <div class="tile${r.unc?' uncb':''}"><b>Vento${r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}${r.can?`<br>incanalato nello Stretto (modello: ${f(r.wsM)} kn, ${VENTI[oct(r.wdM)]})`:''}</div></div>
+  <div class="tile${r.unc||r.dinc?' uncb':''}"><b>Vento${r.dinc?' · direzione incerta':r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}${r.can?`<br>incanalato nello Stretto (modello: ${f(r.wsM)} kn, ${VENTI[oct(r.wdM)]})`:''}${r.dinc?`<br>ECMWF dà ${VENTI[oct(r.wd2)]}: i modelli non sono d'accordo, guarda il mare`:''}</div></div>
   <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}<br>${r.wsrc==='cm'?`Copernicus Mediterraneo · 4 km${r.wkm>1?` · cella a ${Math.round(r.wkm)} km`:''}`:'<span id="wavsrc">modello europeo · carico Copernicus…</span>'}</div></div>
   ${curTile}
   ${(()=>{const I=interazione(r);if(!I)return'';const bad=I.cls==='contrario'&&I.opp>=8&&r.cv>=1.5;
