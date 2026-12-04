@@ -792,7 +792,7 @@ async function shoreDist(p,maxM=30){const z=17,P=L.CRS.EPSG3857.latLngToPoint(L.
 const RIVA_TIZ={la0:38.212,la1:38.250,lo0:15.55,lo1:15.60};
 async function depthRiva(p){if(p.lat<RIVA_TIZ.la0||p.lat>RIVA_TIZ.la1||p.lon<RIVA_TIZ.lo0||p.lon>RIVA_TIZ.lo1)return null;
  const d=await shoreDist(p,22);if(d==null||d>20)return null;return{m:d<=3?1:d<=10?3:5,riva:d}}
-async function depthAt(p){const k=key(p);if(depthCache.has(k))return depthCache.get(k);
+async function depthAt(p){const k=p.lat.toFixed(5)+','+p.lon.toFixed(5);if(depthCache.has(k))return depthCache.get(k);
  const sea=await seaAt(p).catch(()=>null);
  if(sea===false){const o={ok:true,m:null,land:true,src:'OSM'};depthCache.set(k,o);return o}
  if(sea){const rv=await depthRiva(p).catch(()=>null);if(rv){const o={ok:true,m:rv.m,land:false,src:'riva',est:true,riva:rv.riva};depthCache.set(k,o);return o}}
