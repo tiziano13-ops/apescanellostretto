@@ -1454,7 +1454,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
     al contrario della corrente principale (vortici dietro i promontori). Ricalcolato quando cambia l'ora o la vista. */
  let CG=null,RT=[];function buildCop(){CG=null;RT=[];if(!CORR)return;const G=24,cols=Math.ceil(W/G)+1,rows=Math.ceil(H/G)+1,g=new Float32Array(cols*rows*3).fill(NaN);
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const ll=map.containerPointToLatLng([i*G,j*G]),c=copAt(ll.lat,ll.lng,SELT);if(!c)continue;
-   const dS=distKm({lat:ll.lat,lon:ll.lng},SILL),w=Math.max(0,Math.min(1,(dS-5)/8));g.set([c[0],c[1],w],(j*cols+i)*3)}
+   const dS=distKm({lat:ll.lat,lon:ll.lng},SILL),w=Math.max(0,Math.min(1,(dS-9)/12));g.set([c[0],c[1],w],(j*cols+i)*3)}
   /* scala: il modello (celle di 4 km) è più lento del vero nella sella; lo riporto alla velocità del nostro modello */
   const cs=copAt(SILL.lat,SILL.lon,SELT),vs=Math.abs(remaAt(SELT)||0),ms=cs?Math.hypot(cs[0],cs[1]):0,K=Math.max(1,Math.min(3.5,ms>.05?vs/ms:2));
   CG={G,cols,rows,g,K};
@@ -1490,7 +1490,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   const prof=.3+.7*Math.min(1,dm/350)**.7,f=remaFactor(pt)*prof,ra=RF_ON.length?refoloAng(pt.lat,pt.lon):null;
   let ang=ra!=null?ra:axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
   /* lontano dalla sella: forma e intensità dal modello Copernicus (riscalato), sfumando col nostro */
-  const cp=ra==null?copScr(q.x,q.y):null;if(cp&&cp[2]>0){const sp=Math.hypot(cp[0],cp[1]),w=cp[2]*Math.min(1,sp/.04);if(w>0){
+  const cp=ra==null?copScr(q.x,q.y):null;if(cp&&cp[2]>0){const sp=Math.hypot(cp[0],cp[1]);let w=cp[2]*Math.min(1,sp/.04);if(w>0&&(cp[0]*Math.sin(ang)+cp[1]*Math.cos(ang))<0)w*=Math.max(0,Math.min(1,(distKm(pt,SILL)-18)/10));if(w>0){
    const ox2=Math.sin(ang)*(1-w)+cp[0]/(sp||1)*w,oy2=Math.cos(ang)*(1-w)+cp[1]/(sp||1)*w;ang=Math.atan2(ox2,oy2);
    const knC=sp*CG.K*MS2KN;kn=kn*(1-w)+knC*w/Math.max(.08,remaFactor(pt));
    const a0=axisAt(pt.lat,pt.lon);up=Math.sin(ang)*Math.sin(a0)+Math.cos(ang)*Math.cos(a0)>=0;q.up=up}}
@@ -1515,7 +1515,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
    comets(P,TW,al=>`rgba(255,255,255,${(.95*al).toFixed(3)})`,2.2,.28)}
   /* rema: tante scie sottili e lunghe che seguono la corrente, più freccette che viaggiano con lei */
   if(on.r&&REMA&&RT.length){const z=map.getZoom(),r0=Math.max(7,Math.min(16,(z-9)*4));cx.save();cx.lineWidth=2;
-   RT.forEach(o=>{const p=map.latLngToContainerPoint([o.la,o.lo]),a=(tick/18)%(2*Math.PI);cx.strokeStyle='rgba(255,170,60,.85)';cx.beginPath();cx.arc(p.x,p.y,r0,a,a+Math.PI*1.5);cx.stroke();
+   RT.forEach(o=>{const p=map.latLngToContainerPoint([o.la,o.lo]);if(!seaPx(p.x,p.y))return;const a=(tick/18)%(2*Math.PI);cx.strokeStyle='rgba(255,170,60,.85)';cx.beginPath();cx.arc(p.x,p.y,r0,a,a+Math.PI*1.5);cx.stroke();
     const ex=p.x+Math.cos(a+Math.PI*1.5)*r0,ey=p.y+Math.sin(a+Math.PI*1.5)*r0,ta=a+Math.PI*2;cx.fillStyle='rgba(255,170,60,.9)';cx.beginPath();cx.moveTo(ex+Math.cos(ta)*5,ey+Math.sin(ta)*5);cx.lineTo(ex-Math.cos(ta+.9)*5,ey-Math.sin(ta+.9)*5);cx.lineTo(ex-Math.cos(ta-.9)*5,ey-Math.sin(ta-.9)*5);cx.fill()});cx.restore()}
   if(on.r&&REMA){remaFrame();const zf=Math.min(2.2,Math.pow(2,map.getZoom()-11)),RGB={true:'79,195,232',false:'255,138,92'};
    R.forEach((q,i)=>{if(!q||q.a>q.life){R[i]=spawnR();return}const m=moveR(q,0,true,zf);if(!m){R[i]=spawnR();return}step(q,m[0],m[1],TRm);q.kn=m[4]});
@@ -1523,7 +1523,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
    for(const up of[true,false])for(const[from,to,al,w]of[[0,.55,.38,1.3],[.5,1,.95,1.7]])for(const slow of[true,false]){cx.beginPath();let any=false;
      R.forEach(q=>{if(!q||q.t.length<4||q.up!==up||((q.kn||0)<.35)!==slow)return;const n=q.t.length,a=Math.floor(n*from),b=Math.ceil(n*to);any=true;
       cx.moveTo(q.t[a][0],q.t[a][1]);for(let k=a+1;k<b;k++)cx.lineTo(q.t[k][0],q.t[k][1])});
-     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(slow?al*.5:al).toFixed(2)})`;cx.lineWidth=w;cx.lineJoin='round';cx.stroke()}
+     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(slow?al*.7:al).toFixed(2)})`;cx.lineWidth=w;cx.lineJoin='round';cx.stroke()}
    A.forEach((q,i)=>{if(!q||q.a>q.life){A[i]=spawnR(90+Math.random()*60);return}const m=moveR(q,0,true,zf);if(!m){A[i]=spawnR(90+Math.random()*60);return}
     q.x=m[0];q.y=m[1];q.a++;if(m[4]<.3)return;const fade=Math.min(1,q.a/12,(q.life-q.a)/12);dart(q.x,q.y,m[2],26+Math.min(14,m[4]*m[3]*3),`rgb(${RGB[m[5]]})`,fade)})}}
  function reset(){size();cx.clearRect(0,0,W,H);grid=null;
