@@ -74,7 +74,35 @@ for k in ['i2', 'i2c', 'ec', 'ecc', 'eu']:
     stats[k] = {'n': len(pts), 'dirMed': errs[len(errs) // 2], 'dir45': round(100 * sum(x <= 45 for x in errs) / len(errs)),
                 'velBias': round(bias, 1), 'velRmse': round(rmse, 1)}
 
+# --- stazioni MeteoNetwork (dati CC-BY 4.0, serve il token personale nel segreto MNW_TOKEN; max 1 richiesta al secondo)
+import os, time
+MNW = {'scl036': 'Torre Faro', 'scl135': 'San Saba', 'scl138': 'Messina'}
+mnw = {}
+tok = os.environ.get('MNW_TOKEN', '').strip()
+if tok:
+    for code, name in MNW.items():
+        try:
+            req = urllib.request.Request(f'https://api.meteonetwork.it/v3/data-realtime/{code}',
+                                         headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/json',
+                                                  'User-Agent': 'MareStretto/1.0 (app pesca Stretto di Messina)'})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = json.loads(r.read().decode('utf-8', 'replace'))
+            d = d[0] if isinstance(d, list) and d else d
+            d = d.get('data', d) if isinstance(d, dict) else d
+            d = d[0] if isinstance(d, list) and d else d
+            pick = lambda *ks: next((d[k] for k in ks if isinstance(d, dict) and d.get(k) not in (None, '')), None)
+            wd, ws = pick('wind_direction_degree', 'wind_direction', 'wind_dir'), pick('wind_speed', 'wind_speed_kmh')
+            gs = pick('wind_gust', 'wind_gust_kmh', 'gust')
+            mnw[code] = {'name': name, 't': pick('observation_time_utc', 'observation_time_local', 'observation_time', 'date'),
+                         'wd': float(wd) if wd is not None else None,
+                         'ws': round(float(ws) / 1.852, 1) if ws is not None else None,  # km/h -> nodi
+                         'gust': round(float(gs) / 1.852, 1) if gs is not None else None,
+                         'keys': sorted(d.keys())[:40] if isinstance(d, dict) else str(type(d))}
+        except Exception as e:
+            mnw[code] = {'name': name, 'err': str(e)[:200]}
+        time.sleep(1.2)
+
 json.dump(log, open(f'{OUT}/obs_log.json', 'w'), separators=(',', ':'))
-json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'stats': stats},
+json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'stats': stats},
           open(f'{OUT}/obs.json', 'w'), ensure_ascii=False, indent=1)
 print(json.dumps({'metar': metar, 'mod': mod, 'stats': stats}, ensure_ascii=False))
