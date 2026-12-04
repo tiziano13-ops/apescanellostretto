@@ -263,10 +263,11 @@ const dayShort=ms=>new Date(ms).toLocaleDateString('it-IT',{weekday:'short',day:
    MAPPA
    ===================================================================== */
 /* la mappa resta nella zona che analizziamo: Stretto, costa tirrenica e ionica della provincia */
-const AREA=L.latLngBounds([[ZONA.la0,ZONA.lo0],[ZONA.la1,ZONA.lo1]]);
+/* limite massimo deciso da Tiziano (vista computer del 4/12): oltre questo riquadro non si va, né spostando né rimpicciolendo */
+const AREA=L.latLngBounds([[37.869,15.129],[38.541,16.111]]);
 const map=L.map('map',{zoomControl:false,maxBounds:AREA,maxBoundsViscosity:1,minZoom:9,maxZoom:17,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:140,wheelDebounceTime:30}).setView([38.21,15.59],10);
 /* non si può allontanare oltre la zona: lo zoom minimo è quello che la fa stare tutta nello schermo */
-const fitMin=()=>{const z=map.getBoundsZoom(AREA,false);map.setMinZoom(Math.max(9,z));if(map.getZoom()<map.getMinZoom())map.setZoom(map.getMinZoom())};fitMin();map.on('resize',fitMin);
+const fitMin=()=>{const z=map.getBoundsZoom(AREA,true);map.setMinZoom(Math.max(9,z));if(map.getZoom()<map.getMinZoom())map.setZoom(map.getMinZoom())};fitMin();map.on('resize',fitMin);
 const loCls=()=>map.getContainer().classList.toggle('lo',map.getZoom()<11);map.on('zoomend',loCls);loCls();
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:'anonymous',attribution:'© OpenStreetMap'});
 const ocean=L.layerGroup([
