@@ -109,6 +109,7 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 .hero{background:var(--sea);color:#fff;border-radius:16px;padding:12px 14px;margin:8px 0}
 .hero .l{font-size:12px;opacity:.85}.hero .big{font-size:30px;font-weight:700;line-height:1.1;margin:2px 0}.hero .big .ar{display:inline-block;margin-right:4px}
 .hero .x{font-size:14px}.hero .x b{font-weight:700}.hero.st{background:#5b707a}
+.hero .met{margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.25);font-size:13px;line-height:1.35}.hero .met b{font-weight:700}.hero .met span{font-size:11px;background:rgba(255,255,255,.2);border-radius:6px;padding:0 5px;margin-left:2px}
 .met3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
 .met3 .c3{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
 .met3 .c3 b{display:block;font-size:11px;color:var(--muted);font-weight:600}.met3 .c3 .v{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -595,6 +596,26 @@ function remaFromHarm(){const now=Date.now(),H0=Math.floor((now-3*86400e3)/3600e
  return{src:'armonica',pts,ptsG}}
 /* incertezza della stanca: larga se intorno la rema resta debole (picco vicino < 1,5 kn sulla sella) */
 function stancaErr(ms){if(!REMA)return 30;let mx=0;REMA.pts.forEach(p=>{if(Math.abs(p.ms-ms)<3*3600e3)mx=Math.max(mx,Math.abs(p.v)*MS2KN)});return mx<1.5?60:30}
+/* SPINTA METEO SULLA REMA (stima, dati in tempo reale)
+   La rema la muove il dislivello tra Ionio e Tirreno. Oltre alla marea c'è una parte meteo (vento sui due mari, pressione):
+   la misuriamo dai mareografi ISPRA di Catania e Palinuro (via IOC) togliendo la marea prevista, e aggiungiamo la differenza
+   di pressione atmosferica (1 hPa ≈ 1 cm d'acqua). Analisi su un anno (nov 2025 – nov 2026): questa "testa meteo" vale in media
+   ±3 cm e cambia lentamente (correlazione 0,89 dopo 12 ore, 0,67 dopo 24), quindi quella di adesso vale anche per le prossime ore.
+   La pressione da sola ne spiega poco (13%): serve la misura. L'effetto in nodi è stimato con la stessa sensibilità della marea
+   (~11 kn per metro di dislivello) e non è ancora verificato con misure di corrente: per questo lo mostriamo come avviso, senza
+   cambiare la curva. */
+let METEO=null; // {d: m (positivo = Ionio più alto, spinge verso nord), dv: kn, ms}
+async function loadMeteoHead(){const now=Date.now(),[C,P]=await Promise.all([ioc('CT03',now-30*3600e3,now),ioc('PL14',now-30*3600e3,now)]);
+ const tideS=ms=>{const h=ms/3600e3;let s=0;HARM.names.forEach((n,k)=>{const a=HARM.sp[n]*Math.PI/180*h;s+=HARM.x[1+2*k]*Math.cos(a)+HARM.x[2+2*k]*Math.sin(a)});return s};
+ const r=[];C.forEach((v,t)=>{if(t<now-24*3600e3||!P.has(t))return;r.push(v-P.get(t)-tideS(t))});if(r.length<100)return null; // servono almeno ~17 ore su 24
+ const lev=r.reduce((a,b)=>a+b,0)/r.length-0.18167;
+ let dp=0;try{const j=arr(await getJSON('https://api.open-meteo.com/v1/forecast?latitude=37.498,40.031&longitude=15.093,15.275&current=pressure_msl'));dp=(j[0].current.pressure_msl-j[1].current.pressure_msl)-0.134}catch(e){}
+ const d=lev+0.00993*dp;if(Math.abs(d)>0.15)return null; // valore assurdo: dato sporco
+ return METEO={d,dv:10.8*d,ms:now,lev,dp}}
+function meteoTxt(st){if(!METEO||Math.abs(METEO.d)<0.015)return'';const up=METEO.d>0,cm=Math.round(Math.abs(METEO.d)*100);
+ let sh='';if(st){const a=remaAt(st.ms-600e3)*MS2KN,b=remaAt(st.ms+600e3)*MS2KN,sl=Math.abs(b-a)/20;if(sl>0.005){const m=Math.min(90,Math.round(Math.abs(METEO.dv)/sl/5)*5);
+  if(m>=5){const early=(st.poi==='montante')===up;sh=`, prossima stanca forse <b>${early?'in anticipo':'in ritardo'} di ~${m}'</b>`}}}
+ return `<div class="met">Spinta meteo: ${up?'Ionio':'Tirreno'} più alto di ${cm} cm oltre la marea → ${up?'montante':'scendente'} un po' più forte (~${f(Math.abs(METEO.dv),1)} kn)${sh}. <span>Stima</span></div>`}
 async function loadRefs(){ // livelli ai due imbocchi, con 2 giorni passati per calcolare l'integrale
  const u=`https://marine-api.open-meteo.com/v1/marine?latitude=${REF_T.lat},${REF_I.lat}&longitude=${REF_T.lon},${REF_I.lon}&timezone=Europe%2FRome&past_days=2&forecast_days=${DAYS+1}&hourly=sea_level_height_msl`;
  const j=arr(await getJSON(u));const h0=j[0].hourly,h1=j[1].hourly;
@@ -795,7 +816,7 @@ async function refresh(){
  $('upd').textContent='Aggiornamento…';
  try{
   const all=[...SPOTS,...mine];
-  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null),loadOss()]);
+  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null),loadOss(),loadMeteoHead().catch(()=>null)]);
   let lv=null;try{lv=remaFromHarm()}catch(e){lv=null}
   if(!lv&&R)lv=remaFromLevels(R);
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
@@ -898,7 +919,7 @@ function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(k
   const tra=st?(()=>{const m=Math.round((st.ms-now)/60000),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')}'`:`${m} min`})():'';
   hero=`<div class="hero${stc?' st':''}"><div class="l">Rema sulla sella Ganzirri – Punta Pezzo</div>
   <div class="big">${stc?'Stanca':`<span class="ar">${v>0?'↑':'↓'}</span>${Math.abs(v).toFixed(1)} kn`}</div>
-  <div class="x">${stc?(st?`la rema sta girando: poi <b>${st.poi}</b>`:''):`${v>0?'Montante (verso nord)':'Scendente (verso sud)'}${st?` · stanca tra <b>${tra}</b>, alle ${hm(st.ms)} ±${stancaErr(st.ms)}'`:''}`}</div></div>`}
+  <div class="x">${stc?(st?`la rema sta girando: poi <b>${st.poi}</b>`:''):`${v>0?'Montante (verso nord)':'Scendente (verso sud)'}${st?` · stanca tra <b>${tra}</b>, alle ${hm(st.ms)} ±${stancaErr(st.ms)}'`:''}`}</div>${meteoTxt(st)}</div>`}
  const mm=(a,d)=>a.length?`${f(Math.min(...a),d)}–${f(Math.max(...a),d)}`:'–',hmax=hs.length?Math.max(...hs):0;
  const o=ossTxt(),ms=mnwList(),mis=[...ms.map(x=>`${x.name} <b>${x.txt}</b> (${x.t})`),...(o?[`Reggio aeroporto <b>${o.txt}</b> (${o.t})`]:[])];
  return `${hero}<div class="met3">
@@ -1005,7 +1026,7 @@ function comeFunziona(){const L=(c,t,d)=>`<div class="lg"><i style="${c}"></i><s
  ${L('background:#b9f3ff;height:3px;box-shadow:0 0 0 1px #7ab','Onde','creste che avanzano nella direzione delle onde')}
  ${L('background:linear-gradient(90deg,#cfeefa,#3a8fc8,#0b2f6b)','Fondali','dal più basso (chiaro) al più profondo (scuro)')}</div>
  <div style="font-size:14px;line-height:1.5">
- <p><b>Rema dello Stretto.</b> La calcoliamo dalla differenza di livello tra Ionio e Tirreno, misurata dai mareografi ISPRA di Catania e Palinuro: un anno di misure, scomposte in 27 componenti di marea (analisi armonica), danno la previsione per i giorni futuri. Il calcolo è tarato su quattro mesi di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina, con una curva per ciascuno dei due punti: Ganzirri gira a montante circa 25 minuti prima di Punta Pezzo e a scendente 15–20 minuti dopo. Errore sulle stanche, verificato su settimane non usate per la taratura: metà entro ~12 minuti, 3 su 4 entro ~20 minuti, 9 su 10 entro ~40 minuti; raramente fino a un'ora e più, soprattutto con rema debole (maree morte). Dati mareografici: ISPRA, Rete Mareografica Nazionale (licenza CC-BY, <a href="https://doi.org/10.83182/ispra-rmn" target="_blank" rel="noopener">doi.org/10.83182/ispra-rmn</a>), tramite IOC Sea Level Monitoring. La forza è massima sulla sella e cala allontanandosi. Puoi correggere l'orario di ogni punto, e il diario ti suggerisce la correzione dalle tue uscite.</p>
+ <p><b>Rema dello Stretto.</b> La calcoliamo dalla differenza di livello tra Ionio e Tirreno, misurata dai mareografi ISPRA di Catania e Palinuro: un anno di misure, scomposte in 27 componenti di marea (analisi armonica), danno la previsione per i giorni futuri. Il calcolo è tarato su quattro mesi di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina, con una curva per ciascuno dei due punti: Ganzirri gira a montante circa 25 minuti prima di Punta Pezzo e a scendente 15–20 minuti dopo. Errore sulle stanche, verificato su settimane non usate per la taratura: metà entro ~12 minuti, 3 su 4 entro ~20 minuti, 9 su 10 entro ~40 minuti; raramente fino a un'ora e più, soprattutto con rema debole (maree morte). Oltre alla marea c'è una spinta meteo (vento sui due mari, pressione): la misuriamo in tempo reale dai mareografi di Catania e Palinuro e, quando conta, la segnaliamo sotto la rema come stima (vale in media ±3 cm di dislivello, pochi decimi di nodo). Dati mareografici: ISPRA, Rete Mareografica Nazionale (licenza CC-BY, <a href="https://doi.org/10.83182/ispra-rmn" target="_blank" rel="noopener">doi.org/10.83182/ispra-rmn</a>), tramite IOC Sea Level Monitoring. La forza è massima sulla sella e cala allontanandosi. Puoi correggere l'orario di ogni punto, e il diario ti suggerisce la correzione dalle tue uscite.</p>
  <p><b>Correnti fuori dallo Stretto.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora). Dentro lo Stretto lo mostriamo solo come confronto: con celle di 4 km sottostima molto la rema.</p>
  <p><b>Vento e corrente.</b> Il vento si indica da dove viene, corrente e onde verso dove vanno. Confrontiamo dove va il vento con dove va la corrente: fino a 60° <i>concorde</i>, oltre 120° <i>contrario</i>, altrimenti <i>traversale</i>. La componente contraria è la parte del vento (in nodi) che spinge contro la corrente. Vento contrario a una rema sopra 1,5 kn e vento da 10 kn in su rende lo spot sconsigliato: le onde diventano corte e ripide. La direzione delle onde è confrontata a parte, perché può essere diversa da quella del vento.</p>
  ${(()=>{const S=OSS&&OSS.stats;if(!S||!S.i2c||S.n<10)return`<p><b>Verifica continua.</b> Ogni 30 minuti l'app confronta il vento previsto con quello misurato all'aeroporto di Reggio Calabria. Servono ancora alcuni giorni di confronti (finora ${S?S.tot:0}) per dare numeri affidabili.</p>`;
@@ -1197,7 +1218,7 @@ function refoliUpd(){refoli.clearLayers();RF_ON=[];if(!REFOLI.length)return;REFO
   if(r.freccia&&r.freccia.length>1)L.polyline(r.freccia,{color:on?'#fff':col,weight:on?3:2,opacity:on?.95:.5,className:on?'rfflow':'',interactive:false}).addTo(refoli)})}
 setInterval(()=>{if(+$('tsl').value===0){SELT=Date.now();refoliUpd()}},60000);
 (function wait(){if(REMA)refoliUpd();else setTimeout(wait,1500)})();
-if(/debug/.test(location.search))Object.assign(window,{dbgRefoli:()=>REFOLI,refoloStato,dbgMap:map});
+if(/debug/.test(location.search))Object.assign(window,{dbgRefoli:()=>REFOLI,refoloStato,dbgMap:map,dbgMeteo:()=>METEO});
 
 /* =====================================================================
    ANIMAZIONI: particelle del vento (bianche) e flusso della rema nello Stretto (blu montante, arancio scendente)
