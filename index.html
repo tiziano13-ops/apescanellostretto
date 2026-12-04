@@ -286,14 +286,18 @@ const seam=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{m
 const TERR=new Map();
 function terrShade(z,x,y){const k=z+'/'+x+'/'+y;if(TERR.has(k))return TERR.get(k);
  const p=ldImg(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${k}.png`).then(im=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
-  const d=g.getImageData(0,0,256,256).data,E=new Float32Array(65536);for(let i=0;i<65536;i++)E[i]=Math.max(0,d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768);
+  const d=g.getImageData(0,0,256,256).data,E=new Float32Array(65536),Dp=new Float32Array(65536);for(let i=0;i<65536;i++){const v=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;E[i]=Math.max(0,v);Dp[i]=Math.max(0,-v)}
   const lat=L.CRS.EPSG3857.pointToLatLng(L.point(x*256+128,y*256+128),z).lat,mpp=40075016*Math.cos(lat*Math.PI/180)/(256*2**z),zf=1.6;
   const out=new Float32Array(65536),az=315*Math.PI/180,al=45*Math.PI/180;
   for(let j=0;j<256;j++)for(let i=0;i<256;i++){const e=(a,b)=>E[Math.min(255,Math.max(0,b))*256+Math.min(255,Math.max(0,a))];
    const dx=((e(i+1,j-1)+2*e(i+1,j)+e(i+1,j+1))-(e(i-1,j-1)+2*e(i-1,j)+e(i-1,j+1)))/(8*mpp)*zf,dy=((e(i-1,j+1)+2*e(i,j+1)+e(i+1,j+1))-(e(i-1,j-1)+2*e(i,j-1)+e(i+1,j-1)))/(8*mpp)*zf;
    const sl=Math.atan(Math.hypot(dx,dy)),asp=Math.atan2(dy,-dx);out[j*256+i]=Math.max(0,Math.sin(al)*Math.cos(sl)+Math.cos(al)*Math.sin(sl)*Math.cos(az-Math.PI/2-asp))}
-  return{S:out,E}}).catch(()=>null);
+  return{S:out,E,Dp}}).catch(()=>null);
  TERR.set(k,p);if(TERR.size>200)TERR.delete(TERR.keys().next().value);return p}
+/* colore del mare per profondità: stessa scala dei fondali dettagliati, così dove finiscono non si vede lo stacco */
+const DSTOPS=[[0,190,238,245],[10,120,210,230],[30,60,170,210],[60,35,130,190],[120,25,95,165],[300,20,65,130],[800,14,40,95],[2000,8,22,60]];
+function depthRGB(z){z=Math.min(2000,Math.max(0,z||0));for(let i=1;i<DSTOPS.length;i++)if(z<=DSTOPS[i][0]){const a=DSTOPS[i-1],b=DSTOPS[i],t=(z-a[0])/(b[0]-a[0]);
+  return[(a[1]+(b[1]-a[1])*t)*.95,(a[2]+(b[2]-a[2])*t)*.95,(a[3]+(b[3]-a[3])*t)*.95]}return[8,22,60]}
 const mareBase=new(L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
   const zt=Math.min(c.z,12),dz=c.z-zt,tx=c.x>>dz,ty=c.y>>dz,sz=256/2**dz,ox=(c.x-(tx<<dz))*sz,oy=(c.y-(ty<<dz))*sz;
   Promise.all([seaMask(c),terrShade(zt,tx,ty)]).then(([m,T])=>{const o=x.createImageData(256,256),d=o.data;
@@ -301,7 +305,8 @@ const mareBase=new(L.GridLayer.extend({createTile(c,done){const cv=document.crea
     if(m.lake&&m.lake[q]){r=196;g=222;b=232}
     else{let sh=.8,el=0;if(T){const si=Math.min(255,Math.floor(ox+i/2**dz)),sj=Math.min(255,Math.floor(oy+j/2**dz));sh=T.S[sj*256+si];el=T.E[sj*256+si]}
      const f=.62+.5*sh,t=Math.min(1,el/1200);r=(236-14*t)*f;g=(233-6*t)*f;b=(224-16*t)*f;
-     if(sea>0){r+=(214-r)*sea;g+=(235-g)*sea;b+=(243-b)*sea}}
+     if(sea>0){let sr=214,sg=235,sb=243;if(T){const si=Math.min(255,Math.floor(ox+i/2**dz)),sj=Math.min(255,Math.floor(oy+j/2**dz));[sr,sg,sb]=depthRGB(T.Dp[sj*256+si])}
+      r+=(sr-r)*sea;g+=(sg-g)*sea;b+=(sb-b)*sea}}
     /* linea di costa: pixel di terra con mare accanto */
     if(sea<.5&&!(m.lake&&m.lake[q])){const n=(a,bb)=>a>=0&&bb>=0&&a<256&&bb<256&&m[bb*256+a]>.5;if(n(i+1,j)||n(i-1,j)||n(i,j+1)||n(i,j-1)){r=120;g=142;b=150}}
     d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255}
