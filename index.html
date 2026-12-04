@@ -1428,10 +1428,10 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   const gx=d[k+1]-d[k-1],gy=d[k+cols]-d[k-cols],n=Math.hypot(gx,gy)||1;return[d[k]*mpp,gx/n,gy/n]}
  /* --- rema locale: sotto costa la corrente gira prima (meno inerzia, più attrito) e va più piano;
         Ganzirri e Punta Pezzo hanno curve proprie (mix già calcolato). Valori precomputati per ogni fotogramma. --- */
- const LEADMAX=30; // minuti di anticipo del cambio di rema proprio sulla riva (stima, si smorza in ~300 m)
+ const LEADMAX=40; // minuti di anticipo del cambio di rema proprio sulla riva (stima, si smorza in ~500 m)
  let VF=null;function remaFrame(){if(!REMA)return VF=null;const P=REMA.pts,Gp=REMA.ptsG||REMA.pts,at=(pts,ms)=>{if(ms<=pts[0].ms)return pts[0].v;for(let i=1;i<pts.length;i++)if(ms<=pts[i].ms){const a=pts[i-1],b=pts[i];return a.v+(b.v-a.v)*(ms-a.ms)/(b.ms-a.ms)}return pts[pts.length-1].v};
   const vp=[],vg=[];for(let m=0;m<=LEADMAX;m+=5){vp.push(at(P,SELT+m*60e3));vg.push(at(Gp,SELT+m*60e3))}return VF={vp,vg}}
- function remaLoc(pt,dm){if(!VF)return 0;const lead=LEADMAX*Math.exp(-dm/300)/5,k=Math.min(VF.vp.length-2,Math.floor(lead)),t=lead-k,g=REMA.ptsG?mixG(pt):0;
+ function remaLoc(pt,dm){if(!VF)return 0;const lead=LEADMAX*Math.exp(-dm/500)/5,k=Math.min(VF.vp.length-2,Math.floor(lead)),t=lead-k,g=REMA.ptsG?mixG(pt):0;
   const a=VF.vp[k]*(1-g)+VF.vg[k]*g,b=VF.vp[k+1]*(1-g)+VF.vg[k+1]*g;return a+(b-a)*t}
  if(/debug/.test(location.search))window.dbgFX={coastAt,remaLoc,remaFrame,seaPx,DG:()=>DG,VF:()=>VF};
  let RC0=[],A=[];function candR(){buildDist();RC0=[];for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&seaPx(x,y))RC0.push([x,y])}
@@ -1482,7 +1482,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
    for(const up of[true,false])for(const[from,to,al,w]of[[0,.55,.38,1.3],[.5,1,.95,1.7]])for(const slow of[true,false]){cx.beginPath();let any=false;
      R.forEach(q=>{if(!q||q.t.length<4||q.up!==up||((q.kn||0)<.35)!==slow)return;const n=q.t.length,a=Math.floor(n*from),b=Math.ceil(n*to);any=true;
       cx.moveTo(q.t[a][0],q.t[a][1]);for(let k=a+1;k<b;k++)cx.lineTo(q.t[k][0],q.t[k][1])});
-     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(slow?al*.45:al).toFixed(2)})`;cx.lineWidth=w;cx.lineJoin='round';cx.stroke()}
+     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(slow?al*.65:al).toFixed(2)})`;cx.lineWidth=w;cx.lineJoin='round';cx.stroke()}
    A.forEach((q,i)=>{if(!q||q.a>q.life){A[i]=spawnR(90+Math.random()*60);return}const m=moveR(q,0,true,zf);if(!m){A[i]=spawnR(90+Math.random()*60);return}
     q.x=m[0];q.y=m[1];q.a++;if(m[4]<.3)return;const fade=Math.min(1,q.a/12,(q.life-q.a)/12);dart(q.x,q.y,m[2],26+Math.min(14,m[4]*m[3]*3),`rgb(${RGB[m[5]]})`,fade)})}}
  function reset(){size();cx.clearRect(0,0,W,H);grid=null;
