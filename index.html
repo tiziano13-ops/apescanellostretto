@@ -725,7 +725,7 @@ let OSS=null;
 async function loadOss(){try{const r=await fetch('https://raw.githubusercontent.com/tiziano13-ops/apescanellostretto/dati/obs.json?t='+Math.floor(Date.now()/300e3),{cache:'no-store'});if(r.ok)OSS=await r.json()}catch(e){}return OSS}
 function ossTxt(){const m=OSS&&OSS.metar;if(!m||m.ws==null)return null;const age=(Date.now()-Date.parse(m.t))/60000;if(age>150)return null;
  const dir=m.wd==null?'variabile':VENTI[oct(m.wd)];return{t:hm(Date.parse(m.t)),txt:m.ws<1?'calma':`${dir} ${m.ws} kn${m.gust?`, raffiche ${m.gust}`:''}`,wd:m.wd,ws:m.ws,age}}
-const MNW_POS={scl036:[38.267,15.648],scl135:[38.303,15.505],scl138:[38.19,15.55]};
+const MNW_POS={scl036:[38.267,15.648],scl135:[38.303,15.505]};
 function mnwList(){const M=OSS&&OSS.mnw;if(!M)return[];return Object.entries(M).map(([c,s])=>{if(!s||s.ws==null||!s.t)return null;
   const ts=Date.parse(String(s.t).replace(' ','T')+'Z'),age=(Date.now()-ts)/60000;if(!(age<90))return null;
   const pos=s.lat!=null&&s.lon!=null?[+s.lat,+s.lon]:MNW_POS[c];

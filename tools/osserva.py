@@ -76,7 +76,7 @@ for k in ['i2', 'i2c', 'ec', 'ecc', 'eu']:
 
 # --- stazioni MeteoNetwork (dati CC-BY 4.0, serve il token personale nel segreto MNW_TOKEN; max 1 richiesta al secondo)
 import os, time
-MNW = {'scl036': 'Torre Faro', 'scl135': 'San Saba', 'scl138': 'Messina'}
+MNW = {'scl036': 'Torre Faro', 'scl135': 'San Saba'}
 mnw = {}
 tok = os.environ.get('MNW_TOKEN', '').strip()
 if tok:
