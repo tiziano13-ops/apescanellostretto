@@ -38,6 +38,7 @@ html,body{margin:0;height:100%;font:14px/1.4 system-ui,-apple-system,Segoe UI,Ro
 <body>
 <div class="top"><b>Segnala difetti grafici</b>
  <button id="bPhone" class="on">📱 Telefono</button><button id="bPc">💻 Computer</button>
+ <button id="zOut" title="Rimpicciolisci">➖</button><span id="zLab" style="min-width:44px;text-align:center">100%</span><button id="zIn" title="Ingrandisci">➕</button><button id="zFit">Adatta</button>
  <span class="sp"></span>
  <button id="bUse">👆 Usa l'app</button><button id="bMark" class="on">✏️ Segna</button>
 </div>
@@ -57,8 +58,12 @@ const KEY='annota_v1',$=id=>document.getElementById(id);
 let N=[];try{N=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(N))}catch(e){}};
 let view='phone';const SIZES={phone:[390,844],pc:[1280,800]};
-function layout(){const[w,h]=SIZES[view],f=$('app');f.width=w;f.height=h;const st=$('stage'),avail=st.clientWidth-30,availH=innerHeight-52-30,sc=Math.min(1,avail/(w+20),availH/(h+20));
- $('dev').style.transform=`scale(${sc})`;$('dev').style.marginBottom=`${-(h+20)*(1-sc)}px`;draw()}
+let ZOOM=null; // null = adatta allo schermo
+function layout(){const[w,h]=SIZES[view],f=$('app');f.width=w;f.height=h;const st=$('stage'),avail=st.clientWidth-30,availH=innerHeight-52-30,fit=Math.min(1,avail/(w+20),availH/(h+20)),sc=ZOOM??fit;$('zLab').textContent=Math.round(sc*100)+'%';
+ $('dev').style.transformOrigin=sc>fit?'top left':'top center';
+ $('dev').style.transform=`scale(${sc})`;$('dev').style.marginBottom=`${-(h+20)*(1-sc)}px`;$('dev').style.marginRight=sc>1?`${(w+20)*(sc-1)}px`:'0';$('dev').style.marginBottom=sc>1?`${(h+20)*(sc-1)}px`:$('dev').style.marginBottom;$('stage').style.justifyContent=sc>fit?'flex-start':'center';draw()}
+const curSc=()=>{const r=$('dev').getBoundingClientRect();return r.width/(SIZES[view][0]+20)};
+$('zIn').onclick=()=>{ZOOM=Math.min(3,curSc()*1.25);layout()};$('zOut').onclick=()=>{ZOOM=Math.max(.3,curSc()/1.25);layout()};$('zFit').onclick=()=>{ZOOM=null;layout()};
 window.addEventListener('resize',layout);
 $('bPhone').onclick=()=>{view='phone';$('bPhone').classList.add('on');$('bPc').classList.remove('on');layout()};
 $('bPc').onclick=()=>{view='pc';$('bPc').classList.add('on');$('bPhone').classList.remove('on');layout()};
