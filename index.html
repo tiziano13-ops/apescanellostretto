@@ -476,6 +476,17 @@ map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer
 /* =====================================================================
    PIOGGIA: griglia prevista (ICON-2I/ECMWF, aggiornata ogni 2 ore dal ramo dati) e radar (RainViewer)
    ===================================================================== */
+/* CORRENTI COPERNICUS (modello del Mediterraneo 4,2 km con la marea, letto ogni 3 ore dal ramo dati):
+   serve per la forma della corrente agli imbocchi e lungo le coste, lontano dalla sella dove il nostro modello è più preciso */
+let CORR=null;
+async function loadCorr(){try{const r=await fetch('https://raw.githubusercontent.com/tiziano13-ops/apescanellostretto/dati/correnti.json?t='+Math.floor(Date.now()/1800e3),{cache:'no-store'});if(r.ok){CORR=await r.json();CORR.nl=CORR.lo.length;CORR.st=CORR.la[1]-CORR.la[0]}}catch(e){}return CORR}
+/* corrente del modello in un punto e a un'ora (m/s, est e nord); null fuori dal mare del modello */
+function copAt(lat,lon,ms){const C=CORR;if(!C)return null;const T=C.t;if(ms<T[0]-1800e3||ms>T[T.length-1]+1800e3)return null;
+ let h=Math.max(0,Math.min(T.length-2,Math.floor((ms-T[0])/3600e3))),th=Math.max(0,Math.min(1,(ms-T[h])/3600e3));
+ const fy=(lat-C.la[0])/C.st,fx=(lon-C.lo[0])/C.st,y0=Math.floor(fy),x0=Math.floor(fx);let su=0,sv=0,sw=0;
+ for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=2;dx++){const y=y0+dy,x=x0+dx;if(y<0||x<0||y>=C.la.length||x>=C.nl)continue;const k=y*C.nl+x,a=C.u[h][k],b=C.u[h+1][k];if(a==null||b==null)continue;
+  const d2=(fy-y)**2+(fx-x)**2;if(d2>2.3)continue;const w=1/(d2+.15);su+=w*(a+(b-a)*th);sv+=w*(C.v[h][k]+(C.v[h+1][k]-C.v[h][k])*th);sw+=w}
+ return sw?[su/sw/100,sv/sw/100]:null}
 let PIOG=null;map.createPane('rainPane').style.zIndex=420;map.getPane('rainPane').style.pointerEvents='none';
 async function loadPioggia(){try{const r=await fetch('https://raw.githubusercontent.com/tiziano13-ops/apescanellostretto/dati/pioggia.json?t='+Math.floor(Date.now()/600e3),{cache:'no-store'});if(r.ok)PIOG=await r.json()}catch(e){}return PIOG}
 const temporale=r=>r&&((r.wc??0)>=95||((r.cape??0)>=800&&(r.pr??0)>=1));
@@ -946,7 +957,7 @@ async function refresh(){
  $('upd').textContent='Aggiornamento…';
  try{
   const all=[...SPOTS,...mine];
-  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null),loadOss(),loadMeteoHead().catch(()=>null),loadPioggia()]);
+  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null),loadOss(),loadMeteoHead().catch(()=>null),loadPioggia(),loadCorr()]);
   let lv=null;try{lv=remaFromHarm()}catch(e){lv=null}
   if(!lv&&R)lv=remaFromLevels(R);
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
@@ -1433,7 +1444,23 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   const vp=[],vg=[];for(let m=0;m<=LEADMAX;m+=5){vp.push(at(P,SELT+m*60e3));vg.push(at(Gp,SELT+m*60e3))}return VF={vp,vg}}
  function remaLoc(pt,dm){if(!VF)return 0;const lead=LEADMAX*Math.exp(-dm/500)/5,k=Math.min(VF.vp.length-2,Math.floor(lead)),t=lead-k,g=REMA.ptsG?mixG(pt):0;
   const a=VF.vp[k]*(1-g)+VF.vg[k]*g,b=VF.vp[k+1]*(1-g)+VF.vg[k+1]*g;return a+(b-a)*t}
- if(/debug/.test(location.search))window.dbgFX={coastAt,remaLoc,remaFrame,seaPx,DG:()=>DG,VF:()=>VF};
+ if(/debug/.test(location.search))window.dbgFX={coastAt,remaLoc,remaFrame,seaPx,DG:()=>DG,VF:()=>VF,RT:()=>RT,CG:()=>CG};
+ /* campo Copernicus sulla vista (griglia 24 px) e "ritorni": celle vicino alla costa dove il modello dà acqua che va
+    al contrario della corrente principale (vortici dietro i promontori). Ricalcolato quando cambia l'ora o la vista. */
+ let CG=null,RT=[];function buildCop(){CG=null;RT=[];if(!CORR)return;const G=24,cols=Math.ceil(W/G)+1,rows=Math.ceil(H/G)+1,g=new Float32Array(cols*rows*3).fill(NaN);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const ll=map.containerPointToLatLng([i*G,j*G]),c=copAt(ll.lat,ll.lng,SELT);if(!c)continue;
+   const dS=distKm({lat:ll.lat,lon:ll.lng},SILL),w=Math.max(0,Math.min(1,(dS-5)/8));g.set([c[0],c[1],w],(j*cols+i)*3)}
+  /* scala: il modello (celle di 4 km) è più lento del vero nella sella; lo riporto alla velocità del nostro modello */
+  const cs=copAt(SILL.lat,SILL.lon,SELT),vs=Math.abs(remaAt(SELT)||0),ms=cs?Math.hypot(cs[0],cs[1]):0,K=Math.max(1,Math.min(3.5,ms>.05?vs/ms:2));
+  CG={G,cols,rows,g,K};
+  /* ritorni: solo con corrente principale apprezzabile */
+  if(cs&&ms>=.15){const C=CORR,h=Math.max(0,Math.min(C.t.length-1,Math.round((SELT-C.t[0])/3600e3)));
+   for(let y=0;y<C.la.length;y++)for(let x=0;x<C.nl;x++){const k=y*C.nl+x,u=C.u[h][k],v=C.v[h][k];if(u==null)continue;
+    let coast=false;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const yy=y+a,xx=x+b;if(yy<0||xx<0||yy>=C.la.length||xx>=C.nl||C.u[h][yy*C.nl+xx]==null)coast=true}
+    if(!coast)continue;const la=C.la[y],lo=C.lo[x];if(!inStrait({lat:la,lon:lo}))continue;const sp=Math.hypot(u,v)/100;if(sp<.04)continue;
+    /* verso della corrente principale in quel punto: asse dello Stretto col segno della sella */
+    const ax=axisAt(la,lo)+((remaAt(SELT)||0)>=0?0:Math.PI),dot=(u/100*Math.sin(ax)+v/100*Math.cos(ax))/sp;if(dot<-.3)RT.push({la,lo,sp})}}}
+ function copScr(x,y){if(!CG)return null;const{G,cols,rows,g}=CG,i=Math.max(0,Math.min(cols-1,Math.round(x/G))),j=Math.max(0,Math.min(rows-1,Math.round(y/G))),k=(j*cols+i)*3;return isNaN(g[k])?null:[g[k],g[k+1],g[k+2]]}
  let RC0=[],A=[];function candR(){buildDist();RC0=[];for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&seaPx(x,y))RC0.push([x,y])}
   if(on.r){const n=Math.round(Math.min(900,RC0.length/6.5));if(R.length<n)while(R.length<n)R.push(null);else R.length=n;
    const m=Math.round(Math.min(45,RC0.length/160));if(A.length<m)while(A.length<m)A.push(null);else A.length=m}}
@@ -1457,12 +1484,17 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   const[dm,ox,oy]=coastAt(q.x,q.y),vl=remaLoc(pt,dm);kn=Math.abs(vl)*MS2KN;up=vl>=0;q.up=up;
   const prof=.3+.7*Math.min(1,dm/350)**.7,f=remaFactor(pt)*prof,ra=RF_ON.length?refoloAng(pt.lat,pt.lon):null,spd=Math.max(.6,kn*f*(ra!=null?.2:.3)*zf);
   let ang=ra!=null?ra:axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
+  /* lontano dalla sella: forma e intensità dal modello Copernicus (riscalato), sfumando col nostro */
+  const cp=ra==null?copScr(q.x,q.y):null;if(cp&&cp[2]>0){const sp=Math.hypot(cp[0],cp[1]),w=cp[2]*Math.min(1,sp/.04);if(w>0){
+   const ox2=Math.sin(ang)*(1-w)+cp[0]/(sp||1)*w,oy2=Math.cos(ang)*(1-w)+cp[1]/(sp||1)*w;ang=Math.atan2(ox2,oy2);
+   const knC=sp*CG.K*MS2KN;kn=kn*(1-w)+knC*w/Math.max(.08,remaFactor(pt));
+   const a0=axisAt(pt.lat,pt.lon);up=Math.sin(ang)*Math.sin(a0)+Math.cos(ang)*Math.cos(a0)>=0;q.up=up}}
   /* vicino alla riva la corrente la costeggia: mescolo l'asse con la tangente alla costa (nel verso dell'asse) */
   if(ra==null&&dm<600){let tx=-oy,ty=ox;const axx=Math.sin(ang),axy=-Math.cos(ang);if(tx*axx+ty*axy<0){tx=-tx;ty=-ty}const w=Math.exp(-dm/220);
    const vx=axx*(1-w)+tx*w,vy=axy*(1-w)+ty*w;ang=Math.atan2(vx,-vy)}
   for(const d of[0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2]){const a=ang+d,nx=q.x+Math.sin(a)*spd,ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny))return[nx,ny,a,f,kn,up]}return null}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
-  cx.clearRect(0,0,W,H);if(!grid||gT!==SELT)buildGrid();cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
+  cx.clearRect(0,0,W,H);if(!grid||gT!==SELT){buildGrid();buildCop()}cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
   /* onde: creste che avanzano nella direzione delle onde */
   if(on.o){Q.forEach((q,i)=>{if(!q){Q[i]=spawnO();return}const g=gAt(q.x,q.y),ang=g[2],hs=g[3],per=g[4];
     if(hs<.05||++q.a>q.life||!seaPx(q.x,q.y)){Q[i]=spawnO();return}
@@ -1476,6 +1508,9 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
     if(q.a>q.life||nx<-5||ny<-5||nx>W+5||ny>H+5){P[i]=spawnW();return}step(q,nx,ny,TW)});
    comets(P,TW,al=>`rgba(255,255,255,${(.95*al).toFixed(3)})`,2.2,.28)}
   /* rema: tante scie sottili e lunghe che seguono la corrente, più freccette che viaggiano con lei */
+  if(on.r&&REMA&&RT.length){const z=map.getZoom(),r0=Math.max(7,Math.min(16,(z-9)*4));cx.save();cx.lineWidth=2;
+   RT.forEach(o=>{const p=map.latLngToContainerPoint([o.la,o.lo]),a=(tick/18)%(2*Math.PI);cx.strokeStyle='rgba(255,170,60,.85)';cx.beginPath();cx.arc(p.x,p.y,r0,a,a+Math.PI*1.5);cx.stroke();
+    const ex=p.x+Math.cos(a+Math.PI*1.5)*r0,ey=p.y+Math.sin(a+Math.PI*1.5)*r0,ta=a+Math.PI*2;cx.fillStyle='rgba(255,170,60,.9)';cx.beginPath();cx.moveTo(ex+Math.cos(ta)*5,ey+Math.sin(ta)*5);cx.lineTo(ex-Math.cos(ta+.9)*5,ey-Math.sin(ta+.9)*5);cx.lineTo(ex-Math.cos(ta-.9)*5,ey-Math.sin(ta-.9)*5);cx.fill()});cx.restore()}
   if(on.r&&REMA){remaFrame();const zf=Math.min(2.2,Math.pow(2,map.getZoom()-11)),RGB={true:'79,195,232',false:'255,138,92'};
    R.forEach((q,i)=>{if(!q||q.a>q.life){R[i]=spawnR();return}const m=moveR(q,0,true,zf);if(!m){R[i]=spawnR();return}step(q,m[0],m[1],TRm);q.kn=m[4]});
    /* le scie quasi ferme (vicino alla stanca) sfumano: il cambio di rema si vede graduale, prima sotto costa poi al centro */
