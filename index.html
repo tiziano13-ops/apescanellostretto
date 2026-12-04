@@ -357,7 +357,11 @@ const fondali=seaLayer(async c=>{const im=await fimg(),{nw,se}=tileLL(c),x0=FM.l
  if(sx>im.width||sy>im.height||sx+sw<0||sy+sh<0)return null;
  const[cv,x]=srcCanvas();const cx0=Math.max(0,sx),cy0=Math.max(0,sy),cx1=Math.min(im.width,sx+sw),cy1=Math.min(im.height,sy+sh);
  x.drawImage(im,cx0,cy0,cx1-cx0,cy1-cy0,(cx0-sx)/sw*256,(cy0-sy)/sh*256,(cx1-cx0)/sw*256,(cy1-cy0)/sh*256);
- return x.getImageData(0,0,256,256).data},{alpha:.85,attribution:MAGIC_ATTR});
+ /* sfumatura verso i bordi dell'area coperta: si fonde con il mare della mappa di base, niente riga di colore diverso */
+ const D=x.getImageData(0,0,256,256).data,F=0.04;
+ for(let j=0;j<256;j++){const la=nw.lat+(se.lat-nw.lat)*(j+.5)/256,fy=Math.min(1,(la-FM.lat0)/F,(FM.lat1-la)/F);
+  for(let i=0;i<256;i++){const lo=nw.lng+(se.lng-nw.lng)*(i+.5)/256,fe=Math.max(0,Math.min(fy,(lo-FM.lon0)/F,(FM.lon1-lo)/F));if(fe<1)D[(j*256+i)*4+3]*=fe}}
+ return D},{alpha:.85,attribution:MAGIC_ATTR});
 /* ISOBATE: disegnate tessera per tessera e ritagliate con la stessa maschera del mare, così non salgono sulla terraferma */
 const ISO_STYLE=z=>z===10||z===50||z===100||z===500||z===1000?{color:'#0b3d5c',weight:1.6,opacity:.9}:{color:'#0b3d5c',weight:.8,opacity:.6};
 const isoMinZoom=z=>z<=50?(z%10?13:11):z<=200?10:9; // le isobate fitte compaiono solo zoomando
