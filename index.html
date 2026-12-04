@@ -510,7 +510,7 @@ const nuvL=new(L.GridLayer.extend({createTile(c,done){const cv=document.createEl
   im.src=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&layers=mtg_fd:ir105_hrfi&styles=&format=image/png&transparent=true&version=1.3.0&width=256&height=256&crs=EPSG:3857&bbox=${b.x},${b.y},${t.x},${t.y}&time=${NUV.iso}`;return cv}}))({pane:'rainPane',className:'nuvL',maxNativeZoom:11,zIndex:1,attribution:'Nuvole: © EUMETSAT (Meteosat MTG)'});
 async function radarLoad(){try{const j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'})).json(),f=j.radar.past[j.radar.past.length-1];
  if(RADAR&&RADAR.t===f.time)return;const tl=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:19,opacity:.75,pane:'rainPane',className:'radarL',attribution:'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>'});
- radarL.removeLayer(RADAR&&RADAR.tl);radarL.addLayer(tl);tl.setZIndex(2);RADAR={t:f.time,ms:f.time*1000,tl};legPUpd()}catch(e){legPUpd()}}
+ if(RADAR&&RADAR.tl)radarL.removeLayer(RADAR.tl);radarL.addLayer(tl);tl.setZIndex(2);RADAR={t:f.time,ms:f.time*1000,tl};legPUpd()}catch(e){legPUpd()}}
 async function nuvLoad(){try{const tx=await (await fetch('https://view.eumetsat.int/geoserver/mtg_fd/ir105_hrfi/ows?service=WMS&request=GetCapabilities&version=1.3.0',{cache:'no-store'})).text(),m=tx.match(/name="time" default="([^"]+)"/);
  if(!m||(NUV&&NUV.iso===m[1]))return;NUV={iso:m[1],ms:Date.parse(m[1])};if(!radarL.hasLayer(nuvL))radarL.addLayer(nuvL);else nuvL.redraw();legPUpd()}catch(e){}}
 let radarT=null;
