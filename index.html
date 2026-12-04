@@ -781,9 +781,21 @@ async function depthNear(p){if(p.lat<FM.lat0||p.lat>FM.lat1||p.lon<FM.lon0||p.lo
  for(let dy=-24;dy<=24;dy++)for(let dx=-24;dx<=24;dx++){const y=cy+dy,x=cx+dx;if(y<0||x<0||y>=P.h||x>=P.w)continue;const i=(y*P.w+x)*4;if(!P.d[i+3])continue;
   const d2=dy*dy+dx*dx;if(d2<bd){bd=d2;best=(P.d[i]*256+P.d[i+1])/10}}
  if(best==null)return null;const t=Math.min(1,Math.sqrt(bd)/6);return best*(1-t)+Math.min(best,2)*t}
+/* distanza dalla riva in metri (fino a ~30 m), sulla linea di costa della mappa a z17 (~1 m per pixel) */
+async function shoreDist(p,maxM=30){const z=17,P=L.CRS.EPSG3857.latLngToPoint(L.latLng(p.lat,p.lon),z),mpp=156543.03*Math.cos(p.lat*Math.PI/180)/2**z,R=Math.ceil(maxM/mpp);
+ const tx0=Math.floor((P.x-R)/256),tx1=Math.floor((P.x+R)/256),ty0=Math.floor((P.y-R)/256),ty1=Math.floor((P.y+R)/256),T={};
+ for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)T[tx+'/'+ty]=await seaMask({z,x:tx,y:ty});
+ const at=(X,Y)=>{const tx=Math.floor(X/256),ty=Math.floor(Y/256),m=T[tx+'/'+ty];return m?m[(Math.floor(Y)-ty*256)*256+(Math.floor(X)-tx*256)]:1};
+ let best=null;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d=Math.hypot(dx,dy);if(d>R||(best!=null&&d>=best))continue;if(at(P.x+dx,P.y+dy)<.5)best=d}
+ return best==null?null:best*mpp}
+/* Paradiso – Pace: fondale sotto riva secondo l'esperienza di Tiziano (1 m entro 3 m, 3 m entro 10 m, 5 m entro 20 m) */
+const RIVA_TIZ={la0:38.212,la1:38.250,lo0:15.55,lo1:15.60};
+async function depthRiva(p){if(p.lat<RIVA_TIZ.la0||p.lat>RIVA_TIZ.la1||p.lon<RIVA_TIZ.lo0||p.lon>RIVA_TIZ.lo1)return null;
+ const d=await shoreDist(p,22);if(d==null||d>20)return null;return{m:d<=3?1:d<=10?3:5,riva:d}}
 async function depthAt(p){const k=key(p);if(depthCache.has(k))return depthCache.get(k);
  const sea=await seaAt(p).catch(()=>null);
  if(sea===false){const o={ok:true,m:null,land:true,src:'OSM'};depthCache.set(k,o);return o}
+ if(sea){const rv=await depthRiva(p).catch(()=>null);if(rv){const o={ok:true,m:rv.m,land:false,src:'riva',est:true,riva:rv.riva};depthCache.set(k,o);return o}}
  const mg=await depthMagic(p).catch(()=>null);if(mg!=null){const o={ok:true,m:mg,land:false,src:'MaGIC'};depthCache.set(k,o);return o}
  if(sea){const nr=await depthNear(p).catch(()=>null);if(nr!=null){const o={ok:true,m:nr,land:false,src:'stima',est:true};depthCache.set(k,o);return o}}
  let out;try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),7000);
@@ -792,7 +804,7 @@ async function depthAt(p){const k=key(p);if(depthCache.has(k))return depthCache.
   /* EMODnet: valori negativi = mare (profondità), positivi = terraferma (quota) */
   out=(v==null||isNaN(v))?{ok:true,m:null,land:false,src:'EMODnet'}:{ok:true,m:v<0?-v:null,land:sea==null&&v>=0,src:'EMODnet'}}catch(e){out={ok:false,m:null,land:false}}
  depthCache.set(k,out);return out}
-const depthTxt=d=>!d||!d.ok?'':d.land?'Questo punto è sulla terraferma':d.m==null?'Fondale non misurato qui':d.est?`Fondale stimato circa ${Math.max(1,Math.round(d.m))} m (sotto costa, non misurato)`:`Fondale circa ${Math.round(d.m)} m${d.src==='MaGIC'?' (rilievo 50 m)':''}`;
+const depthTxt=d=>!d||!d.ok?'':d.land?'Questo punto è sulla terraferma':d.m==null?'Fondale non misurato qui':d.src==='riva'?`Fondale circa ${d.m} m (a ~${Math.max(1,Math.round(d.riva))} m da riva)`:d.est?`Fondale stimato circa ${Math.max(1,Math.round(d.m))} m (sotto costa, non misurato)`:`Fondale circa ${Math.round(d.m)} m${d.src==='MaGIC'?' (rilievo 50 m)':''}`;
 /* direzione della montante secondo l'asse locale dello Stretto (la scendente è opposta) */
 const axisDir=p=>p.lat>=38.25?35:p.lat>=38.17?18:5;
 /* scarto orario locale (minuti) impostato dall'utente: + = la corrente arriva dopo la sella */
@@ -1144,7 +1156,7 @@ ${(()=>{const z=zonaAMP(p);return z?`<div class="win no" style="border-color:${z
  if(!s.cmc)curCM(p).then(C=>{if(sel!==p)return;if(applyCur(s,C,strait)){const sc=$('body').scrollTop;showSpot(p).then(()=>{$('body').scrollTop=sc})}else{s.cmc=true;if($('cursrc'))$('cursrc').textContent='modello globale (Copernicus non disponibile qui)'}}).catch(()=>{});
  vincoli(p).then(v=>{if(sel!==p||!$('vinc'))return;$('vinc').innerHTML=vincoliHTML(v);drawVincoli(v)}).catch(()=>{if($('vinc'))$('vinc').innerHTML=vincoliHTML(null)});
  oceano(p).then(async o=>{if(sel!==p||!$('ocean'))return;const d=await depthAt(p).catch(()=>null);$('ocean').innerHTML=oceanoHTML(o,d&&d.m)}).catch(()=>{if($('ocean'))$('ocean').innerHTML='<p class="sub">Dati sott\'acqua non disponibili ora.</p>'});
- depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.max(1,Math.round(d.m))} m`;$('depx').textContent=d.land?'linea di costa della mappa':d.est?'stima sotto costa (dal rilievo più vicino)':d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
+ depthAt(p).then(d=>{if(sel!==p||!$('deptile')||!d.ok)return;$('deptile').hidden=false;$('depv').textContent=d.land?'a terra':d.m==null?'n.d.':`~${Math.max(1,Math.round(d.m))} m`;$('depx').textContent=d.land?'linea di costa della mappa':d.src==='riva'?'distanza da riva, valori di chi pesca qui':d.est?'stima sotto costa (dal rilievo più vicino)':d.src==='MaGIC'?'rilievo multibeam MaGIC (~50 m)':'EMODnet, media su ~115 m'});
  $('back').onclick=()=>{showList();setSheet('')};
  if($('save'))$('save').onclick=()=>openDlg(p);
  $('logbtn').onclick=()=>openLog(p);
