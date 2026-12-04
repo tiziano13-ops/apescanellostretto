@@ -1,8 +1,8 @@
 """Prova grafica automatica (solo per lo sviluppo): apre il sito pubblicato e fotografa alcune viste."""
-import asyncio, sys
+import asyncio, os, sys
 from playwright.async_api import async_playwright
 U = 'https://tiziano13-ops.github.io/apescanellostretto/?debug'
-VISTE = sys.argv[1:] or ['a|view=38.24,15.62,12.75&sel=0,-5']
+VISTE = (os.environ.get('VISTE') or 'a|view=38.24,15.62,12.75&sel=0,-5').split()
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()

@@ -13,9 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fotografie del sito
+        env:
+          VISTE: ${{ github.event.inputs.viste }}
         run: |
           pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
-          mkdir out && python3 tools/prova.py ${{ github.event.inputs.viste }}
+          mkdir out && python3 tools/prova.py || echo "prova non riuscita" > out/errori.txt
       - name: Pubblica
         run: |
           cd out && git init -q && git checkout -q -b prove
