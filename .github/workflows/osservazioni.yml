@@ -20,7 +20,9 @@ jobs:
       - name: Misure e confronto con i modelli
         env:
           MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
-        run: python3 tools/osserva.py out
+        run: |
+          # se una fonte non risponde, si ripubblicano le ultime osservazioni buone invece di fallire
+          python3 tools/osserva.py out || { echo "::warning::osservazioni non aggiornate (fonte non raggiungibile)"; if [ -f out/prev_obs.json ]; then cp out/prev_obs.json out/obs.json; fi; }
       - name: Griglia di pioggia prevista
         run: python3 tools/pioggia.py out ${{ github.event_name == 'workflow_dispatch' && 'force' || '' }} || true
       - name: Pubblica sul ramo dati

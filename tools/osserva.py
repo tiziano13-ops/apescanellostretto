@@ -7,10 +7,18 @@ LICR = (38.0712, 15.6516)
 AXIS = 5  # asse dello Stretto all'altezza dell'aeroporto (gradi, verso nord)
 MODELS = {'i2': 'italia_meteo_arpae_icon_2i', 'ec': 'ecmwf_ifs', 'eu': 'icon_eu'}
 
-def get(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'APescanelloStretto/1.0 (app pesca Stretto di Messina)'})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode('utf-8', 'replace')
+def get(url, tries=3):
+    # i server pubblici ogni tanto non rispondono: riprovo un paio di volte prima di arrendermi
+    import time
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'APescanelloStretto/1.0 (app pesca Stretto di Messina)'})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode('utf-8', 'replace')
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(10 * (i + 1))
 
 def ang(a, b):
     return abs(((a - b + 540) % 360) - 180)
