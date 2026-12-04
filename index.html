@@ -919,8 +919,8 @@ function lineaGiorno(){if(!REMA)return'';const now=Date.now(),T=24*3600e3,d0=day
  <h3 style="margin-top:12px">Momenti migliori</h3>${wins}</div>`}
 /* prossimo massimo di forza dopo "ms" (ricerca ogni 5 minuti sulle prossime 30 ore) */
 function nextPeak(ms){let prev=null,pp=null;for(let t=ms;t<ms+30*3600e3;t+=300e3){const v=remaAt(t)*MS2KN;if(prev!=null&&pp!=null&&Math.abs(prev)>=Math.abs(pp)&&Math.abs(prev)>Math.abs(v)&&Math.abs(prev)>0.5)return{ms:t-300e3,v:prev};pp=prev;prev=v}return null}
-function drawLineaA(){document.querySelectorAll('svg.lgA').forEach(svg=>{if(!REMA)return;const W=Math.max(260,svg.clientWidth||svg.parentNode.clientWidth-24),H=200,L=6,R=W-6,Y0=96,d0=+svg.dataset.d0,T=24*3600e3,now=Date.now();
- const X=t=>L+(R-L)*(t-d0)/T,S=[];for(let t=d0;t<=d0+T;t+=300e3)S.push([t,remaAt(t)*MS2KN]);const mx=Math.max(1.5,...S.map(p=>Math.abs(p[1]))),K=(Y0-30)/mx,Y=k=>Y0-k*K;
+function drawLineaA(){document.querySelectorAll('svg.lgA').forEach(svg=>{if(!REMA)return;const W=Math.max(260,svg.clientWidth||svg.parentNode.clientWidth-24),H=232,L=6,R=W-6,Y0=102,d0=+svg.dataset.d0,T=24*3600e3,now=Date.now();
+ const X=t=>L+(R-L)*(t-d0)/T,S=[];for(let t=d0;t<=d0+T;t+=300e3)S.push([t,remaAt(t)*MS2KN]);const mx=Math.max(1.5,...S.map(p=>Math.abs(p[1]))),K=62/mx,Y=k=>Y0-k*K;
  const sk=sky(d0),out=[],e=(t,a,c='')=>out.push(`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}${c?`>${c}</${t}>`:'/>'}`);
  /* notte */
  if(sk.sun.rise)e('rect',{x:L,y:14,width:(X(sk.sun.rise)-L).toFixed(1),height:H-44,fill:'#0b2f3d',opacity:.08});
