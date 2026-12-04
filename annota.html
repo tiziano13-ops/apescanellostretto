@@ -57,7 +57,7 @@ const KEY='annota_v1',$=id=>document.getElementById(id);
 let N=[];try{N=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(N))}catch(e){}};
 let view='phone';const SIZES={phone:[390,844],pc:[1280,800]};
-function layout(){const[w,h]=SIZES[view],f=$('app');f.width=w;f.height=h;const st=$('stage'),avail=st.clientWidth-30,sc=Math.min(1,avail/(w+20));
+function layout(){const[w,h]=SIZES[view],f=$('app');f.width=w;f.height=h;const st=$('stage'),avail=st.clientWidth-30,availH=innerHeight-52-30,sc=Math.min(1,avail/(w+20),availH/(h+20));
  $('dev').style.transform=`scale(${sc})`;$('dev').style.marginBottom=`${-(h+20)*(1-sc)}px`;draw()}
 window.addEventListener('resize',layout);
 $('bPhone').onclick=()=>{view='phone';$('bPhone').classList.add('on');$('bPc').classList.remove('on');layout()};
