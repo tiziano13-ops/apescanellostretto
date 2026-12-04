@@ -47,6 +47,10 @@ header small{display:block;font-size:12px;font-weight:500;opacity:.75}
 #anim{position:fixed;z-index:900;left:10px;top:calc(env(safe-area-inset-top) + 122px);display:flex;gap:6px}
 #anim button{border:0;border-radius:999px;padding:6px 12px;font:600 13px Barlow,sans-serif;background:rgba(255,255,255,.92);color:var(--sea);box-shadow:0 1px 6px rgba(0,0,0,.2);cursor:pointer;min-height:34px}
 #anim button.on{background:var(--sea);color:#fff}
+#meteoB{position:fixed;z-index:900;left:10px;top:calc(env(safe-area-inset-top) + 164px);display:flex;align-items:center;gap:5px;background:rgba(10,77,102,.78);border-radius:10px;padding:4px 5px 4px 9px;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+#meteoB span{font:600 11px Barlow,sans-serif;color:#cfe6ee;text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+#meteoB button{border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:4px 9px;font:600 12px Barlow,sans-serif;background:transparent;color:#fff;cursor:pointer;min-height:28px}
+#meteoB button.on{background:#3b7bd8;border-color:#3b7bd8}
 #anim button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:450}
 /* segnaposto con i valori in sovraimpressione */
@@ -186,7 +190,7 @@ details.sec summary:focus-visible{outline:3px solid #ff8a5c;outline-offset:2px;b
 #dlg input{width:100%;font:16px Barlow,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;min-height:44px}
 .spotpin{background:#ff6b4a;border:2px solid #fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .leaflet-top.leaflet-right{margin-top:4px}
-body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layers-expanded) #anim,body:has(.leaflet-control-layers-expanded) #leg{visibility:hidden}
+body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layers-expanded) #anim,body:has(.leaflet-control-layers-expanded) #leg,body:has(.leaflet-control-layers-expanded) #meteoB,body:has(.leaflet-control-layers-expanded) #legP{visibility:hidden}
 </style>
 </head>
 <body>
@@ -200,6 +204,7 @@ body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layer
 <div id="legP" hidden><b>Pioggia</b><div id="legPt"></div><div class="bar"></div><div class="lb"><span>debole</span><span>1</span><span>3</span><span>6</span><span>10+ mm/h</span></div><div class="lx">⚡ temporale previsto. Muovi la barra delle ore per vedere dove va.</div></div>
 <div id="leg" hidden><b>Limpidezza dell'acqua</b> <span id="legd"></span><div class="bar"></div><div class="lb"><span>torbida</span><span>5 m</span><span>10 m</span><span>20 m</span><span>30 m+</span></div><div class="lx">Visibilità sott'acqua stimata. Tocca il mare per il valore del punto.</div></div>
 <div id="anim"><button id="bw" class="on"><i style="background:#fff;box-shadow:inset 0 0 0 1px #9ab"></i>Vento</button><button id="br" class="on"><i style="background:linear-gradient(90deg,#4fc3e8 50%,#ff8a5c 50%)"></i>Rema</button><button id="bo"><i style="background:#b9f3ff;box-shadow:inset 0 0 0 1px #7ab"></i>Onde</button></div>
+<div id="meteoB"><span>Meteo</span><button id="bpp">🌧 Pioggia prevista</button><button id="bpr">📡 Radar adesso</button></div>
 <section id="sheet">
  <button class="grip" id="grip" aria-label="Espandi o riduci pannello"><span></span></button>
  <div id="body"><p class="sub">Caricamento…</p></div>
@@ -498,8 +503,10 @@ async function radarLoad(){try{const j=await (await fetch('https://api.rainviewe
  if(RADAR&&RADAR.t===f.time)return;const tl=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:19,opacity:.75,pane:'rainPane',className:'radarL',attribution:'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>'});
  radarL.clearLayers();radarL.addLayer(tl);RADAR={t:f.time,ms:f.time*1000};legPUpd()}catch(e){RADAR=null;legPUpd()}}
 let radarT=null;
-map.on('overlayadd',e=>{if(e.layer===pioggiaL){if(!PIOG)loadPioggia().then(pioggiaUpd);legPUpd()}if(e.layer===radarL){radarLoad();radarT=setInterval(radarLoad,5*60e3)}});
-map.on('overlayremove',e=>{if(e.layer===radarL&&radarT){clearInterval(radarT);radarT=null}legPUpd()});
+map.on('layeradd',e=>{if(e.layer===pioggiaL){if(!PIOG)loadPioggia().then(pioggiaUpd);legPUpd()}if(e.layer===radarL){radarLoad();radarT=setInterval(radarLoad,5*60e3)}});
+map.on('layerremove',e=>{if(e.layer===radarL&&radarT){clearInterval(radarT);radarT=null}if(e.layer===radarL||e.layer===pioggiaL)legPUpd()});
+/* pulsanti Meteo sotto Vento/Rema/Onde */
+[['bpp',pioggiaL],['bpr',radarL]].forEach(([id,ly])=>{$(id).onclick=()=>{if(map.hasLayer(ly))map.removeLayer(ly);else map.addLayer(ly);$(id).classList.toggle('on',map.hasLayer(ly))}});
 function legPUpd(){const el=$('legP');if(!el)return;const pOn=map.hasLayer(pioggiaL),rOn=map.hasLayer(radarL);el.hidden=!pOn&&!rOn;el.classList.toggle('up',!$('leg').hidden);if(el.hidden)return;
  const h=pHour(),parts=[];
  if(pOn)parts.push(!PIOG?'Pioggia prevista: caricamento…':h<0||h>=PIOG.pr.length?'Pioggia prevista: fuori dal periodo coperto':`Pioggia prevista alle <b>${hm(PIOG.t0+h*3600e3)}</b> di ${dayShort(PIOG.t0+h*3600e3).split(' ').slice(0,2).join(' ')}${h>PIOG.i2?' (ECMWF)':''}`);
@@ -508,7 +515,7 @@ function legPUpd(){const el=$('legP');if(!el)return;const pOn=map.hasLayer(piogg
 const refoli=L.layerGroup(),nav=L.layerGroup();
 mareBase.addTo(map);nomiCosta.addTo(map);refoli.addTo(map);if(NAV_ON)nav.addTo(map);
 L.control.layers({'Mappa del mare':mareBase,'Mappa stradale':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {...(NAV_ON?{'Navigazione: zone vietate e corsie delle navi':nav}:{}),'Refoli (segnati da chi pesca)':refoli,'Aree protette e divieti':divieti,'Pioggia prevista (segue la barra delle ore)':pioggiaL,'Radar pioggia (adesso)':radarL,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {...(NAV_ON?{'Navigazione: zone vietate e corsie delle navi':nav}:{}),'Refoli (segnati da chi pesca)':refoli,'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
