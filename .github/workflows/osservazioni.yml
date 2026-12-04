@@ -16,7 +16,7 @@ jobs:
       - name: Registro precedente
         run: |
           mkdir -p out
-          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; git show FETCH_HEAD:pioggia.json > out/prev_pioggia.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
+          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; git show FETCH_HEAD:pioggia.json > out/prev_pioggia.json 2>/dev/null || true; git show FETCH_HEAD:correnti.json > out/prev_correnti.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
       - name: Misure e confronto con i modelli
         env:
           MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
@@ -25,9 +25,13 @@ jobs:
           python3 tools/osserva.py out || { echo "::warning::osservazioni non aggiornate (fonte non raggiungibile)"; if [ -f out/prev_obs.json ]; then cp out/prev_obs.json out/obs.json; fi; }
       - name: Griglia di pioggia prevista
         run: python3 tools/pioggia.py out ${{ github.event_name == 'workflow_dispatch' && 'force' || '' }} || true
+      - name: Correnti Copernicus
+        run: |
+          pip install -q pillow 2>/dev/null || pip install -q --break-system-packages pillow
+          python3 tools/correnti.py out ${{ github.event_name == 'workflow_dispatch' && 'force' || '' }} || true
       - name: Pubblica sul ramo dati
         run: |
-          cd out && rm -f prev_obs.json prev_pioggia.json
+          cd out && rm -f prev_obs.json prev_pioggia.json prev_correnti.json
           git init -q && git checkout -q -b dati
           git config user.name "tiziano13-ops" && git config user.email "tiziano13-ops@users.noreply.github.com"
           git add -A && git commit -qm "osservazioni $(date -u +%FT%H:%MZ)"
