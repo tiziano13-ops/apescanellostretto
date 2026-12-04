@@ -1105,9 +1105,9 @@ let playT=null;$('tplay').onclick=()=>{if(playT){clearInterval(playT);playT=null
    la zona si accende quando la rema calcolata in quel punto, all'ora scelta, rispetta le condizioni.
    ===================================================================== */
 let REFOLI=[],RF_ON=[];
-function inPoly(la,lo,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a1,o1]=P[i],[a2,o2]=P[j];if((a1>la)!==(a2>la)&&lo<(o2-o1)*(la-a1)/(a2-a1)+o1)c=!c}return c}
+function inPolyRF(la,lo,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a1,o1]=P[i],[a2,o2]=P[j];if((a1>la)!==(a2>la)&&lo<(o2-o1)*(la-a1)/(a2-a1)+o1)c=!c}return c}
 /* direzione (0 = nord, senso orario) del tratto di percorso più vicino, se il punto è dentro un refolo attivo */
-function refoloAng(la,lo){for(const r of RF_ON){if(!inPoly(la,lo,r.zona))continue;const F=r.freccia;let best=1e9,ang=null;
+function refoloAng(la,lo){for(const r of RF_ON){if(!inPolyRF(la,lo,r.zona))continue;const F=r.freccia;let best=1e9,ang=null;
   for(let i=0;i<F.length-1;i++){const[a1,o1]=F[i],[a2,o2]=F[i+1],dx=(o2-o1)*.79,dy=a2-a1,px=(lo-o1)*.79,py=la-a1,L2=dx*dx+dy*dy||1e-12,t=Math.max(0,Math.min(1,(px*dx+py*dy)/L2)),d=(px-t*dx)**2+(py-t*dy)**2;
    if(d<best){best=d;ang=Math.atan2(dx,dy)}}if(ang!=null)return ang}return null}
 const RF_FORZA={debole:.4,media:1,forte:2,nonso:.4},RF_TXT={debole:'anche debole',media:'almeno media',forte:'forte',nonso:''},RF_Q={inizio:'all\'inizio della rema',piena:'a rema piena',fine:'verso la fine della rema',sempre:'per tutta la rema',nonso:''};
