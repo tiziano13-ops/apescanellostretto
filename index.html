@@ -1433,6 +1433,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   const vp=[],vg=[];for(let m=0;m<=LEADMAX;m+=5){vp.push(at(P,SELT+m*60e3));vg.push(at(Gp,SELT+m*60e3))}return VF={vp,vg}}
  function remaLoc(pt,dm){if(!VF)return 0;const lead=LEADMAX*Math.exp(-dm/300)/5,k=Math.min(VF.vp.length-2,Math.floor(lead)),t=lead-k,g=REMA.ptsG?mixG(pt):0;
   const a=VF.vp[k]*(1-g)+VF.vg[k]*g,b=VF.vp[k+1]*(1-g)+VF.vg[k+1]*g;return a+(b-a)*t}
+ if(/debug/.test(location.search))window.dbgFX={coastAt,remaLoc,remaFrame,seaPx,DG:()=>DG,VF:()=>VF};
  let RC0=[],A=[];function candR(){buildDist();RC0=[];for(let y=4;y<H;y+=6)for(let x=4;x<W;x+=6){const ll=map.containerPointToLatLng([x,y]),q={lat:ll.lat,lon:ll.lng};if(inStrait(q)&&seaPx(x,y))RC0.push([x,y])}
   if(on.r){const n=Math.round(Math.min(900,RC0.length/6.5));if(R.length<n)while(R.length<n)R.push(null);else R.length=n;
    const m=Math.round(Math.min(45,RC0.length/160));if(A.length<m)while(A.length<m)A.push(null);else A.length=m}}
