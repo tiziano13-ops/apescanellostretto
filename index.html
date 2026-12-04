@@ -109,10 +109,10 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 .hero{background:var(--sea);color:#fff;border-radius:16px;padding:12px 14px;margin:8px 0}
 .hero .l{font-size:12px;opacity:.85}.hero .big{font-size:30px;font-weight:700;line-height:1.1;margin:2px 0}.hero .big .ar{display:inline-block;margin-right:4px}
 .hero .x{font-size:14px}.hero .x b{font-weight:700}.hero.st{background:#5b707a}
-.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
-.chips .c3{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
-.chips .c3 b{display:block;font-size:11px;color:var(--muted);font-weight:600}.chips .c3 .v{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chips .c3 .x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.met3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.met3 .c3{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
+.met3 .c3 b{display:block;font-size:11px;color:var(--muted);font-weight:600}.met3 .c3 .v{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.met3 .c3 .x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mis{font-size:12px;color:var(--muted);margin:0 2px 10px;line-height:1.4}
 .lg24{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
 .lg24 h3{font-size:14px;margin:0 0 6px}.lg24 svg{display:block;width:100%;height:30px;border-radius:7px}
@@ -898,7 +898,7 @@ function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(k
   <div class="x">${stc?(st?`la rema sta girando: poi <b>${st.poi}</b>`:''):`${v>0?'Montante (verso nord)':'Scendente (verso sud)'}${st?` · stanca tra <b>${tra}</b>, alle ${hm(st.ms)} ±${stancaErr(st.ms)}'`:''}`}</div></div>`}
  const mm=(a,d)=>a.length?`${f(Math.min(...a),d)}–${f(Math.max(...a),d)}`:'–',hmax=hs.length?Math.max(...hs):0;
  const o=ossTxt(),ms=mnwList(),mis=[...ms.map(x=>`${x.name} <b>${x.txt}</b> (${x.t})`),...(o?[`Reggio aeroporto <b>${o.txt}</b> (${o.t})`]:[])];
- return `${hero}<div class="chips">
+ return `${hero}<div class="met3">
  <div class="c3"><b>Vento</b><div class="v">${mm(ws,0)} kn</div><div class="x">${VENTI[dm]}</div></div>
  <div class="c3"><b>Onda</b><div class="v">${mm(hs,1)} m</div><div class="x">${hmax<=.4?'mare calmo':hmax<=.8?'poco mosso':'mosso'}</div></div>
  <div class="c3"><b>Luna</b><div class="v">${sk.name.replace(/^Luna /,'')}</div><div class="x">${sk.maree==='viva'?'maree vive':sk.maree==='morta'?'maree morte':'tramonto '+hm(sk.sun.set)}</div></div></div>
