@@ -1268,6 +1268,9 @@ if(/debug/.test(location.search))Object.assign(window,{dbgRefoli:()=>REFOLI,refo
    ANIMAZIONI: particelle del vento (bianche) e flusso della rema nello Stretto (blu montante, arancio scendente)
    Vento: interpolato dagli spot (ICON-2I/ECMWF) all'ora scelta. Rema: calcolo dell'app, solo sul mare dello Stretto.
    ===================================================================== */
+/* le finestrelle (popup) e le etichette stanno sopra le frecce animate: le sposto fuori dal livello della mappa e le faccio seguire lo spostamento */
+(()=>{const mp=map.getPane('mapPane'),ps=['popupPane','tooltipPane'].map(n=>map.getPane(n));ps.forEach(p=>map.getContainer().appendChild(p));
+ const sync=()=>{const o=L.DomUtil.getPosition(mp);ps.forEach(p=>L.DomUtil.setPosition(p,o))};map.on('move zoom viewreset zoomend moveend resize',sync);sync()})();
 const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getContainer().appendChild(cv);const cx=cv.getContext('2d');
  let W=0,H=0,dpr=1,P=[],R=[],Q=[],on={w:true,r:true,o:false},raf=null,last=0,tick=0;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){on.w=false;on.r=false}
