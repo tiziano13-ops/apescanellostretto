@@ -719,6 +719,12 @@ function setOff(p,m){OFFS[key(p)]=m;if(!m)delete OFFS[key(p)];try{localStorage.s
 /* i due modelli non sono d'accordo sulla direzione (solo se il vento non è debole) */
 function dirIncerta(r,strait,ax){if(r.wd2==null||r.wdM==null&&r.wd==null)return false;const d1=r.wdM??r.wd,s1=r.wsM??r.ws,s2=r.ws2M??r.ws2;if((s1??0)<5&&(s2??0)<5)return false;
  if(!strait)return angD(d1,r.wd2)>75;const side=d=>angD(d,ax)<=angD(d,(ax+180)%360);return side(d1)!==side(r.wd2)}
+/* VENTO MISURATO: raccolta automatica su GitHub (ramo "dati", ogni 30 min) dal METAR dell'aeroporto di Reggio Calabria,
+   con il confronto continuo tra modelli e misura (affidabilità degli ultimi 90 giorni) */
+let OSS=null;
+async function loadOss(){try{const r=await fetch('https://raw.githubusercontent.com/tiziano13-ops/apescanellostretto/dati/obs.json?t='+Math.floor(Date.now()/300e3),{cache:'no-store'});if(r.ok)OSS=await r.json()}catch(e){}return OSS}
+function ossTxt(){const m=OSS&&OSS.metar;if(!m||m.ws==null)return null;const age=(Date.now()-Date.parse(m.t))/60000;if(age>150)return null;
+ const dir=m.wd==null?'variabile':VENTI[oct(m.wd)];return{t:hm(Date.parse(m.t)),txt:m.ws<1?'calma':`${dir} ${m.ws} kn${m.gust?`, raffiche ${m.gust}`:''}`,wd:m.wd,ws:m.ws,age}}
 function applyCanale(p,s){if(!s)return s;if(!inStrait(p)){s.forEach(r=>r.dinc=dirIncerta(r,false));return s}const ax=axisDir(p);
  s.forEach(r=>{if(r.wdM==null){r.wdM=r.wd;r.wsM=r.ws;r.wgM=r.wg;r.ws2M=r.ws2}if(r.wdM==null||r.wsM==null)return;
   const a1=angD(r.wdM,ax),a2=angD(r.wdM,(ax+180)%360),to=a1<=a2?ax:(ax+180)%360,c=Math.max(.25,Math.cos(Math.min(a1,a2)*Math.PI/180));
@@ -763,7 +769,7 @@ async function refresh(){
  $('upd').textContent='Aggiornamento…';
  try{
   const all=[...SPOTS,...mine];
-  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null)]);
+  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null),loadOss()]);
   let lv=null;try{lv=remaFromHarm()}catch(e){lv=null}
   if(!lv&&R)lv=remaFromLevels(R);
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
@@ -867,7 +873,7 @@ function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(k
  const mm=a=>a.length?`${f(Math.min(...a),a===hs?1:0)}–${f(Math.max(...a),a===hs?1:0)}`:'–';
  return `<div class="sum">
  <div class="s"><b>Rema sulla sella</b><div class="v" style="color:${rc}">${rv}</div><div class="x">${rx}</div></div>
- <div class="s"><b>Vento</b><div class="v">${mm(ws)} kn</div><div class="x">${VENTI[dm]} prevalente</div></div>
+ <div class="s"><b>Vento</b><div class="v">${mm(ws)} kn</div><div class="x">${VENTI[dm]} prevalente${(()=>{const o=ossTxt();return o?`<br>misurato a Reggio (aeroporto) alle ${o.t}: <b>${o.txt}</b>`:''})()}</div></div>
  <div class="s"><b>Onda</b><div class="v">${mm(hs)} m</div><div class="x">${Math.max(...hs)<=.4?'mare calmo':Math.max(...hs)<=.8?'poco mosso':'mosso'}</div></div>
  <div class="s"><b>Luna</b><div class="v">${sk.name}</div><div class="x">${sk.maree==='viva'?'maree vive · ':sk.maree==='morta'?'maree morte · ':''}alba ${hm(sk.sun.rise)}, tramonto ${hm(sk.sun.set)}</div></div></div>
  <div class="okbar${good.length?'':' no'}"><span class="dot" style="background:${good.length?RC[3]:RC[1]}"></span>${good.length?`<span><b>${good.length} spot su ${rows.length}</b> con condizioni buone adesso</span>`:'<span>Adesso nessuno spot con condizioni buone</span>'}</div>`}
@@ -925,6 +931,8 @@ function comeFunziona(){const L=(c,t,d)=>`<div class="lg"><i style="${c}"></i><s
  <p><b>Rema dello Stretto.</b> La calcoliamo dalla differenza di livello tra Ionio e Tirreno, misurata dai mareografi ISPRA di Catania e Palinuro: 74 giorni di misure, scomposti in 16 componenti di marea (analisi armonica), danno la previsione per i giorni futuri. Il calcolo è tarato su 14 giorni di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina, con una curva per ciascuno dei due punti: Ganzirri gira a montante circa 25 minuti prima di Punta Pezzo e a scendente 15–20 minuti dopo. Errore sulle stanche: entro ~15 minuti nella metà dei casi, entro ~45 minuti in 9 casi su 10, in alcuni giorni fino a circa un'ora. La forza è massima sulla sella e cala allontanandosi. Puoi correggere l'orario di ogni punto, e il diario ti suggerisce la correzione dalle tue uscite.</p>
  <p><b>Correnti fuori dallo Stretto.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora). Dentro lo Stretto lo mostriamo solo come confronto: con celle di 4 km sottostima molto la rema.</p>
  <p><b>Vento e corrente.</b> Il vento si indica da dove viene, corrente e onde verso dove vanno. Confrontiamo dove va il vento con dove va la corrente: fino a 60° <i>concorde</i>, oltre 120° <i>contrario</i>, altrimenti <i>traversale</i>. La componente contraria è la parte del vento (in nodi) che spinge contro la corrente. Vento contrario a una rema sopra 1,5 kn e vento da 10 kn in su rende lo spot sconsigliato: le onde diventano corte e ripide. La direzione delle onde è confrontata a parte, perché può essere diversa da quella del vento.</p>
+ ${(()=>{const S=OSS&&OSS.stats;if(!S||!S.i2c||S.n<10)return`<p><b>Verifica continua.</b> Ogni 30 minuti l'app confronta il vento previsto con quello misurato all'aeroporto di Reggio Calabria. Servono ancora alcuni giorni di confronti (finora ${S?S.tot:0}) per dare numeri affidabili.</p>`;
+  return`<p><b>Verifica continua</b> (${S.n} confronti con il vento misurato all'aeroporto di Reggio Calabria, ultimi 90 giorni): direzione entro 45° nel <b>${S.i2c.dir45}%</b> dei casi con la correzione per lo Stretto (${S.i2.dir45}% senza; ECMWF ${S.ec?S.ec.dir45:'–'}%); errore tipico sulla forza ±${S.i2c.velRmse} kn.</p>`})()}
  <p><b>Vento e meteo.</b> Modello italiano ICON-2I (2 km) per i primi giorni, poi ECMWF (9 km). Quando i due non sono d'accordo il vento è segnato come incerto e l'indice usa il più forte. Dentro lo Stretto il vento viene incanalato tra Peloritani e Aspromonte e al livello del mare soffia da nord o da sud: la direzione del modello viene portata lungo lo Stretto e la forza ridotta della parte che arriva di traverso (nella scheda resta indicato il valore originale del modello).</p>
  <p><b>Onde.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora); se manca, Open-Meteo Marine.</p>
  <p><b>Fondali.</b> Rilievi multibeam MaGIC (Protezione Civile / CNR-IGAG, griglia ~50 m), altrimenti EMODnet (~115 m). Sotto riva i colori sono estesi fino alla costa; la profondità indicata toccando un punto è solo quella misurata.</p>
@@ -951,7 +959,7 @@ async function showSpot(p){
   :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}<br>${r.csrc==='cm'?`Copernicus Mediterraneo · 4 km${r.ckm>1?` · cella a ${Math.round(r.ckm)} km`:''}`:'<span id="cursrc">modello globale · carico Copernicus…</span>'}</div></div>`;
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
-  <div class="tile${r.unc||r.dinc?' uncb':''}"><b>Vento${r.dinc?' · direzione incerta':r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}${r.can?`<br>incanalato nello Stretto (modello: ${f(r.wsM)} kn, ${VENTI[oct(r.wdM)]})`:''}${r.dinc?`<br>ECMWF dà ${VENTI[oct(r.wd2)]}: i modelli non sono d'accordo, guarda il mare`:''}</div></div>
+  <div class="tile${r.unc||r.dinc?' uncb':''}"><b>Vento${r.dinc?' · direzione incerta':r.unc?' · incerto':''}</b><div class="v">${arrow(r.wd+180,'#0a4d66')}${f(r.ws)} kn</div><div class="x">${VENTI[oct(r.wd)]} · raffiche ${f(r.wg)} kn<br>${srcName(r.src)}${r.unc?` · ECMWF dice ${f(r.ws2)} kn`:''}${r.can?`<br>incanalato nello Stretto (modello: ${f(r.wsM)} kn, ${VENTI[oct(r.wdM)]})`:''}${r.dinc?`<br>ECMWF dà ${VENTI[oct(r.wd2)]}: i modelli non sono d'accordo, guarda il mare`:''}${(()=>{const o=ossTxt();return o&&inStrait(p)?`<br><b>Misurato</b> a Reggio (aeroporto) alle ${o.t}: ${o.txt}`:''})()}</div></div>
   <div class="tile"><b>Onda</b><div class="v">${hasSea?arrow(r.hd+180,'#0e6a8a'):''}${f(r.hs,1)} m</div><div class="x">${hasSea?`da ${PUNTI[oct(r.hd)]} · periodo ${f(r.hp)} s`:'dato non disponibile qui'}<br>${r.wsrc==='cm'?`Copernicus Mediterraneo · 4 km${r.wkm>1?` · cella a ${Math.round(r.wkm)} km`:''}`:'<span id="wavsrc">modello europeo · carico Copernicus…</span>'}</div></div>
   ${curTile}
   ${(()=>{const I=interazione(r);if(!I)return'';const bad=I.cls==='contrario'&&I.opp>=8&&r.cv>=1.5;

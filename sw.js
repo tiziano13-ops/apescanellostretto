@@ -2,11 +2,11 @@
    App e fondali: dalla cache, aggiornati in background.
    Dati meteo, mare, mareografi, Copernicus: prima la rete, se manca l'ultima risposta salvata.
    Mappe: le tessere già viste restano disponibili (massimo ~3000). */
-const V='ms-v22',APP=['./','./index.html','./manifest.webmanifest','./icon-192.png','./fondali/fondali_fill.png','./fondali/prof.png','./fondali/isobate.json','./vincoli/traghetti.json','./vincoli/laghi.json','./vincoli/localita.json',
+const V='ms-v23',APP=['./','./index.html','./manifest.webmanifest','./icon-192.png','./fondali/fondali_fill.png','./fondali/prof.png','./fondali/isobate.json','./vincoli/traghetti.json','./vincoli/laghi.json','./vincoli/localita.json',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V+'-app').then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>!k.startsWith(V)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-const DATA=/overpass|open-meteo\.com|ioc-sealevelmonitoring|wmts\.marine\.copernicus|emodnet-bathymetry/;
+const DATA=/overpass|open-meteo\.com|ioc-sealevelmonitoring|wmts\.marine\.copernicus|emodnet-bathymetry|raw\.githubusercontent/;
 const TILE=/tile\.openstreetmap|arcgisonline|openseamap|ows\.emodnet|elevation-tiles-prod/;
 async function trim(name,max){const c=await caches.open(name),k=await c.keys();for(let i=0;i<k.length-max;i++)await c.delete(k[i])}
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=r.url;
