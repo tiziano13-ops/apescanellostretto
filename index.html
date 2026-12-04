@@ -1388,6 +1388,11 @@ function refoliUpd(){refoli.clearLayers();RF_ON=[];if(!REFOLI.length)return;REFO
 setInterval(()=>{if(+$('tsl').value===0){SELT=Date.now();refoliUpd()}},60000);
 (function wait(){if(REMA)refoliUpd();else setTimeout(wait,1500)})();
 if(/annota/.test(location.search))window.__map=map;
+/* prova automatica: ?debug&view=lat,lon,zoom&sel=1,-5 (stanca n. 1 dopo adesso, 5 minuti prima) */
+if(/debug/.test(location.search)){const q=new URLSearchParams(location.search);if(q.get('view')||q.get('sel'))setTimeout(()=>{
+ ['dbg','log'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display='none'});
+ if(q.get('view')){const[a,b,z]=q.get('view').split(',').map(Number);map.setView([a,b],z,{animate:false})}
+ if(q.get('sel')){const[n,m]=q.get('sel').split(',').map(Number),st=stanche(Date.now(),Date.now()+40*3600e3);if(st[n])SELT=st[n].ms+m*60e3}},9000)}
 if(/debug/.test(location.search))Object.assign(window,{dbgRefoli:()=>REFOLI,refoloStato,dbgMap:map,dbgMeteo:()=>METEO,dbgSel:ms=>{SELT=ms},dbgStanche:()=>stanche(Date.now()-6*3600e3,Date.now()+30*3600e3)});
 
 /* =====================================================================
@@ -1482,7 +1487,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
  function moveR(q,kn,up,zf){const ll=map.containerPointToLatLng([q.x,q.y]),pt={lat:ll.lat,lon:ll.lng};if(!inStrait(pt)||!seaPx(q.x,q.y))return null;
   if(RF_ON.length&&refoloCalma(pt.lat,pt.lon))return null;
   const[dm,ox,oy]=coastAt(q.x,q.y),vl=remaLoc(pt,dm);kn=Math.abs(vl)*MS2KN;up=vl>=0;q.up=up;
-  const prof=.3+.7*Math.min(1,dm/350)**.7,f=remaFactor(pt)*prof,ra=RF_ON.length?refoloAng(pt.lat,pt.lon):null,spd=Math.max(.6,kn*f*(ra!=null?.2:.3)*zf);
+  const prof=.3+.7*Math.min(1,dm/350)**.7,f=remaFactor(pt)*prof,ra=RF_ON.length?refoloAng(pt.lat,pt.lon):null;
   let ang=ra!=null?ra:axisAt(pt.lat,pt.lon)+(up?0:Math.PI);
   /* lontano dalla sella: forma e intensità dal modello Copernicus (riscalato), sfumando col nostro */
   const cp=ra==null?copScr(q.x,q.y):null;if(cp&&cp[2]>0){const sp=Math.hypot(cp[0],cp[1]),w=cp[2]*Math.min(1,sp/.04);if(w>0){
@@ -1492,6 +1497,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   /* vicino alla riva la corrente la costeggia: mescolo l'asse con la tangente alla costa (nel verso dell'asse) */
   if(ra==null&&dm<600){let tx=-oy,ty=ox;const axx=Math.sin(ang),axy=-Math.cos(ang);if(tx*axx+ty*axy<0){tx=-tx;ty=-ty}const w=Math.exp(-dm/220);
    const vx=axx*(1-w)+tx*w,vy=axy*(1-w)+ty*w;ang=Math.atan2(vx,-vy)}
+  const spd=Math.max(.6,kn*f*(ra!=null?.2:.3)*zf);
   for(const d of[0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2]){const a=ang+d,nx=q.x+Math.sin(a)*spd,ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny))return[nx,ny,a,f,kn,up]}return null}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
   cx.clearRect(0,0,W,H);if(!grid||gT!==SELT){buildGrid();buildCop()}cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
