@@ -106,6 +106,21 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 .sum .s>b{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
 .sum .v{font-size:20px;font-weight:700;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum .x{font-size:13px;color:var(--muted);line-height:1.3}
+.hero{background:var(--sea);color:#fff;border-radius:16px;padding:12px 14px;margin:8px 0}
+.hero .l{font-size:12px;opacity:.85}.hero .big{font-size:30px;font-weight:700;line-height:1.1;margin:2px 0}.hero .big .ar{display:inline-block;margin-right:4px}
+.hero .x{font-size:14px}.hero .x b{font-weight:700}.hero.st{background:#5b707a}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.chips .c3{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
+.chips .c3 b{display:block;font-size:11px;color:var(--muted);font-weight:600}.chips .c3 .v{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips .c3 .x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mis{font-size:12px;color:var(--muted);margin:0 2px 10px;line-height:1.4}
+.lg24{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.lg24 h3{font-size:14px;margin:0 0 6px}.lg24 svg{display:block;width:100%;height:30px;border-radius:7px}
+.lg24 .tk{position:relative;height:30px;font-size:11px;color:var(--muted)}.lg24 .tk span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.lg24 .tk span.s{color:var(--ink);font-weight:600}.lg24 .key{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:2px}
+.lg24 .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.win{display:block;width:100%;text-align:left;border:0;background:#e3f4ec;color:#1d6b4a;border-radius:10px;padding:7px 10px;margin:6px 0 0;font:inherit;font-size:14px;cursor:pointer}
+.win b{font-weight:700}.win small{display:block;font-size:12px;color:#2e7d5b}
 .okbar{display:flex;align-items:center;gap:8px;background:#e9f6ee;border:1px solid #c4e6d0;border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:4px}
 .okbar.no{background:#fbefec;border-color:#f1cfc7}
 .lh,.row.r2{display:grid;grid-template-columns:10px minmax(0,1fr) 60px 44px 52px;gap:8px;align-items:center}
@@ -870,21 +885,41 @@ function rowHTML(p){const s=data.get(key(p)),r=s?rowAt(s,Date.now()):null,amp=zo
  const o=r&&r.hs!=null?`<span class="c">${f(r.hs,1)}<small>m</small></span>`:'<span class="c mu">–</span>';
  const rm=!r||!r.rm?'<span class="c mu">–</span>':r.rm==='stanca'?'<span class="c mu">stanca</span>':`<span class="c ${r.rm==='montante'?'up':'dn'}">${r.rm==='montante'?'↑':'↓'}${f(r.cv,1)}</span>`;
  return `<button class="row r2" data-k="${esc(key(p))}"><span class="dot" style="background:${RC[k]}"></span><span class="n"><span>${esc(p.n)}</span><span class="z" style="color:${RC[k]}">${lab}</span></span>${w}${o}${rm}</button>`}
-/* riepilogo di adesso su tutta la zona */
+/* CRUSCOTTO: rema di adesso in grande, poi vento, onda e luna */
 function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(key(p));return s?{p,r:rowAt(s,now)}:null}).filter(x=>x&&x.r&&x.r.ws!=null);
  if(!rows.length)return'';
  const ws=rows.map(x=>x.r.ws),hs=rows.map(x=>x.r.hs).filter(v=>v!=null),dirs=new Array(8).fill(0);rows.forEach(x=>dirs[oct(x.r.wd)]++);
- const dm=dirs.indexOf(Math.max(...dirs)),good=rows.filter(x=>!zonaAMP(x.p)&&rate(x.r)===3),sk=sky(dayStartOf(now));
- let rv='n.d.',rx='',rc='inherit';
- if(REMA){const v=remaAt(now)*MS2KN,st=stanche(now,now+30*3600e3,0)[0];rv=Math.abs(v)<0.5?'Stanca':`${v>0?'↑ Montante':'↓ Scendente'} ${Math.abs(v).toFixed(1)} kn`;
-  rc=Math.abs(v)<0.5?'inherit':v>0?'var(--up)':'var(--down)';rx=st?`stanca alle <b>${hm(st.ms)}</b> (±${stancaErr(st.ms)} min), poi ${st.poi}`:''}
- const mm=a=>a.length?`${f(Math.min(...a),a===hs?1:0)}–${f(Math.max(...a),a===hs?1:0)}`:'–';
- return `<div class="sum">
- <div class="s"><b>Rema sulla sella</b><div class="v" style="color:${rc}">${rv}</div><div class="x">${rx}</div></div>
- <div class="s"><b>Vento</b><div class="v">${mm(ws)} kn</div><div class="x">${VENTI[dm]} prevalente${(()=>{const o=ossTxt();const st=mnwList().map(x=>`<br>misurato a ${x.name} alle ${x.t}: <b>${x.txt}</b>`).join('');return (o?`<br>misurato a Reggio (aeroporto) alle ${o.t}: <b>${o.txt}</b>`:'')+st})()}</div></div>
- <div class="s"><b>Onda</b><div class="v">${mm(hs)} m</div><div class="x">${Math.max(...hs)<=.4?'mare calmo':Math.max(...hs)<=.8?'poco mosso':'mosso'}</div></div>
- <div class="s"><b>Luna</b><div class="v">${sk.name}</div><div class="x">${sk.maree==='viva'?'maree vive · ':sk.maree==='morta'?'maree morte · ':''}alba ${hm(sk.sun.rise)}, tramonto ${hm(sk.sun.set)}</div></div></div>
- <div class="okbar${good.length?'':' no'}"><span class="dot" style="background:${good.length?RC[3]:RC[1]}"></span>${good.length?`<span><b>${good.length} spot su ${rows.length}</b> con condizioni buone adesso</span>`:'<span>Adesso nessuno spot con condizioni buone</span>'}</div>`}
+ const dm=dirs.indexOf(Math.max(...dirs)),sk=sky(dayStartOf(now));
+ let hero='';
+ if(REMA){const v=remaAt(now)*MS2KN,st=stanche(now,now+30*3600e3,0)[0],stc=Math.abs(v)<0.5;
+  const tra=st?(()=>{const m=Math.round((st.ms-now)/60000),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')}'`:`${m} min`})():'';
+  hero=`<div class="hero${stc?' st':''}"><div class="l">Rema sulla sella Ganzirri – Punta Pezzo</div>
+  <div class="big">${stc?'Stanca':`<span class="ar">${v>0?'↑':'↓'}</span>${Math.abs(v).toFixed(1)} kn`}</div>
+  <div class="x">${stc?(st?`la rema sta girando: poi <b>${st.poi}</b>`:''):`${v>0?'Montante (verso nord)':'Scendente (verso sud)'}${st?` · stanca tra <b>${tra}</b>, alle ${hm(st.ms)} ±${stancaErr(st.ms)}'`:''}`}</div></div>`}
+ const mm=(a,d)=>a.length?`${f(Math.min(...a),d)}–${f(Math.max(...a),d)}`:'–',hmax=hs.length?Math.max(...hs):0;
+ const o=ossTxt(),ms=mnwList(),mis=[...ms.map(x=>`${x.name} <b>${x.txt}</b> (${x.t})`),...(o?[`Reggio aeroporto <b>${o.txt}</b> (${o.t})`]:[])];
+ return `${hero}<div class="chips">
+ <div class="c3"><b>Vento</b><div class="v">${mm(ws,0)} kn</div><div class="x">${VENTI[dm]}</div></div>
+ <div class="c3"><b>Onda</b><div class="v">${mm(hs,1)} m</div><div class="x">${hmax<=.4?'mare calmo':hmax<=.8?'poco mosso':'mosso'}</div></div>
+ <div class="c3"><b>Luna</b><div class="v">${sk.name.replace(/^Luna /,'')}</div><div class="x">${sk.maree==='viva'?'maree vive':sk.maree==='morta'?'maree morte':'tramonto '+hm(sk.sun.set)}</div></div></div>
+ ${mis.length?`<div class="mis">Vento misurato: ${mis.join(' · ')}</div>`:''}${lineaGiorno()}`}
+/* LINEA DEL GIORNO: rema delle prossime 24 ore (colore = verso, intensità = forza), notte più scura, stanche e momenti migliori */
+function lineaGiorno(){if(!REMA)return'';const now=Date.now(),T=24*3600e3,N=144,W=1000,X=t=>(t-now)/T*W;let bars='',night='';
+ for(let i=0;i<N;i++){const t=now+i*T/N,v=remaAt(t)*MS2KN,a=Math.abs(v),c=a<0.5?'#cfd8dc':v>0?'79,195,232':'255,138,92';
+  bars+=`<rect x="${(i*W/N).toFixed(1)}" width="${(W/N+.6).toFixed(1)}" height="30" fill="${a<0.5?c:`rgba(${c},${(.35+.65*Math.min(1,a/4)).toFixed(2)})`}"/>`}
+ for(let d=dayStartOf(now)-864e5;d<now+T;d+=864e5){const sk=sky(d),r=sk.sun.rise,se=sk.sun.set;if(!r||!se)continue;
+  const n0=Math.max(now,se),n1=Math.min(now+T,sky(d+864e5).sun.rise||se+12*3600e3);if(n1>n0)night+=`<rect x="${X(n0).toFixed(1)}" width="${(X(n1)-X(n0)).toFixed(1)}" height="30" fill="#0b2f3d" opacity=".32"/>`}
+ const st=stanche(now,now+T,0),tk=[`<span style="left:0;transform:none">ora</span>`];
+ st.forEach((x,i)=>{const p=X(x.ms)/10;tk.push(`<span class="s" style="left:${Math.min(94,Math.max(6,p)).toFixed(1)}%;top:${i%2?15:0}px">${hm(x.ms)}</span>`)});
+ const ticks=st.map(x=>`<line x1="${X(x.ms).toFixed(1)}" x2="${X(x.ms).toFixed(1)}" y1="0" y2="30" stroke="#10232b" stroke-width="3"/>`).join('');
+ /* momenti migliori: finestre buone delle prossime 36 ore, raggruppate per orario */
+ const bw=bestWindows().filter(w=>w.t0<now+36*3600e3),G=[];bw.forEach(w=>{const g=G.find(g=>Math.abs(g.t0-w.t0)<=3600e3);if(g){g.ps.push(w.p);g.t1=Math.max(g.t1,w.t1)}else G.push({t0:w.t0,t1:w.t1,ps:[w.p],k:key(w.p)})});
+ G.sort((a,b)=>b.ps.length-a.ps.length||a.t0-b.t0);const top=G.slice(0,2).sort((a,b)=>a.t0-b.t0);
+ const wins=top.length?top.map(g=>`<button class="win" data-k="${esc(g.k)}"><b>${dayName(g.t0)} ${hm(g.t0)}–${hm(g.t1+3600e3)}</b><small>${g.ps.slice(0,3).map(p=>esc(p.n)).join(', ')}${g.ps.length>3?` e altri ${g.ps.length-3}`:''}</small></button>`).join(''):`<div class="sub" style="font-size:13px;margin-top:6px">Nessuna finestra buona di giorno nelle prossime 36 ore.</div>`;
+ return `<div class="lg24"><h3>Rema nelle prossime 24 ore</h3><svg viewBox="0 0 ${W} 30" preserveAspectRatio="none" aria-hidden="true">${bars}${night}${ticks}</svg>
+ <div class="tk">${tk.join('')}</div>
+ <div class="key"><span><i style="background:#4fc3e8"></i>montante</span><span><i style="background:#ff8a5c"></i>scendente</span><span><i style="background:#10232b"></i>stanca</span><span><i style="background:#0b2f3d;opacity:.5"></i>notte</span></div>
+ <h3 style="margin-top:10px">Momenti migliori</h3>${wins}</div>`}
 const sec=(t,hint,body,open)=>`<details class="sec"${open?' open':''}><summary>${t}<span class="hint">${hint||''}</span></summary><div class="in">${body}</div></details>`;
 /* migliori finestre di giorno (indice Buono per almeno 2 ore di fila) su tutti gli spot */
 function bestWindows(){const out=[],now=Date.now();
@@ -902,13 +937,16 @@ function showList(){
  sel=null;if(innerWidth<900&&$('sheet').className!=='big')setSheet('min');
  const groups=['Stretto · Sicilia','Stretto · Calabria','Tirreno','Ionio'],now=Date.now();
  const oggi=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
- let h=`<h2>Oggi sullo Stretto</h2><div class="sub">${oggi} · tocca uno spot o un punto del mare per i dettagli</div>${nowSummary()}`;
+ const adesso=new Date().toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const good=SPOTS.map(p=>{const s=data.get(key(p));return s?{p,r:rowAt(s,now)}:null}).filter(x=>x&&x.r&&x.r.ws!=null&&!zonaAMP(x.p)&&rate(x.r)===3);
+ let h=`<div class="sub" style="font-size:13px">Adesso · ${adesso}</div>${nowSummary()}`;
+ h+=`<div class="okbar${good.length?'':' no'}"><span class="dot" style="background:${good.length?RC[3]:RC[1]}"></span>${good.length?`<span><b>${good.length} spot su ${SPOTS.length}</b> con condizioni buone adesso</span>`:'<span>Adesso nessuno spot con condizioni buone</span>'}</div>`;
  h+=`<div class="lh"><span></span><span>Spot adesso</span><span>Vento</span><span>Onda</span><span>Rema</span></div>`;
  if(mine.length)h+=`<div class="grp">I miei spot</div><div class="list">${mine.map(rowHTML).join('')}</div>`;
  groups.forEach(g=>{h+=`<div class="grp">${g}</div><div class="list">${SPOTS.filter(p=>p.z===g).map(rowHTML).join('')}</div>`});
  const st=REMA?stanche(now,now+30*3600e3,0)[0]:null,bw=bestWindows(),sk=sky(dayStartOf(now));
  h+=`<div style="height:6px"></div>`;
- h+=sec('Correnti: grafico e stanche',st?`prossima stanca ${hm(st.ms)}`:'',remaCard(null,1),true);
+ h+=sec('Correnti: grafico e stanche',st?`prossima stanca ${hm(st.ms)}`:'',remaCard(null,1));
  h+=sec('Migliori uscite',bw.length?`${bw.length} finestre buone`:'nessuna finestra buona',bestHTML().replace(/^<h3>.*?<\/h3>/,''));
  h+=sec('Luna, sole e maree',sk.name,moonCard());
  h+=sec('Il mio diario',DIARY.length?`${DIARY.length} uscite`:'vuoto',diaryHTML().replace(/^<h3>.*?<\/h3>/,''));
@@ -922,7 +960,7 @@ function showList(){
  h+=disclaimer();
  $('body').innerHTML=h;drawRemaFigs();bindDiary();
  $('body').querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)drawRemaFigs()}));
- $('body').querySelectorAll('.row').forEach(b=>b.onclick=()=>{const p=[...SPOTS,...mine].find(x=>key(x)===b.dataset.k);if(p){map.setView([p.lat,p.lon],12);showSpot(p)}});
+ $('body').querySelectorAll('.row,.win').forEach(b=>b.onclick=()=>{const p=[...SPOTS,...mine].find(x=>key(x)===b.dataset.k);if(p){map.setView([p.lat,p.lon],12);showSpot(p)}});
 }
 function comeFunziona(){const L=(c,t,d)=>`<div class="lg"><i style="${c}"></i><span><b>${t}</b>${d?' – '+d:''}</span></div>`;
  return `<div class="lgg">
