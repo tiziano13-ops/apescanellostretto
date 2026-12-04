@@ -393,10 +393,11 @@ let TRAG=null;const tragLoad=fetch('vincoli/traghetti.json').then(r=>r.json()).t
 /* NAVIGAZIONE: zone vietate (porto di Messina, imboccatura, Rada San Francesco: ordinanze della Capitaneria) e schema di
    separazione del traffico dello Stretto (corsie, rotatoria, zone di separazione e di precauzione: geometria OpenSeaMap/OSM).
    Disegno indicativo: fanno fede le ordinanze della Capitaneria di porto e le carte nautiche. */
+const NAV_ON=false; // livello messo da parte su richiesta (4/12/2026): per riattivarlo basta true
 let NAV=[];const NAVST={vietato:{color:'#c0262d',weight:2,fillColor:'#c0262d',fillOpacity:.28},separazione:{color:'#d64531',weight:1.5,dashArray:'4 4',fillColor:'#d64531',fillOpacity:.16},
  corsia:{color:'#e0a106',weight:3,dashArray:'10 6',fill:false},rotatoria:{color:'#e0a106',weight:3,dashArray:'10 6',fill:false},limite:{color:'#b0743a',weight:1.5,dashArray:'2 5',fill:false},
  precauzione:{color:'#e0a106',weight:1.5,fillColor:'#e0a106',fillOpacity:.1},interdetta:{color:'#7a3cc8',weight:1.5,fillColor:'#7a3cc8',fillOpacity:.15}};
-const navLoad=fetch('vincoli/navigazione.json').then(r=>r.json()).then(d=>{NAV=d;
+const navLoad=!NAV_ON?Promise.resolve():fetch('vincoli/navigazione.json').then(r=>r.json()).then(d=>{NAV=d;
  const brg=(a,b)=>Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI;
  const arrow=(a,b)=>L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{interactive:false,keyboard:false,icon:L.divIcon({className:'navar',iconSize:[14,14],html:`<span style="transform:rotate(${brg(a,b).toFixed(0)}deg)">▲</span>`})});
  d.forEach(f=>{const st={...NAVST[f.k],bubblingMouseEvents:false},line=f.k==='corsia'||f.k==='limite';
@@ -451,9 +452,9 @@ map.on('overlayadd',e=>{if(e.layer===torb)setTimeout(()=>{if(map.hasLayer(fondal
 map.on('layeradd layerremove',e=>{if(e.layer!==torb)return;const on=map.hasLayer(torb);$('leg').hidden=!on;
  if(on)$('legd').textContent='· satellite del '+new Date(TDAY+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short'})});
 const refoli=L.layerGroup(),nav=L.layerGroup();
-mareBase.addTo(map);nomiCosta.addTo(map);refoli.addTo(map);nav.addTo(map);
+mareBase.addTo(map);nomiCosta.addTo(map);refoli.addTo(map);if(NAV_ON)nav.addTo(map);
 L.control.layers({'Mappa del mare':mareBase,'Mappa stradale':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
- {'Navigazione: zone vietate e corsie delle navi':nav,'Refoli (segnati da chi pesca)':refoli,'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
+ {...(NAV_ON?{'Navigazione: zone vietate e corsie delle navi':nav}:{}),'Refoli (segnati da chi pesca)':refoli,'Aree protette e divieti':divieti,'Fondali dettagliati (rilievo ~50 m)':fondali,'Limpidezza dell\'acqua (da satellite)':torb,'Isobate dettagliate':isobate,'Fondali EMODnet (~115 m, tutta Europa)':bathy,'Isobate EMODnet':iso,'Segnali nautici':seam},{position:'topright'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 
 /* =====================================================================
