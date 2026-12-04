@@ -126,16 +126,16 @@ for key, (sid, name) in ISPRA.items():
         cj = http.cookiejar.CookieJar()
         op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
         op.addheaders = [('User-Agent', 'APescanelloStretto/1.0 (app pesca Stretto di Messina; dati ISPRA RMN CC-BY)')]
-        op.open('https://www.mareografico.it/it/stazioni.html', timeout=30).read()
+        op.open('https://mareografico.it/it/stazioni.html', timeout=30).read()
         sess = next(c for c in cj if c.name == 'PHPSESSID')
         cj.set_cookie(http.cookiejar.Cookie(0, 'MG' + sess.value, '][1][%d][0][][][][][][1][1' % sid, None, False, sess.domain,
                                             sess.domain_specified, sess.domain_initial_dot, '/', True, False, None, False, None, None, {}))
-        page = op.open('https://www.mareografico.it/it/stazioni.html', timeout=30).read().decode('utf-8', 'replace')
+        page = op.open('https://mareografico.it/it/stazioni.html', timeout=30).read().decode('utf-8', 'replace')
         cap = re.search(r'<caption>([^<]+)</caption>', page)
         rows = {_html.unescape(a).strip(): _html.unescape(b).strip() for a, b in
                 re.findall(r'last-data-label">([^<]+)</td><td class="last-data-value">([^<]*)</td>', page)}
         if not cap or not rows or ('STAZIONE DI ' + name.upper()) not in _html.unescape(page).upper():
-            raise ValueError('pagina senza dati')
+            raise ValueError('pagina senza dati (cap=%s righe=%d staz=%s len=%d cookie=%s)' % (bool(cap), len(rows), re.findall(r'STAZIONE DI [A-Z ]+', _html.unescape(page))[:1], len(page), [c.name[:4] + '@' + c.domain for c in cj]))
         t = dt.datetime.strptime(_html.unescape(cap.group(1)).replace('\xa0', ' ').strip(), '%d/%m/%Y %H:%M').replace(tzinfo=dt.timezone.utc)
         g = lambda k: _num(rows.get(k))
         ws = g('VELOCITÀ VENTO')
