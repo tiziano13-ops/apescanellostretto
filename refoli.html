@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Segna i refoli – APescanelloStretto</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0d2b36}
+#map{position:absolute;inset:0 0 0 0}
+.bar{position:absolute;z-index:1000;left:50%;transform:translateX(-50%);top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+.bar button,.panel button{border:0;border-radius:10px;padding:10px 14px;font:600 14px system-ui;cursor:pointer;box-shadow:0 2px 8px #0003}
+.b1{background:#0a4d66;color:#fff}.b2{background:#fff;color:#0a4d66}.b3{background:#e8833a;color:#fff}.b4{background:#2e8b57;color:#fff}
+.bar button:disabled{opacity:.45}
+.hint{position:absolute;z-index:1000;left:50%;transform:translateX(-50%);bottom:14px;background:#0d2b36e6;color:#fff;padding:9px 14px;border-radius:10px;max-width:94vw;text-align:center;font-size:14px}
+.panel{position:absolute;z-index:1100;right:10px;top:64px;width:330px;max-width:calc(100vw - 20px);max-height:calc(100vh - 80px);overflow:auto;background:#fff;border-radius:12px;box-shadow:0 4px 20px #0004;padding:14px;display:none}
+.panel h3{margin:0 0 8px;font-size:16px}
+.panel label{display:block;font-weight:600;margin:10px 0 4px;font-size:13px}
+.panel select,.panel input,.panel textarea{width:100%;padding:8px;border:1px solid #b9cdd5;border-radius:8px;font:14px system-ui}
+.panel textarea{min-height:70px}
+.row{display:flex;gap:8px;margin-top:12px}.row button{flex:1}
+.small{font-size:12px;color:#557}
+#out{width:100%;min-height:140px;font:12px monospace}
+.lst div{border-bottom:1px solid #e3edf1;padding:6px 0;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.lst a{color:#0a4d66;cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="bar">
+ <button class="b1" id="bZona">➕ Nuovo refolo</button>
+ <button class="b3" id="bFine" disabled>✔ Chiudi zona</button>
+ <button class="b2" id="bAnnulla" disabled>↶ Togli punto</button>
+ <button class="b2" id="bLista">📋 I miei refoli (<span id="n">0</span>)</button>
+ <button class="b4" id="bInvia">📤 Manda a Claude</button>
+</div>
+<div class="hint" id="hint">Tocca <b>➕ Nuovo refolo</b>, poi tocca la mappa per disegnare il contorno della zona dove si forma.</div>
+
+<div class="panel" id="form">
+ <h3 id="fTit">Dettagli del refolo</h3>
+ <label>Nome o posto</label><input id="fNome" placeholder="es. davanti al Pilone, Ganzirri">
+ <label>Con quale rema si forma?</label>
+ <select id="fRema"><option value="montante">Montante (va verso nord)</option><option value="scendente">Scendente (va verso sud)</option><option value="entrambe">Con tutte e due</option></select>
+ <label>Da che forza di rema?</label>
+ <select id="fForza"><option value="debole">Anche con rema debole</option><option value="media" selected>Rema media</option><option value="forte">Solo con rema forte</option><option value="nonso">Non saprei</option></select>
+ <label>In che momento della rema?</label>
+ <select id="fQuando"><option value="inizio">All'inizio (subito dopo la stanca)</option><option value="piena" selected>Quando la rema è piena</option><option value="fine">Verso la fine</option><option value="sempre">Per tutta la rema</option><option value="nonso">Non saprei</option></select>
+ <label>Verso dove va l'acqua nel refolo?</label>
+ <div class="small">Facoltativo: tocca <b>Disegna freccia</b>, poi tocca due punti sulla mappa (partenza e arrivo).</div>
+ <div class="row" style="margin-top:6px"><button class="b2" id="bFreccia">↗ Disegna freccia</button></div>
+ <label>Note (quanto è forte, quanto dura, cosa ci peschi…)</label><textarea id="fNote"></textarea>
+ <div class="row"><button class="b2" id="bCanc">Elimina</button><button class="b1" id="bSalva">Salva</button></div>
+</div>
+
+<div class="panel" id="lista"><h3>I miei refoli</h3><div class="lst" id="lst"></div><div class="row"><button class="b2" onclick="hide('lista')">Chiudi</button></div></div>
+
+<div class="panel" id="invia">
+ <h3>Manda i refoli a Claude</h3>
+ <p class="small" id="invMsg">Ho copiato tutto. Torna nella chat con Claude, incolla (tasto destro → Incolla, oppure Ctrl+V) e invia.</p>
+ <textarea id="out" readonly></textarea>
+ <div class="row"><button class="b2" onclick="hide('invia')">Chiudi</button><button class="b1" id="bCopia">Copia di nuovo</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const KEY='refoli_v1';
+const map=L.map('map',{zoomControl:true,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:140}).setView([38.235,15.62],12.5);
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Immagini © Esri'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+L.control.layers({'Satellite':sat,'Mappa':osm},null,{position:'bottomright'}).addTo(map);
+
+let R=[];try{R=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}document.getElementById('n').textContent=R.length};
+const $=id=>document.getElementById(id),show=id=>$(id).style.display='block',hide=id=>$(id).style.display='none';
+const layers=L.layerGroup().addTo(map);
+let mode=null,pts=[],tmp=null,tmpM=[],cur=null,frc=[];
+const COL={montante:'#e8833a',scendente:'#2b8cd6',entrambe:'#9b59b6'};
+const r5=x=>Math.round(x*1e5)/1e5;
+
+function draw(){layers.clearLayers();R.forEach((r,i)=>{const c=COL[r.rema]||'#e8833a';
+  L.polygon(r.zona,{color:c,weight:2,fillOpacity:.25}).addTo(layers).bindTooltip(r.nome||('Refolo '+(i+1))).on('click',e=>{L.DomEvent.stop(e);if(!mode)edit(i)});
+  if(r.freccia)arrow(r.freccia,c).addTo(layers)})}
+function arrow(f,c){const g=L.layerGroup(),a=map.latLngToLayerPoint(f[0]),b=map.latLngToLayerPoint(f[1]);
+  L.polyline(f,{color:c,weight:4}).addTo(g);
+  const ang=Math.atan2(b.y-a.y,b.x-a.x),h=14,p1=L.point(b.x-h*Math.cos(ang-.45),b.y-h*Math.sin(ang-.45)),p2=L.point(b.x-h*Math.cos(ang+.45),b.y-h*Math.sin(ang+.45));
+  L.polygon([f[1],map.layerPointToLatLng(p1),map.layerPointToLatLng(p2)],{color:c,weight:1,fillOpacity:1}).addTo(g);return g}
+map.on('zoomend',draw);
+
+function hint(t){$('hint').innerHTML=t}
+function clearTmp(){if(tmp)map.removeLayer(tmp);tmp=null;tmpM.forEach(m=>map.removeLayer(m));tmpM=[]}
+function redrawTmp(){clearTmp();if(!pts.length)return;tmp=(pts.length>2?L.polygon(pts,{color:'#ffd400',weight:2,dashArray:'6 4',fillOpacity:.15}):L.polyline(pts,{color:'#ffd400',weight:3,dashArray:'6 4'})).addTo(map);
+  tmpM=pts.map(p=>L.circleMarker(p,{radius:5,color:'#000',weight:1,fillColor:'#ffd400',fillOpacity:1}).addTo(map))}
+
+$('bZona').onclick=()=>{hide('form');hide('lista');hide('invia');mode='zona';pts=[];cur=null;frc=[];redrawTmp();$('bFine').disabled=false;$('bAnnulla').disabled=false;
+  hint('Tocca la mappa intorno alla zona del refolo (almeno 3 punti). Poi tocca <b>✔ Chiudi zona</b>.')};
+$('bAnnulla').onclick=()=>{if(mode==='zona'){pts.pop();redrawTmp()}};
+$('bFine').onclick=()=>{if(mode!=='zona')return;if(pts.length<3){hint('Servono almeno 3 punti per fare una zona.');return}
+  mode=null;$('bFine').disabled=true;$('bAnnulla').disabled=true;
+  cur={zona:pts.map(p=>[r5(p.lat),r5(p.lng)]),nome:'',rema:'montante',forza:'media',quando:'piena',note:'',freccia:null};cur._new=true;fill();show('form');hint('Compila i dettagli e premi <b>Salva</b>.')};
+map.on('click',e=>{if(mode==='zona'){pts.push(e.latlng);redrawTmp()}
+  else if(mode==='freccia'){frc.push(e.latlng);tmpM.push(L.circleMarker(e.latlng,{radius:6,color:'#000',weight:1,fillColor:'#fff',fillOpacity:1}).addTo(map));
+    if(frc.length===2){cur.freccia=frc.map(p=>[r5(p.lat),r5(p.lng)]);mode=null;clearTmp();if(tmp2)map.removeLayer(tmp2);tmp2=arrow(cur.freccia,'#ffd400').addTo(map);show('form');hint('Freccia segnata. Completa e premi <b>Salva</b>.')}}});
+let tmp2=null;
+$('bFreccia').onclick=()=>{mode='freccia';frc=[];hide('form');hint('Tocca il punto da cui <b>parte</b> l\'acqua, poi quello dove <b>va</b>.')};
+
+function fill(){$('fNome').value=cur.nome;$('fRema').value=cur.rema;$('fForza').value=cur.forza;$('fQuando').value=cur.quando;$('fNote').value=cur.note;$('fTit').textContent=cur._new?'Nuovo refolo':'Modifica refolo'}
+function edit(i){cur=Object.assign({},R[i],{_i:i});fill();hide('lista');show('form')}
+$('bSalva').onclick=()=>{Object.assign(cur,{nome:$('fNome').value.trim(),rema:$('fRema').value,forza:$('fForza').value,quando:$('fQuando').value,note:$('fNote').value.trim()});
+  const i=cur._i,o=Object.assign({},cur);delete o._i;delete o._new;if(i!=null)R[i]=o;else R.push(o);
+  cur=null;pts=[];clearTmp();if(tmp2){map.removeLayer(tmp2);tmp2=null}save();draw();hide('form');hint('Salvato! Puoi segnarne un altro con <b>➕ Nuovo refolo</b>, oppure premere <b>📤 Manda a Claude</b>.')};
+$('bCanc').onclick=()=>{if(cur&&cur._i!=null&&confirm('Eliminare questo refolo?')){R.splice(cur._i,1);save();draw()}
+  cur=null;pts=[];clearTmp();if(tmp2){map.removeLayer(tmp2);tmp2=null}hide('form');hint('Tocca <b>➕ Nuovo refolo</b> per segnarne uno.')};
+$('bLista').onclick=()=>{hide('form');hide('invia');const L2=$('lst');L2.innerHTML=R.length?'':'<p class="small">Nessun refolo ancora.</p>';
+  R.forEach((r,i)=>{const d=document.createElement('div');d.innerHTML=`<span>${(r.nome||'Refolo '+(i+1)).replace(/</g,'&lt;')} <span class="small">· ${r.rema}</span></span><a>Vedi</a>`;
+   d.querySelector('a').onclick=()=>{map.fitBounds(L.polygon(r.zona).getBounds(),{maxZoom:16});edit(i)};L2.appendChild(d)});show('lista')};
+function testo(){return 'REFOLI APescanelloStretto ('+R.length+')\n'+JSON.stringify(R)}
+async function copia(){const t=testo();$('out').value=t;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{$('out').select();ok=document.execCommand('copy')}catch(e2){}}
+  $('invMsg').innerHTML=ok?'Ho copiato tutto. Torna nella chat con Claude, incolla (tasto destro → Incolla, oppure Ctrl+V) e invia.':'Non sono riuscito a copiare da solo: seleziona tutto il testo qui sotto, copialo e incollalo nella chat con Claude.'}
+$('bInvia').onclick=()=>{if(!R.length){hint('Non hai ancora segnato nessun refolo.');return}hide('form');hide('lista');show('invia');copia()};
+$('bCopia').onclick=copia;
+save();draw();
+</script>
+</body>
+</html>
