@@ -1260,6 +1260,7 @@ function refoliUpd(){refoli.clearLayers();RF_ON=[];if(!REFOLI.length)return;REFO
   if(r.freccia&&r.freccia.length>1)L.polyline(r.freccia,{color:on?'#fff':col,weight:on?3:2,opacity:on?.95:.5,className:on?'rfflow':'',interactive:false}).addTo(refoli)})}
 setInterval(()=>{if(+$('tsl').value===0){SELT=Date.now();refoliUpd()}},60000);
 (function wait(){if(REMA)refoliUpd();else setTimeout(wait,1500)})();
+if(/annota/.test(location.search))window.__map=map;
 if(/debug/.test(location.search))Object.assign(window,{dbgRefoli:()=>REFOLI,refoloStato,dbgMap:map,dbgMeteo:()=>METEO});
 
 /* =====================================================================

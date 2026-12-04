@@ -83,7 +83,8 @@ function box(a,b){const[w,h]=SIZES[view];return{left:Math.min(a.x,b.x)/w*100+'%'
 function context(b){try{const d=$('app').contentDocument,el=d.elementFromPoint(b.x+b.w/2,b.y+b.h/2);const path=[];let e=el;
   for(let i=0;e&&e!==d.body&&i<5;i++){path.unshift(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.classList.length?'.'+[...e.classList].slice(0,2).join('.'):''));e=e.parentElement}
   const sh=d.getElementById('sheet'),bd=d.getElementById('body');
-  return{el:path.join(' > '),testo:(el&&el.innerText||'').trim().replace(/\s+/g,' ').slice(0,120),pannello:sh?sh.className||'normale':'',scroll:bd?Math.round(bd.scrollTop):0,
+  const mp=$('app').contentWindow.__map,mv=mp?{centro:[+mp.getCenter().lat.toFixed(4),+mp.getCenter().lng.toFixed(4)],zoom:+mp.getZoom().toFixed(2),visibile:mp.getBounds().toBBoxString()}:null;
+  return{mappa:mv,el:path.join(' > '),testo:(el&&el.innerText||'').trim().replace(/\s+/g,' ').slice(0,120),pannello:sh?sh.className||'normale':'',scroll:bd?Math.round(bd.scrollTop):0,
    livelli:[...d.querySelectorAll('.leaflet-control-layers-selector:checked')].map(i=>i.nextElementSibling&&i.nextElementSibling.textContent.trim()).filter(Boolean).slice(0,8)}}catch(e){return{err:String(e)}}}
 function draw(){[...ov.querySelectorAll('.mk')].forEach(m=>m.remove());const[w,h]=SIZES[view];
  N.filter(x=>x.view===view).forEach(x=>{const m=document.createElement('div');m.className='mk';Object.assign(m.style,{left:x.box.x/w*100+'%',top:x.box.y/h*100+'%',width:x.box.w/w*100+'%',height:x.box.h/h*100+'%'});m.innerHTML=`<span>${x.n}</span>`;ov.appendChild(m)});
