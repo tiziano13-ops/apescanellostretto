@@ -133,9 +133,11 @@ for key, (sid, name) in ISPRA.items():
         page = op.open('https://www.mareografico.it/it/stazioni.html', timeout=30).read().decode('utf-8', 'replace')
         cap = re.search(r'<caption>([^<]+)</caption>', page)
         rows = {_html.unescape(a).strip(): _html.unescape(b).strip() for a, b in
-                re.findall(r'last-data-label">([^<]+)</td><td class="last-data-value">([^<]*)</td>', page)}
-        if not cap or not rows or ('STAZIONE DI ' + name.upper()) not in _html.unescape(page).upper():
-            raise ValueError('pagina senza dati (cap=%s righe=%d staz=%s len=%d cookie=%s)' % (bool(cap), len(rows), re.findall(r'STAZIONE DI [A-Z ]+', _html.unescape(page))[:1], len(page), [c.name[:4] + '@' + c.domain for c in cj]))
+                re.findall(r'last-data-label[^>]*>\s*([^<]+?)\s*</td>\s*<td[^>]*last-data-value[^>]*>\s*([^<]*?)\s*</td>', page)}
+        selm = re.search(r'id=["\']St-(\d+)["\'][^>]*dMsel', page)
+        if not cap or not rows or not selm or int(selm.group(1)) != sid:
+            i0 = page.find('last-data')
+            raise ValueError('pagina senza dati (cap=%s righe=%d sel=%s) %s' % (bool(cap), len(rows), selm.group(1) if selm else None, page[i0:i0 + 300] if i0 >= 0 else ''))
         t = dt.datetime.strptime(_html.unescape(cap.group(1)).replace('\xa0', ' ').strip(), '%d/%m/%Y %H:%M').replace(tzinfo=dt.timezone.utc)
         g = lambda k: _num(rows.get(k))
         ws = g('VELOCITÀ VENTO')
@@ -143,7 +145,7 @@ for key, (sid, name) in ISPRA.items():
                       'ta': g('TEMPERATURA ARIA'), 'p': g('PRESSIONE ATMOSFERICA'), 'wd': g('DIREZIONE VENTO'),
                       'ws': round(ws * 1.9438, 1) if ws is not None else None}  # m/s -> nodi
     except Exception as e:
-        ispra[key] = {'name': name, 'err': str(e)[:200]}
+        ispra[key] = {'name': name, 'err': str(e)[:600]}
     time.sleep(3)
 
 json.dump(log, open(f'{OUT}/obs_log.json', 'w'), separators=(',', ':'))
