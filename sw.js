@@ -2,7 +2,7 @@
    App e fondali: dalla cache, aggiornati in background.
    Dati meteo, mare, mareografi, Copernicus: prima la rete, se manca l'ultima risposta salvata.
    Mappe: le tessere già viste restano disponibili (massimo ~3000). */
-const V='ms-v42',APP=['./','./index.html','./manifest.webmanifest','./icon-192.png','./fondali/fondali_fill.png','./fondali/prof.png','./fondali/isobate.json','./vincoli/traghetti.json','./vincoli/laghi.json','./vincoli/localita.json','./vincoli/refoli.json','./vincoli/navigazione.json',
+const V='ms-v43',APP=['./','./index.html','./manifest.webmanifest','./icon-192.png','./fondali/fondali_fill.png','./fondali/prof.png','./fondali/isobate.json','./vincoli/traghetti.json','./vincoli/laghi.json','./vincoli/localita.json','./vincoli/refoli.json','./vincoli/navigazione.json',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V+'-app').then(c=>c.addAll(APP.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>!k.startsWith(V)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
