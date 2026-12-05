@@ -1518,7 +1518,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
   /* vicino alla riva la corrente la costeggia: mescolo l'asse con la tangente alla costa (nel verso dell'asse) */
   if(ra==null&&dm<600){let tx=-oy,ty=ox;const axx=Math.sin(ang),axy=-Math.cos(ang);if(tx*axx+ty*axy<0){tx=-tx;ty=-ty}const w=Math.exp(-dm/220);
    const vx=axx*(1-w)+tx*w,vy=axy*(1-w)+ty*w;ang=Math.atan2(vx,-vy)}
-  const spd=Math.max(.6,kn*f*(ra!=null?.2:.3)*zf);
+  const spd=Math.max(.25,kn*f*(ra!=null?.2:.3)*zf);
   for(const d of[0,.3,-.3,.6,-.6,.9,-.9,1.2,-1.2]){const a=ang+d,nx=q.x+Math.sin(a)*spd,ny=q.y-Math.cos(a)*spd;if(seaPx(nx,ny))return[nx,ny,a,f,kn,up]}return null}
  function frame(ts){raf=requestAnimationFrame(frame);if(document.hidden||ts-last<33)return;last=ts;tick++;
   cx.clearRect(0,0,W,H);if(!grid||gT!==SELT){buildGrid();buildCop()}cx.lineCap='round';if(needC&&tick%10===0){needC=false;candR()}
@@ -1544,12 +1544,14 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
     cx.strokeStyle=`rgba(255,170,60,${al})`;cx.beginPath();cx.arc(p.x,p.y,r0,Math.min(a,e),Math.max(a,e));cx.stroke();
     const ex=p.x+Math.cos(e)*r0,ey=p.y+Math.sin(e)*r0,ta=e-o.rot*Math.PI/2;cx.fillStyle=`rgba(255,170,60,${al})`;cx.beginPath();cx.moveTo(ex+Math.cos(ta)*6,ey+Math.sin(ta)*6);cx.lineTo(ex-Math.cos(ta+.9)*6,ey-Math.sin(ta+.9)*6);cx.lineTo(ex-Math.cos(ta-.9)*6,ey-Math.sin(ta-.9)*6);cx.fill()});cx.restore()}}
   if(on.r&&REMA){remaFrame();const zf=Math.min(2.2,Math.pow(2,map.getZoom()-11)),RGB={true:'79,195,232',false:'255,138,92'};
-   R.forEach((q,i)=>{if(!q||q.a>q.life){R[i]=spawnR();return}const m=moveR(q,0,true,zf);if(!m){R[i]=spawnR();return}step(q,m[0],m[1],TRm);q.kn=m[4]});
+   R.forEach((q,i)=>{if(!q||q.a>q.life){R[i]=spawnR();return}const m=moveR(q,0,true,zf);if(!m){R[i]=spawnR();return}step(q,m[0],m[1],Math.round(24+Math.min(46,m[4]*12)));q.kn=m[4]});
    /* le scie quasi ferme (vicino alla stanca) sfumano: il cambio di rema si vede graduale, prima sotto costa poi al centro */
-   for(const up of[true,false])for(const[from,to,al,w]of[[0,.55,.38,1.3],[.5,1,.95,1.7]])for(const slow of[true,false]){cx.beginPath();let any=false;
-     R.forEach(q=>{if(!q||q.t.length<4||q.up!==up||((q.kn||0)<.35)!==slow)return;const n=q.t.length,a=Math.floor(n*from),b=Math.ceil(n*to);any=true;
+   /* scie lunghe; lunghezza, spessore e opacità crescono con la forza della corrente in quel punto */
+   const BIN=[[0,.35,.45,.8],[.35,1.5,.75,1],[1.5,3,.9,1.3],[3,99,1,1.6]];
+   for(const up of[true,false])for(const[from,to,al,w]of[[0,.55,.38,1.3],[.5,1,.95,1.7]])for(const[lo,hi,am,wm]of BIN){cx.beginPath();let any=false;
+     R.forEach(q=>{const kq=q?q.kn||0:0;if(!q||q.t.length<4||q.up!==up||kq<lo||kq>=hi)return;const n=q.t.length,a=Math.floor(n*from),b=Math.ceil(n*to);any=true;
       cx.moveTo(q.t[a][0],q.t[a][1]);for(let k=a+1;k<b;k++)cx.lineTo(q.t[k][0],q.t[k][1])});
-     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(slow?al*.7:al).toFixed(2)})`;cx.lineWidth=w;cx.lineJoin='round';cx.stroke()}
+     if(!any)continue;cx.strokeStyle=`rgba(${RGB[up]},${(al*am).toFixed(2)})`;cx.lineWidth=w*wm;cx.lineJoin='round';cx.stroke()}
    A.forEach((q,i)=>{if(!q||q.a>q.life){A[i]=spawnR(90+Math.random()*60);return}const m=moveR(q,0,true,zf);if(!m){A[i]=spawnR(90+Math.random()*60);return}
     q.x=m[0];q.y=m[1];q.a++;if(m[4]<.3)return;const fade=Math.min(1,q.a/12,(q.life-q.a)/12);dart(q.x,q.y,m[2],26+Math.min(14,m[4]*m[3]*3),`rgb(${RGB[m[5]]})`,fade)})}}
  function reset(){size();cx.clearRect(0,0,W,H);grid=null;
