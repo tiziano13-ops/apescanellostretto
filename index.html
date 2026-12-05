@@ -1532,7 +1532,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
     if(hs>.5){cx.globalAlpha=.55;cx.beginPath();cx.moveTo(-L/2.6,9);cx.quadraticCurveTo(0,4,L/2.6,9);cx.stroke()}cx.restore()})}
   /* vento: scie bianche con ombra, velocità proporzionale ai nodi */
   /* l'aspetto segue l'intensità: brezza leggera = scie tenui e sottili, vento forte = scie piene e spesse, oltre 20 nodi gialline */
-  if(on.w){P.forEach((q,i)=>{const g=gAt(q.x,q.y),k=.32,nx=q.x+g[0]*k,ny=q.y-g[1]*k;q.kn=Math.hypot(g[0],g[1]);
+  if(on.w){P.forEach((q,i)=>{const g=gAt(q.x,q.y),k=.09,nx=q.x+g[0]*k,ny=q.y-g[1]*k;q.kn=Math.hypot(g[0],g[1]); /* ~2,7 px al secondo per nodo: brezza lenta, burrasca veloce */
     if(q.a>q.life||nx<-5||ny<-5||nx>W+5||ny>H+5){P[i]=spawnW();return}step(q,nx,ny,TW)});
    for(const[lo,hi,al,w,rgb]of[[0,5,.3,1.1,'255,255,255'],[5,10,.55,1.6,'255,255,255'],[10,15,.8,2.1,'255,255,255'],[15,20,.95,2.6,'255,255,255'],[20,30,1,3,'255,240,165'],[30,999,1,3.4,'255,205,120']]){
     const sub=P.filter(q=>q&&(q.kn||0)>=lo&&(q.kn||0)<hi);if(sub.length)comets(sub,TW,a=>`rgba(${rgb},${(al*a).toFixed(3)})`,w,.28*al)}}
