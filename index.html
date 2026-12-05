@@ -1547,7 +1547,7 @@ const FX=(()=>{const cv=document.createElement('canvas');cv.id='fx';map.getConta
    R.forEach((q,i)=>{if(!q||q.a>q.life){R[i]=spawnR();return}const m=moveR(q,0,true,zf);if(!m){R[i]=spawnR();return}step(q,m[0],m[1],Math.round(24+Math.min(46,m[4]*12)));q.kn=m[4]});
    /* le scie quasi ferme (vicino alla stanca) sfumano: il cambio di rema si vede graduale, prima sotto costa poi al centro */
    /* scie lunghe; lunghezza, spessore e opacità crescono con la forza della corrente in quel punto */
-   const BIN=[[0,.35,.45,.8],[.35,1.5,.75,1],[1.5,3,.9,1.3],[3,99,1,1.6]];
+   const BIN=[[0,.35,.45,.8],[.35,1.5,.7,1],[1.5,3,.8,1.2],[3,99,.88,1.35]];
    for(const up of[true,false])for(const[from,to,al,w]of[[0,.55,.38,1.3],[.5,1,.95,1.7]])for(const[lo,hi,am,wm]of BIN){cx.beginPath();let any=false;
      R.forEach(q=>{const kq=q?q.kn||0:0;if(!q||q.t.length<4||q.up!==up||kq<lo||kq>=hi)return;const n=q.t.length,a=Math.floor(n*from),b=Math.ceil(n*to);any=true;
       cx.moveTo(q.t[a][0],q.t[a][1]);for(let k=a+1;k<b;k++)cx.lineTo(q.t[k][0],q.t[k][1])});
