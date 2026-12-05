@@ -1230,8 +1230,11 @@ async function showSpot(p){
  let slTrend='';if(r.sl!=null&&s[i0+1]&&s[i0+1].sl!=null)slTrend=s[i0+1].sl>r.sl?'in crescita':'in calo';
  const ns=strait?stanche(now,now+30*3600e3,(s.off||0)*60000,p)[0]:null;
  const sk=sky(dayStartOf(now));
+ /* rema di questo momento (non quella dell'ora piena della riga oraria) */
+ const RN=(()=>{if(!strait||!REMA)return{cv:r.cv,cd:r.cd,rm:r.rm};const v=remaAtP(p,now-(getOff(p)||0)*60000);if(v==null)return{cv:r.cv,cd:r.cd,rm:r.rm};const ax=axisDir(p);
+  return{cv:Math.abs(v)*MS2KN*remaFactor(p),cd:v>=0?ax:ax+180,rm:Math.abs(v)*MS2KN<0.5?'stanca':v>0?'montante':'scendente'}})();
  const curTile=strait
-  ?`<div class="tile rema"${ventoControCorrente(r)?' style="border-color:#d64531;background:#fdecea"':''}><b>Rema (stima)${ventoControCorrente(r)?' · vento contro corrente':''}</b><div class="v">${r.rm!=='stanca'?arrow(r.cd,r.rm==='montante'?'#1287a8':'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.rm}${ns?` · stanca alle ${hm(ns.ms)}`:''}${r.cmCv!=null?`<br>Copernicus (4 km): ${f(r.cmCv,1)} kn verso ${PUNTI[oct(r.cmCd)]}`:''}</div></div>`
+  ?`<div class="tile rema"${ventoControCorrente(r)?' style="border-color:#d64531;background:#fdecea"':''}><b>Rema adesso (stima)${ventoControCorrente(r)?' · vento contro corrente':''}</b><div class="v">${RN.rm!=='stanca'?arrow(RN.cd,RN.rm==='montante'?'#1287a8':'#e8603c'):''}${f(RN.cv,1)} kn</div><div class="x">${RN.rm==='stanca'?'sta girando':RN.rm}${ns?` · stanca alle ${hm(ns.ms)}, poi ${ns.poi}`:''}${r.cmCv!=null?`<br>Copernicus (4 km): ${f(r.cmCv,1)} kn verso ${PUNTI[oct(r.cmCd)]}`:''}</div></div>`
   :`<div class="tile"><b>Corrente</b><div class="v">${r.cv!=null?arrow(r.cd,'#e8603c'):''}${f(r.cv,1)} kn</div><div class="x">${r.cv!=null?`verso ${PUNTI[oct(r.cd)]}`:'dato non disponibile qui'}<br>${r.csrc==='cm'?`Copernicus Mediterraneo · 4 km${r.ckm>1?` · cella a ${Math.round(r.ckm)} km`:''}`:'<span id="cursrc">modello globale · carico Copernicus…</span>'}</div></div>`;
  let h=`<div class="top"><div><h2>${esc(p.n)}</h2><div class="sub">${esc(p.z||'Il mio spot')} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</div></div>${zonaAMP(p)?'<span class="badge b1">Vietato</span>':`<span class="badge b${k}">${RL[k]}</span>`}</div>
  <div class="tiles">
