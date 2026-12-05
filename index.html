@@ -1353,12 +1353,13 @@ $('gps').onclick=()=>{if(!navigator.geolocation){$('upd').textContent='GPS non d
 /* =====================================================================
    BARRA DEL TEMPO: scorre le previsioni ora per ora (segnaposto e animazioni)
    ===================================================================== */
-const H0T=()=>Math.floor(Date.now()/3600e3)*3600e3;
-function setHour(h){$('tsl').value=h;SELT=h===0?Date.now():H0T()+h*3600e3;
+/* la barra va a passi di 10 minuti: il cambio di rema si vede graduale */
+const STEPM=10,H0T=()=>Math.floor(Date.now()/(STEPM*60e3))*STEPM*60e3;
+function setHour(h){$('tsl').value=h;SELT=h===0?Date.now():H0T()+h*STEPM*60e3;
  $('tlab').textContent=h===0?'Adesso':`${dayShort(SELT).split(' ').slice(0,2).join(' ')} ${hm(SELT)}`;drawMarkers();refoliUpd();pioggiaUpd()}
-$('tsl').max=DAYS*24-1;$('tsl').oninput=e=>setHour(+e.target.value);
+$('tsl').max=DAYS*24*60/STEPM-1;$('tsl').oninput=e=>setHour(+e.target.value);
 let playT=null;$('tplay').onclick=()=>{if(playT){clearInterval(playT);playT=null;$('tplay').textContent='▶';return}
- $('tplay').textContent='❚❚';playT=setInterval(()=>{let h=+$('tsl').value+1;if(h>+$('tsl').max)h=0;setHour(h)},700)};
+ $('tplay').textContent='❚❚';playT=setInterval(()=>{let h=+$('tsl').value+1;if(h>+$('tsl').max)h=0;setHour(h)},350)};
 /* =====================================================================
    REFOLI: controcorrenti costiere segnate da chi pesca nello Stretto (vincoli/refoli.json).
    Ogni refolo ha la rema con cui si forma, la forza minima e il momento della rema;
