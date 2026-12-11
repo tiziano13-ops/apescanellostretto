@@ -1,10 +1,10 @@
 /* APescanelloStretto – schede dei pesci dello Stretto di Messina, con disegni stilizzati generati dal codice.
    Taglie minime: Reg. (CE) 1967/2006 all. III (riprese dal Reg. UE 2019/1241); pesce spada e tonno rosso: regole ICCAT.
-   I nomi locali sono indicativi e vanno verificati con chi pesca nello Stretto. */
+   Nomi locali verificati da chi pesca nello Stretto (scheda di Tiziano, dicembre 2026). */
 (function(){
 const TEC={apnea:'Pesca in apnea',bolentino:'Bolentino',traina:'Traina costiera',spinning:'Spinning da riva',surf:'Surfcasting',scogli:'Pesca dagli scogli',totanara:'Totanara ed eging'};
 const P=[
-{id:'sarago',n:'Sarago maggiore',loc:'saracu',sci:'Diplodus sargus',forma:'sparide',col:['#6f7d86','#c9d1d6','#eef2f4','#7c8790'],coda:'forcuta',
+{id:'sarago',n:'Sarago maggiore',loc:'',sci:'Diplodus sargus',forma:'sparide',col:['#6f7d86','#c9d1d6','#eef2f4','#7c8790'],coda:'forcuta',
  pat:[{t:'bandeV',n:9,c:'#3d4850',w:.035,alt:.5,x0:.22,x1:.82},{t:'macchia',x:.93,y:-.1,r:.2,c:'#141a1e'}],
  tratti:['8–9 bande verticali sottili, scure e chiare alternate','macchia nera ad anello sul peduncolo della coda','muso corto, denti a scalpello'],
  hab:'scogliere e massi, anche in pochi metri d\'acqua con la schiuma',prof:'1–50 m',stag:'tutto l\'anno; meglio autunno e inverno',mesi:[10,11,12,1,2,3,4],tec:['apnea','scogli','surf','bolentino'],taglia:'23 cm',simile:['pizzuto','fasciato'],
@@ -21,29 +21,29 @@ const P=[
  pat:[{t:'anello',x:.92,c:'#15191b'}],
  tratti:['piccolo, riflessi giallastri','anello nero completo sul peduncolo','pinne ventrali gialle'],
  hab:'posidonia e fondali misti vicino a riva',prof:'1–30 m',stag:'estate',mesi:[5,6,7,8,9],tec:['scogli','bolentino'],taglia:'12 cm',simile:['sarago'],note:''},
-{id:'orata',n:'Orata',loc:'aurata',sci:'Sparus aurata',forma:'sparide',col:['#5f6f7a','#c6cfd4','#f0f3f5','#7d8b93'],coda:'forcuta',
+{id:'orata',n:'Orata',loc:'',sci:'Sparus aurata',forma:'sparide',col:['#5f6f7a','#c6cfd4','#f0f3f5','#7d8b93'],coda:'forcuta',
  pat:[{t:'fronte',c:'#e3b23c'},{t:'macchia',x:.2,y:-.3,r:.13,c:'#2a2f33'},{t:'righeH',n:6,c:'#9aa6ad',w:.6}],
  tratti:['fascia dorata tra gli occhi','macchia scura all\'inizio dell\'opercolo','profilo della testa molto curvo'],
  hab:'fondali sabbiosi e misti, foci, porti',prof:'1–30 m',stag:'autunno (va al largo a riprodursi in inverno)',mesi:[9,10,11,12],tec:['surf','spinning','bolentino'],taglia:'20 cm',simile:['sarago'],
  note:'Con il mare in scaduta dopo una mareggiata si avvicina alle spiagge.'},
-{id:'dentice',n:'Dentice',loc:'dentici',sci:'Dentex dentex',forma:'sparide',lungo:true,col:['#8c7a7e','#cdbfc0','#f1ecec','#9d8a8f'],coda:'forcuta',
+{id:'dentice',n:'Dentice',loc:'',sci:'Dentex dentex',forma:'sparide',lungo:true,col:['#8c7a7e','#cdbfc0','#f1ecec','#9d8a8f'],coda:'forcuta',
  pat:[{t:'puntini',n:26,c:'#4f7fb5',r:1.1,zona:'dorso'}],
  tratti:['corpo grigio-rosato, puntini azzurri sul dorso (nei giovani)','grossi denti canini','testa robusta, occhio piccolo'],
  hab:'scogliere profonde, secche, cadute di roccia',prof:'15–150 m',stag:'primavera ed estate',mesi:[4,5,6,7,8,9],tec:['traina','bolentino','apnea'],taglia:'nessuna taglia minima UE',simile:['pagro'],
  note:'Predatore: nello Stretto si insidia a traina con il vivo sulle secche.'},
-{id:'pagro',n:'Pagro',loc:'',sci:'Pagrus pagrus',forma:'sparide',col:['#c76a63','#e8b2aa','#f7e6e2','#d17d74'],coda:'forcuta',
+{id:'pagro',n:'Pagro',loc:'pauro',sci:'Pagrus pagrus',forma:'sparide',col:['#c76a63','#e8b2aa','#f7e6e2','#d17d74'],coda:'forcuta',
  pat:[{t:'puntini',n:30,c:'#6aa2d8',r:.9,zona:'tutto'},{t:'puntecoda',c:'#f4efe9'}],
  tratti:['rosa-rosso con puntini azzurri','estremità della coda bianche','profilo della testa ripido'],
  hab:'fondali rocciosi e misti',prof:'20–150 m',stag:'tutto l\'anno',mesi:[3,4,5,6,9,10,11],tec:['bolentino','traina'],taglia:'18 cm',simile:['fragolino','dentice'],note:''},
-{id:'fragolino',n:'Pagello fragolino',loc:'luvaru',sci:'Pagellus erythrinus',forma:'sparide',lungo:true,col:['#d27c79','#eebcb7','#f8e9e6','#d88c88'],coda:'forcuta',
+{id:'fragolino',n:'Pagello fragolino',loc:'luvaro',sci:'Pagellus erythrinus',forma:'sparide',lungo:true,col:['#d27c79','#eebcb7','#f8e9e6','#d88c88'],coda:'forcuta',
  pat:[{t:'puntini',n:22,c:'#7db0e0',r:.8,zona:'dorso'}],
  tratti:['rosa con puntini azzurri sul dorso','muso appuntito, occhio grande','coda senza punte bianche'],
  hab:'fondali sabbiosi e fangosi vicino agli scogli',prof:'20–200 m',stag:'primavera ed estate',mesi:[4,5,6,7,8],tec:['bolentino'],taglia:'15 cm',simile:['pagro'],note:''},
-{id:'occhiata',n:'Occhiata',loc:'ucchiata',sci:'Oblada melanura',forma:'sparide',lungo:true,occhio:1.5,col:['#76828a','#c7cfd4','#eef2f4','#7f8a92'],coda:'forcuta',
+{id:'occhiata',n:'Occhiata',loc:'beata',sci:'Oblada melanura',forma:'sparide',lungo:true,occhio:1.5,col:['#76828a','#c7cfd4','#eef2f4','#7f8a92'],coda:'forcuta',
  pat:[{t:'bandaV',x:.9,w:.08,c:'#111',bordo:'#fff'},{t:'righeH',n:8,c:'#9aa5ab',w:.5}],
  tratti:['occhio molto grande','macchia nera sul peduncolo bordata di bianco','nuota a mezz\'acqua in branchi'],
  hab:'a mezz\'acqua sopra gli scogli',prof:'0–30 m',stag:'tutto l\'anno, meglio con il mare mosso',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['scogli','spinning','apnea'],taglia:'nessuna taglia minima UE',simile:['fasciato'],note:''},
-{id:'salpa',n:'Salpa',loc:'sarpa',sci:'Sarpa salpa',forma:'sparide',lungo:true,col:['#7f8378','#c7c9bd','#eceee6','#8b8e83'],coda:'forcuta',
+{id:'salpa',n:'Salpa',loc:'sappa',sci:'Sarpa salpa',forma:'sparide',lungo:true,col:['#7f8378','#c7c9bd','#eceee6','#8b8e83'],coda:'forcuta',
  pat:[{t:'righeH',n:10,c:'#d8b23a',w:1.3},{t:'macchia',x:.27,y:.05,r:.09,c:'#1d2124'}],
  tratti:['10–11 righe dorate longitudinali','macchia nera alla base della pinna pettorale','erbivora, in branchi'],
  hab:'scogli e posidonia, in branco',prof:'0–20 m',stag:'tutto l\'anno',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['scogli'],taglia:'nessuna taglia minima UE',simile:['tanuta'],note:'Va pulita subito: le carni prendono odore.'},
@@ -51,16 +51,16 @@ const P=[
  pat:[{t:'bandeV',n:14,c:'#4f565b',w:.018,x0:.15,x1:.88}],
  tratti:['14–15 bande verticali sottili e scure','muso appuntito, bocca in basso','vive sulla sabbia'],
  hab:'spiagge sabbiose, sotto la risacca',prof:'0–50 m',stag:'primavera-estate e autunno',mesi:[5,6,7,8,9,10],tec:['surf'],taglia:'20 cm',simile:['sarago'],note:'Preda classica del surfcasting notturno con l\'onda formata.'},
-{id:'spigola',n:'Spigola',loc:'spinola',sci:'Dicentrarchus labrax',forma:'fusiforme',duedorsali:true,col:['#56646d','#b8c2c8','#eef1f3','#73808a'],coda:'forcuta',
+{id:'spigola',n:'Spigola',loc:'',sci:'Dicentrarchus labrax',forma:'fusiforme',duedorsali:true,col:['#56646d','#b8c2c8','#eef1f3','#73808a'],coda:'forcuta',
  pat:[{t:'macchia',x:.22,y:-.25,r:.1,c:'#2c3338'},{t:'linea',y:-.05,c:'#47525a',w:1}],
  tratti:['due pinne dorsali separate','macchia scura sull\'opercolo','corpo argento, dorso grigio'],
  hab:'foci, porti, scogliere con corrente e schiuma',prof:'0–30 m',stag:'autunno e inverno',mesi:[10,11,12,1,2,3],tec:['spinning','surf','apnea'],taglia:'25 cm',simile:['cefalo'],
  note:'Caccia all\'alba e al tramonto, meglio con acqua un po\' velata e corrente.'},
-{id:'cefalo',n:'Cefalo (muggine)',loc:'mulettu',sci:'Mugil cephalus e affini',forma:'fusiforme',duedorsali:true,testa:'piatta',col:['#5f6d74','#bcc5ca','#eef1f2','#7d898f'],coda:'forcuta',
+{id:'cefalo',n:'Cefalo (muggine)',loc:'',sci:'Mugil cephalus e affini',forma:'fusiforme',duedorsali:true,testa:'piatta',col:['#5f6d74','#bcc5ca','#eef1f2','#7d898f'],coda:'forcuta',
  pat:[{t:'righeH',n:7,c:'#59666d',w:.8}],
  tratti:['testa larga e piatta, bocca piccola','righe scure longitudinali','due dorsali ben distanti'],
  hab:'porti, foci, sottocosta, anche acque torbide',prof:'0–10 m',stag:'tutto l\'anno',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['scogli','apnea'],taglia:'nessuna taglia minima UE',simile:['spigola'],note:''},
-{id:'leccia',n:'Leccia amia',loc:'leccia',sci:'Lichia amia',forma:'fusiforme',alto:1.25,col:['#5c6a6b','#c6cdcd','#f1f3f3','#3c4446'],coda:'forcuta',
+{id:'leccia',n:'Leccia amia',loc:'',sci:'Lichia amia',forma:'fusiforme',alto:1.25,col:['#5c6a6b','#c6cdcd','#f1f3f3','#3c4446'],coda:'forcuta',
  pat:[{t:'linea',y:0,c:'#3c4446',w:1.3,onda:1}],
  tratti:['linea laterale ondulata ben visibile','coda molto forcuta, punte scure','corpo alto e schiacciato'],
  hab:'sottocosta, foci, segue i branchi di cefali',prof:'0–50 m',stag:'fine estate e autunno',mesi:[8,9,10,11],tec:['spinning','traina','apnea'],taglia:'nessuna taglia minima UE',simile:['ricciola'],note:''},
@@ -68,11 +68,11 @@ const P=[
  pat:[{t:'macchia',x:.28,y:.1,r:.08,c:'#1d2b30'}],
  tratti:['dorso verde-azzurro','macchia nera alla base della pettorale','denti affilati: attenzione al terminale'],
  hab:'in branchi lungo la costa, caccia in superficie',prof:'0–40 m',stag:'estate e autunno',mesi:[7,8,9,10,11],tec:['spinning','traina'],taglia:'nessuna taglia minima UE',simile:['leccia'],note:''},
-{id:'ricciola',n:'Ricciola',loc:'arricciola',sci:'Seriola dumerili',forma:'fusiforme',alto:1.1,col:['#5e6a5c','#c8ccbd','#f3f2ea','#b9a24a'],coda:'forcuta',
+{id:'ricciola',n:'Ricciola',loc:'',sci:'Seriola dumerili',forma:'fusiforme',alto:1.1,col:['#5e6a5c','#c8ccbd','#f3f2ea','#b9a24a'],coda:'forcuta',
  pat:[{t:'striscia',y:-.02,c:'#d9b84a',w:.13},{t:'obliquaOcchio',c:'#3a3f36'}],
  tratti:['fascia gialla-ambra dall\'occhio alla coda','banda scura obliqua sopra l\'occhio','pinne gialle'],
  hab:'secche e relitti, in branchi di caccia',prof:'10–300 m',stag:'estate e autunno',mesi:[7,8,9,10,11],tec:['traina','apnea','bolentino'],taglia:'nessuna taglia minima UE',simile:['leccia'],note:'Nello Stretto si pesca a traina con il vivo sulle secche e vicino alle correnti.'},
-{id:'palamita',n:'Palamita',loc:'palamitu',sci:'Sarda sarda',forma:'tonno',col:['#2e4a63','#b9c6d0','#eef2f5','#2e4a63'],coda:'lunata',
+{id:'palamita',n:'Palamita',loc:'palamito',sci:'Sarda sarda',forma:'tonno',col:['#2e4a63','#b9c6d0','#eef2f5','#2e4a63'],coda:'lunata',
  pat:[{t:'oblique',n:8,c:'#20364a'}],
  tratti:['righe scure oblique sul dorso','ventre argentato senza macchie','pinnule dietro dorsale e anale'],
  hab:'acque libere, caccia acciughe e sardine',prof:'0–100 m',stag:'autunno',mesi:[9,10,11,12],tec:['traina','spinning'],taglia:'nessuna taglia minima UE',simile:['alletterato'],note:''},
@@ -80,7 +80,7 @@ const P=[
  pat:[{t:'ondeDorso',c:'#1b2e40',x0:.45},{t:'puntini',n:4,c:'#1b2e40',r:2.2,zona:'pettorale'}],
  tratti:['righe ondulate solo nella metà posteriore del dorso','alcune macchie nere sotto la pettorale'],
  hab:'acque libere, mangianze in superficie',prof:'0–100 m',stag:'fine estate e autunno',mesi:[8,9,10,11],tec:['traina','spinning'],taglia:'nessuna taglia minima UE',simile:['palamita'],note:''},
-{id:'tonno',n:'Tonno rosso',loc:'tunnu',sci:'Thunnus thynnus',forma:'tonno',grande:true,col:['#1f3550','#9fb0be','#e9edf1','#1f3550'],coda:'lunata',
+{id:'tonno',n:'Tonno rosso',loc:'',sci:'Thunnus thynnus',forma:'tonno',grande:true,col:['#1f3550','#9fb0be','#e9edf1','#1f3550'],coda:'lunata',
  pat:[{t:'pinnule',c:'#e2c04c'}],
  tratti:['dorso blu scuro, ventre argento','pinnule gialle dietro dorsale e anale','corpo massiccio a siluro'],
  hab:'mare aperto, passa nello Stretto nelle migrazioni',prof:'0–500 m',stag:'primavera ed estate (passo)',mesi:[5,6,7],tec:['traina'],taglia:'30 kg o 115 cm (ICCAT)',simile:['alletterato'],
@@ -90,7 +90,7 @@ const P=[
  tratti:['lungo rostro appiattito a spada','grande dorsale a mezzaluna','niente pinne ventrali'],
  hab:'mare aperto; in primavera-estate risale lo Stretto',prof:'0–600 m',stag:'maggio-luglio (passo nello Stretto)',mesi:[5,6,7],tec:[],taglia:'100 cm dalla mandibola alla forca (ICCAT)',simile:[],
  note:'Pesca sportiva solo con autorizzazione e nei periodi consentiti. Simbolo dello Stretto: la caccia tradizionale con la feluca e l\'antenna avvistatore si fa ancora tra Ganzirri, Scilla e Bagnara.'},
-{id:'aguglia',n:'Aguglia',loc:'agugghia',sci:'Belone belone',forma:'aguglia',col:['#2f6b5c','#b9d1c8','#eef5f2','#2f6b5c'],coda:'forcuta',
+{id:'aguglia',n:'Aguglia',loc:'augghia',sci:'Belone belone',forma:'aguglia',col:['#2f6b5c','#b9d1c8','#eef5f2','#2f6b5c'],coda:'forcuta',
  pat:[{t:'linea',y:-.2,c:'#2f6b5c',w:1.2}],
  tratti:['corpo lunghissimo e sottile','becco con dentini','lische verdi'],
  hab:'in superficie, in branchi',prof:'0–10 m',stag:'primavera e autunno',mesi:[3,4,5,9,10,11],tec:['spinning','scogli'],taglia:'nessuna taglia minima UE',simile:[],note:''},
@@ -110,11 +110,11 @@ const P=[
  pat:[{t:'righeH',n:3,c:'#e3b84a',w:1.4},{t:'barbigli'}],
  tratti:['due barbigli sotto il mento','prima dorsale con righe scure','profilo della testa ripido'],
  hab:'fondali misti e sabbia vicino agli scogli',prof:'5–100 m',stag:'estate e autunno',mesi:[6,7,8,9,10],tec:['bolentino'],taglia:'11 cm',simile:[],note:''},
-{id:'scorfano',n:'Scorfano rosso',loc:'scrofanu',sci:'Scorpaena scrofa',forma:'scorfano',col:['#b5473b','#da8a75','#f1d3c6','#a33f35'],coda:'arrotondata',
+{id:'scorfano',n:'Scorfano rosso',loc:'scoffunu',sci:'Scorpaena scrofa',forma:'scorfano',col:['#b5473b','#da8a75','#f1d3c6','#a33f35'],coda:'arrotondata',
  pat:[{t:'chiazze',n:9,c:'#7a2a22'}],
  tratti:['testa grossa con spine e lembi di pelle','colori rossi mimetici','spine velenose: maneggiare con cura'],
  hab:'tane e scogli, fermo sul fondo',prof:'10–200 m',stag:'tutto l\'anno',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['bolentino','apnea'],taglia:'nessuna taglia minima UE',simile:[],note:'La puntura fa molto male: immergere in acqua calda (non bollente) e farsi vedere.'},
-{id:'cernia',n:'Cernia bruna',loc:'cirenga',sci:'Epinephelus marginatus',forma:'scorfano',bocca:1.4,col:['#6b4f3a','#a88466','#d9c2a3','#5e4532'],coda:'arrotondata',
+{id:'cernia',n:'Cernia bruna',loc:'',sci:'Epinephelus marginatus',forma:'scorfano',bocca:1.4,col:['#6b4f3a','#a88466','#d9c2a3','#5e4532'],coda:'arrotondata',
  pat:[{t:'chiazze',n:10,c:'#d8c4a5'}],
  tratti:['bruna con chiazze chiare irregolari','bocca molto grande, mandibola sporgente','coda arrotondata, bordi chiari'],
  hab:'tane nelle scogliere e nei relitti',prof:'5–200 m',stag:'tutto l\'anno',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['bolentino','apnea'],taglia:'45 cm',simile:['scorfano'],
@@ -127,15 +127,45 @@ const P=[
  pat:[{t:'linea',y:-.1,c:'#2f363a',w:1}],
  tratti:['corpo a serpente grigio','pinne pettorali presenti','bordo scuro sulle pinne'],
  hab:'tane, relitti, porti',prof:'0–500 m',stag:'tutto l\'anno, di notte',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['bolentino'],taglia:'nessuna taglia minima UE',simile:['murena'],note:''},
-{id:'tanuta',n:'Tanuta',loc:'',sci:'Spondyliosoma cantharus',forma:'sparide',col:['#5a6066','#a9aeb2','#dfe2e4','#4b5156'],coda:'forcuta',
+{id:'tanuta',n:'Tanuta',loc:'scantero',sci:'Spondyliosoma cantharus',forma:'sparide',col:['#5a6066','#a9aeb2','#dfe2e4','#4b5156'],coda:'forcuta',
  pat:[{t:'righeH',n:9,c:'#c8b062',w:.7}],
  tratti:['grigio scuro con sottili righe dorate','bocca piccola, muso corto'],
  hab:'scogli e posidonia',prof:'5–50 m',stag:'primavera ed estate',mesi:[4,5,6,7,8],tec:['bolentino','scogli'],taglia:'nessuna taglia minima UE',simile:['salpa'],note:''},
-{id:'tracina',n:'Tracina drago',loc:'tracina',sci:'Trachinus draco',forma:'fusiforme',lungo:true,col:['#8a8065','#cdc3a6','#efe9d8','#2a2a2a'],coda:'tronca',
+{id:'tracina',n:'Tracina drago',loc:'',sci:'Trachinus draco',forma:'fusiforme',lungo:true,col:['#8a8065','#cdc3a6','#efe9d8','#2a2a2a'],coda:'tronca',
  pat:[{t:'oblique',n:9,c:'#3f5f8f',zona:'fianco'},{t:'macchia',x:.3,y:-.85,r:.12,c:'#111'}],
  tratti:['righe oblique azzurre e gialle','prima dorsale nera con spine velenose','occhi in alto, vive sepolta nella sabbia'],
  hab:'sabbia, anche sotto riva',prof:'1–100 m',stag:'estate',mesi:[6,7,8,9],tec:['surf','bolentino'],taglia:'nessuna taglia minima UE',simile:[],note:'La puntura è dolorosissima: acqua calda (non bollente) e pronto soccorso se serve.'},
-{id:'polpo',n:'Polpo',loc:'purpu',sci:'Octopus vulgaris',forma:'polpo',col:['#a0673f','#c88a5e','#e6c1a0','#8a5532'],pat:[],
+{id:'pappagallo',n:'Pesce pappagallo',loc:'',sci:'Sparisoma cretense',forma:'sparide',col:['#a82a26','#d4574a','#f0a896','#b83a30'],coda:'tronca',pat:[],
+ tratti:['denti saldati a becco, come un pappagallo','femmina rosso vivo con macchia grigio scura sul fianco dietro la testa e sella gialla sul peduncolo','maschio grigio ardesia, squame grandi'],
+ hab:'scogli e massi coperti di alghe',prof:'2–50 m',stag:'tutto l\'anno, più visibile d\'estate',mesi:[5,6,7,8,9,10],tec:['apnea','scogli','bolentino'],taglia:'nessuna taglia minima UE',simile:[],
+ note:'Specie di acque calde, sempre più presente nello Stretto. È erbivoro: bruca le alghe sugli scogli.'},
+{id:'boga',n:'Boga',loc:'opa',sci:'Boops boops',forma:'fusiforme',col:['#6f7d5e','#c9cfb6','#f1f2e8','#b9b38a'],coda:'forcuta',pat:[],
+ tratti:['occhio grande, bocca piccola','3–5 sottili righe dorate lungo il fianco','piccola macchia nera alla base della pettorale'],
+ hab:'in branchi a mezz\'acqua sopra scogli e posidonia',prof:'0–350 m',stag:'tutto l\'anno',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['bolentino','scogli','spinning'],taglia:'nessuna taglia minima UE',simile:['suro'],
+ note:'Ottima esca viva per dentici, ricciole e serra.'},
+{id:'pettine',n:'Pesce pettine',loc:'pettini surici',sci:'Xyrichtys novacula',forma:'sparide',col:['#d0805f','#eeb196','#f8ddd0','#df9a78'],coda:'tronca',pat:[],
+ tratti:['fronte quasi verticale, tagliente come una lama','corpo alto e schiacciato, rosa-arancio','sottili righe azzurre verticali sulla testa','se disturbato si tuffa nella sabbia'],
+ hab:'fondali di sabbia pulita',prof:'1–80 m',stag:'fine estate e autunno',mesi:[8,9,10,11],tec:['bolentino'],taglia:'nessuna taglia minima UE',simile:[],
+ note:'Pesca tradizionale a bolentino sui fondali sabbiosi a fine estate.'},
+{id:'castagnola',n:'Castagnola',loc:'monacedda',sci:'Chromis chromis',forma:'sparide',col:['#2c2722','#463c33','#62564a','#352e28'],coda:'forcuta',pat:[],
+ tratti:['piccola (10–15 cm), coda molto forcuta','adulti bruno scuro, squame con bordo chiaro','giovani blu elettrico'],
+ hab:'in grandi branchi a mezz\'acqua sopra gli scogli',prof:'2–40 m',stag:'tutto l\'anno',mesi:[1,2,3,4,5,6,7,8,9,10,11,12],tec:['scogli'],taglia:'nessuna taglia minima UE',simile:[],
+ note:'Il pesce che si vede di più facendo snorkeling sugli scogli dello Stretto.'},
+{id:'lucertola',n:'Pesce lucertola',loc:'scalmo',sci:'Synodus saurus',forma:'fusiforme',col:['#6d6a5c','#b8b098','#ece6d6','#9a9380'],coda:'forcuta',pat:[],
+ tratti:['corpo cilindrico, testa da lucertola','bocca larghissima piena di denti aghiformi','piccola pinna adiposa dietro la dorsale','sta immobile appoggiato sul fondo'],
+ hab:'sabbia e fondali misti, anche sotto riva',prof:'1–400 m',stag:'tutto l\'anno',mesi:[4,5,6,7,8,9,10],tec:['bolentino','surf'],taglia:'nessuna taglia minima UE',simile:[],
+ note:'Predatore da agguato: aspetta fermo e scatta sui pesciolini.'},
+{id:'tombarello',n:'Tombarello',loc:'',sci:'Auxis rochei',forma:'tonno',col:['#21384d','#8fa1b0','#eef2f5','#21384d'],coda:'lunata',pat:[],
+ tratti:['grande spazio vuoto tra prima e seconda dorsale','barre scure ondulate solo dietro la prima dorsale','corsaletto di squame sul petto, resto del corpo nudo'],
+ hab:'acque libere, in branchi vicino alla costa',prof:'0–50 m',stag:'estate e autunno',mesi:[7,8,9,10,11],tec:['traina','spinning'],taglia:'nessuna taglia minima UE',simile:['alletterato','palamita'],note:''},
+{id:'imperiale',n:'Aguglia imperiale',loc:'',sci:'Tetrapturus belone',forma:'spada',col:['#1f3657','#6f88a6','#e7ecf1','#2a4568'],coda:'lunata',pat:[],
+ tratti:['rostro corto e tondo (non piatto come nel pesce spada)','prima dorsale alta davanti e poi bassa fino quasi alla coda','pinne ventrali lunghe e sottili'],
+ hab:'mare aperto',prof:'0–200 m',stag:'estate',mesi:[6,7,8,9],tec:['traina'],taglia:'regole ICCAT: rilascio consigliato',simile:['spada'],
+ note:'Pesce d\'altura del Mediterraneo, raro: a volte incontrato a traina tra Stretto e Tirreno.'},
+{id:'carango',n:'Carango del Mediterraneo',loc:'',sci:'Caranx crysos',forma:'fusiforme',col:['#3d5b52','#a8b5a8','#e8e4c8','#7d8a7a'],coda:'forcuta',pat:[],
+ tratti:['linea laterale curva davanti e dritta dietro, con scudetti ossei','macchia scura sul bordo dell\'opercolo','dorso verde oliva o blu-verde, ventre argento-dorato'],
+ hab:'sottocosta, spesso vicino a strutture e porti',prof:'0–100 m',stag:'estate e autunno',mesi:[7,8,9,10,11],tec:['traina','spinning'],taglia:'nessuna taglia minima UE',simile:['suro','ricciola'],note:''},
+{id:'polpo',n:'Polpo',loc:'pruppu',sci:'Octopus vulgaris',forma:'polpo',col:['#a0673f','#c88a5e','#e6c1a0','#8a5532'],pat:[],
  tratti:['8 braccia con due file di ventose','cambia colore e consistenza della pelle','vive in tane con gusci e sassi davanti'],
  hab:'scogli e fondali misti',prof:'0–100 m',stag:'tutto l\'anno; meglio autunno e inverno',mesi:[10,11,12,1,2,3,4],tec:['apnea','scogli','bolentino'],taglia:'nessuna taglia minima UE',simile:[],note:''},
 {id:'totano',n:'Totano',loc:'totanu',sci:'Todarodes sagittatus',forma:'totano',col:['#b2443a','#d77566','#f0c9bd','#b2443a'],pat:[],
@@ -147,11 +177,7 @@ const P=[
  hab:'sottocosta su sabbia e posidonia',prof:'0–200 m',stag:'autunno e inverno',mesi:[10,11,12,1,2],tec:['totanara'],taglia:'nessuna taglia minima UE',simile:['totano'],note:'Si pesca a eging al tramonto e di notte, anche da riva.'},
 {id:'seppia',n:'Seppia',loc:'siccia',sci:'Sepia officinalis',forma:'seppia',col:['#7c6a58','#b5a08a','#e6dccf','#5f5042'],pat:[],
  tratti:['corpo largo con pinna che gira tutto intorno','disegno a zebra sul dorso','osso interno (l\'"osso di seppia")'],
- hab:'sabbia e posidonia',prof:'0–100 m',stag:'primavera (si avvicina a riva per deporre)',mesi:[2,3,4,5],tec:['totanara','bolentino'],taglia:'nessuna taglia minima UE',simile:[],note:''},
-{id:'ascia',n:'Pesce ascia',loc:'',sci:'Argyropelecus hemigymnus',forma:'ascia',col:['#7f8c98','#d5dde4','#f2f5f7','#7f8c98'],pat:[],
- tratti:['piccolissimo (3–4 cm), corpo a forma d\'accetta','fotofori luminosi sul ventre','occhi grandi rivolti in alto'],
- hab:'acque profonde; le correnti dello Stretto lo portano a riva',prof:'200–700 m',stag:'si trova spiaggiato soprattutto in inverno e primavera',mesi:[12,1,2,3,4],tec:[],taglia:'–',simile:[],
- note:'Lo Stretto è famoso per gli spiaggiamenti di pesci abissali: le correnti risalenti li portano in superficie e il mare li deposita sulle spiagge del Faro e di Ganzirri.'}
+ hab:'sabbia e posidonia',prof:'0–100 m',stag:'primavera (si avvicina a riva per deporre)',mesi:[2,3,4,5],tec:['totanara','bolentino'],taglia:'nessuna taglia minima UE',simile:[],note:''}
 ];
 /* --------- disegno --------- */
 let uid=0;
@@ -160,7 +186,12 @@ const SH={"sarago":{"r":0.48,"fh":1.0,"mx":0.36,"ped":0.2,"cod":0.24},"pizzuto":
 function cub(a,b,c,d,t){const u=1-t;return[u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]]}
 function draw(f){
  if(!SH[f.id])return drawOld(f).replace('viewBox="0 0 220 110"','viewBox="0 -5 220 120"');
- uid++;const id='pz'+uid,[cd,cf,cv,cp]=f.col,R=rnd(f.id),S=SH[f.id],cy=60;
+ uid++;const ST=f._stile||'',id='pz'+uid,R=rnd(f.id),S=SH[f.id],cy=60;let[cd,cf,cv,cp]=f.col;
+ const mix=(a,b,t)=>{const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+ if(ST==='tavola'){cd=mix(cd,'#7a5a32',.35);cf=mix(cf,'#c9a978',.35);cv=mix(cv,'#efe0c2',.4);cp=mix(cp,'#8a6a40',.35)}
+ if(ST==='linea'){cd=cf=cv=cp='#ffffff'}
+ const TRT=['macchia','fronte','bandaV','bandaV','anello','striscia','obliquaOcchio','puntecoda','barbigli'];
+ const PAT=ST==='linea'?f.pat.map(p=>({...p,c:['macchia','fronte','bandaV','anello','striscia','obliquaOcchio'].includes(p.t)?'#e8603c':'#3a3a3a'})):f.pat;
  const r=S.r,cod=S.cod||.24;let L=Math.min(150,64/r);if(S.scala)L*=S.scala;const T=L*cod,ms=S.muso||0,x0=(220-L-T*.85)/2+L*ms*.5,x1=x0+L,H=r*L/2,Hp=H*(S.ped||.2);
  const nose=[x0,cy+H*(.06+ms*1.5)],top=[x0+L*S.mx,cy-H],pedT=[x1,cy-Hp],pedB=[x1,cy+Hp],bel=[x0+L*Math.max(.32,S.mx+.02),cy+H*(S.testaGrande?.85:.92)],chin=[x0+L*(.05+ms*.6),cy+H*.42];
  const fh=S.fh,segs=[
@@ -192,7 +223,7 @@ function draw(f){
  else{const sc=f.forma==='scorfano'?.85:.45;fins=`<path d="${dors(.27,.6,H2*sc,true,true)}" fill="${fc}"/><path d="${dors(.58,.86,H2*sc*.85,false)}" fill="${fc}"/><path d="${anal(.6,.84,H2*.45)}" fill="${fc}"/>`}
  fins+=`<path d="M${gx(.3)},${yb(gx(.3))-3} L${gx(.36)},${yb(gx(.36))+H2*.5} L${gx(.4)},${yb(gx(.4))-3} Z" fill="${fc}"/>`;
  let pat='';
- for(const p of f.pat){
+ for(const p of PAT){
   if(p.t==='bandeV'){for(let i=0;i<p.n;i++){const u=p.x0+(p.x1-p.x0)*i/(p.n-1);pat+=`<rect x="${gx(u)-L*p.w/2}" y="0" width="${L*p.w}" height="120" fill="${p.c}" opacity="${p.alt&&i%2?p.alt:.85}"/>`}}
   if(p.t==='bandaV')pat+=`<rect x="${gx(p.x)-L*p.w/2}" y="0" width="${L*p.w}" height="120" fill="${p.c}"/>${p.bordo?`<rect x="${gx(p.x)-L*p.w/2-2.5}" y="0" width="2" height="120" fill="${p.bordo}"/><rect x="${gx(p.x)+L*p.w/2+.5}" y="0" width="2" height="120" fill="${p.bordo}"/>`:''}`;
   if(p.t==='anello')pat+=`<rect x="${gx(p.x)-4}" y="0" width="8" height="120" fill="${p.c}"/>`;
@@ -217,8 +248,15 @@ function draw(f){
  if(f.pat.some(p=>p.t==='barbigli'))extra+=`<path d="M${x0+5},${cy+H*.5} q2,10 -4,14 M${x0+9},${cy+H*.55} q2,10 -2,14" stroke="#e9d9b0" stroke-width="1.6" fill="none"/>`;
  if(f.pat.some(p=>p.t==='puntecoda'))extra+=`<path d="M${x1+T*.8},${cy-Ht*.9} L${x1+T},${cy-Ht} L${x1+T*.92},${cy-Ht*.75} Z M${x1+T*.8},${cy+Ht*.9} L${x1+T},${cy+Ht} L${x1+T*.92},${cy+Ht*.75} Z" fill="#f6f1ea"/>`;
  if(S.testaGrande)for(let i=0;i<4;i++){const x=gx(.06+i*.05);extra+=`<path d="M${x},${yt(x)+1} l1.5,-6 l2,6" stroke="${cd}" stroke-width="1.1" fill="none"/>`}
- return `<svg viewBox="0 0 220 120" role="img" aria-label="Disegno: ${f.n}"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cd}"/><stop offset=".5" stop-color="${cf}"/><stop offset="1" stop-color="${cv}"/></linearGradient><clipPath id="${id}c"><path d="${body}"/></clipPath></defs>
- ${fins}<path d="${tail}" fill="${cp}"/><path d="${body}" fill="url(#${id}g)"/><g clip-path="url(#${id}c)">${pat}</g>${head}${extra}<path d="${body}" fill="none" stroke="#1f2a30" stroke-width=".7" opacity=".5"/></svg>`}
+ if(f._geo)return{body,tail,fins,pat,head,extra,L,H,x0,x1,cy,cd,cf,cv,cp,T,Ht,Hp,yt,yb,gx,ex,ey,er,id};
+ const sw=ST==='icona'?1.7:ST==='linea'?1.2:0;const G=x=>sw?`<g stroke="#1f2a30" stroke-width="${sw}" stroke-linejoin="round">${x}</g>`:x;
+ const grad=ST==='icona'?`<stop offset="0" stop-color="${cd}"/><stop offset=".47" stop-color="${cd}"/><stop offset=".48" stop-color="${cf}"/><stop offset="1" stop-color="${cv}"/>`:`<stop offset="0" stop-color="${cd}"/><stop offset=".5" stop-color="${cf}"/><stop offset="1" stop-color="${cv}"/>`;
+ const scal=ST==='tavola'?`<pattern id="${id}s" width="6" height="5" patternUnits="userSpaceOnUse"><path d="M0,5 Q3,0 6,5" fill="none" stroke="#5a4020" stroke-width=".5" opacity=".55"/></pattern>`:'';
+ let callout='';if(ST==='linea'){let n=0;f.pat.forEach(p=>{let px=null,py=null;if(p.t==='macchia'){px=gx(p.x);py=cy+p.y*H}else if(p.t==='fronte'){px=gx(.1);py=yt(gx(.1))+H*.15}else if(p.t==='bandaV'||p.t==='anello'){px=gx(p.x);py=cy-H*.2}else if(p.t==='striscia'){px=gx(.5);py=cy-H*.35}else if(p.t==='bandeV'){px=gx((p.x0+p.x1)/2);py=cy+H*.3}
+  if(px==null)return;n++;const tx=px+(n%2?14:-14),ty=py<cy?6:114;callout+=`<path d="M${px},${py} L${tx},${ty+(ty<cy?4:-4)}" stroke="#e8603c" stroke-width=".8"/><circle cx="${tx}" cy="${ty}" r="5.5" fill="#e8603c"/><text x="${tx}" y="${ty+2.6}" font-size="7.5" font-family="sans-serif" font-weight="700" fill="#fff" text-anchor="middle">${n}</text>`})}
+ const bg=ST==='tavola'?`<rect x="1" y="1" width="218" height="118" rx="4" fill="#f3ead6" stroke="#c9b48c"/><text x="110" y="114" font-size="8" font-family="Georgia,serif" font-style="italic" fill="#6b5333" text-anchor="middle">${f.sci}</text>`:'';
+ return `<svg viewBox="0 0 220 120" role="img" aria-label="Disegno: ${f.n}"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${grad}</linearGradient><clipPath id="${id}c"><path d="${body}"/></clipPath>${scal}</defs>
+ ${bg}${G(fins+`<path d="${tail}" fill="${cp}"/>`)}<path d="${body}" fill="url(#${id}g)"/><g clip-path="url(#${id}c)">${pat}${scal?`<rect x="0" y="0" width="220" height="120" fill="url(#${id}s)"/>`:''}</g>${head}${extra}<path d="${body}" fill="none" stroke="#1f2a30" stroke-width="${sw||.7}" opacity="${sw?1:.5}"/>${callout}</svg>`}
 function drawOld(f){uid++;const id='pz'+uid,[cd,cf,cv,cp]=f.col,R=rnd(f.id),cy=55;
  if(f.forma==='polpo')return polpo(f);if(f.forma==='totano'||f.forma==='calamaro')return calamaro(f);if(f.forma==='seppia')return seppia(f);if(f.forma==='ascia')return ascia(f);
  let x0=22,x1=170,H=19,hk=.6,pk=.26,bk=.95,T=30;
