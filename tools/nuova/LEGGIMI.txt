@@ -1,0 +1,4 @@
+Questi file sono serviti a costruire la nuova veste (dicembre 2026), oggi già dentro index.html.
+Le modifiche future si fanno direttamente su index.html.
+vecchia.html = copia di backup della versione precedente (da non modificare).
+Copia di backup anche nel ramo git "backup-versione-precedente".
