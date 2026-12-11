@@ -2002,7 +2002,7 @@ async function pesciShow(){let P;try{P=await pesciLoad()}catch(e){$('body').inne
  const chips=[['tutti','Tutti'],['stagione','Di stagione ora'],...Object.entries(PESCI_TEC).map(([k,v])=>[k,v])];
  const q=PQ.trim().toLowerCase(),L2=P.filter(x=>(PFILT==='tutti'||(PFILT==='stagione'?x.mesi.includes(m):x.tec.includes(PFILT)))&&(!q||(x.n+' '+x.loc+' '+x.sci).toLowerCase().includes(q)));
  let h=`<div class="top" style="margin-top:10px"><div><h2>Pesci dello Stretto</h2><div class="sub">${P.length} schede con i tratti per riconoscerli</div></div></div>
- <input id="pQ" type="search" placeholder="Cerca: sarago, spinola, Xiphias…" value="${esc(PQ)}" aria-label="Cerca un pesce" style="width:100%;font:16px Barlow,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:10px 0 6px">
+ <input id="pQ" type="search" placeholder="Cerca: sarago, beata, Xiphias…" value="${esc(PQ)}" aria-label="Cerca un pesce" style="width:100%;font:16px Barlow,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:10px 0 6px">
  <div class="pch" style="margin-bottom:8px">${chips.map(([k,v])=>`<button type="button" data-f="${k}" class="${PFILT===k?'on':''}">${v}</button>`).join('')}</div>
  <div class="pgr">${L2.map(x=>`<button type="button" class="pcd" data-id="${x.id}">${disegnaPesce(x)}<b>${x.n}</b><small>${x.loc?esc(x.loc)+' · ':''}<i>${x.sci}</i></small></button>`).join('')||'<p class="sub">Nessun pesce con questi filtri.</p>'}</div>
  <div class="btns" style="margin-top:10px"><button type="button" class="btn" id="pBack">← Consigli di pesca</button></div>
