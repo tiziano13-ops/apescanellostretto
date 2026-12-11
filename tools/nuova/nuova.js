@@ -143,3 +143,6 @@ function radToggle(){if(radPlay){clearInterval(radPlay);radPlay=null;if(RADF.len
 window.radToggle=radToggle;window.radPlaying=()=>!!radPlay;
 map.on('layerremove',e=>{if(e.layer===radarL&&radPlay)radToggle()});
 new MutationObserver(()=>legPUpd()).observe($('tlab'),{childList:true,characterData:true,subtree:true});
+/* --- legende chiudibili: la × le nasconde finché non riaccendi il livello --- */
+[['leg',[torb]],['legP',[pioggiaL,radarL]]].forEach(([id,lys])=>{const el=$(id);if(!el)return;const b=document.createElement('button');b.type='button';b.className='xcl';b.setAttribute('aria-label','Chiudi la legenda');b.textContent='×';
+ b.onclick=()=>el.classList.add('chiusa');el.appendChild(b);map.on('layeradd',e=>{if(lys.includes(e.layer))el.classList.remove('chiusa')})});

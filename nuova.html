@@ -255,6 +255,14 @@ header h1{flex:none}
 .cmk{background:rgba(255,255,255,.95);border-radius:10px;padding:3px 8px;font:600 12px/1.2 Barlow,sans-serif;color:#10232b;box-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;cursor:pointer}
 .cmk b{font-size:15px}.cmk.on{background:#0a4d66;color:#fff}
 #legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}
+/* finestre chiudibili */
+.leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font:400 26px/38px Barlow,sans-serif;color:#5b707a;top:2px;right:2px}
+.leaflet-popup-content{margin-right:40px}
+.xcl{position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;border-radius:9px;background:#eef3f5;color:#10232b;font:400 22px/1 Barlow,sans-serif;cursor:pointer}
+.xcl:focus-visible{outline:3px solid #ff8a5c}
+#leg,#legP{padding-right:46px}
+#leg.chiusa,#legP.chiusa{display:none!important}
+@media(min-width:900px){#leg,#legP{left:232px}}
 </style>
 </head>
 <body>
@@ -1511,7 +1519,7 @@ map.on('click',e=>{const p={n:'Punto scelto',z:inStrait({lat:e.latlng.lat,lon:e.
  if(tmp)tmp.remove();tmp=L.circleMarker(e.latlng,{radius:7,color:'#ff6b4a',weight:3,fillOpacity:0}).addTo(map);
  const zz=zonaAMP(p);const qr=(zz?`<div style="font-size:14px;color:${zz.c}"><b>AMP Capo Milazzo · ${zz.n}</b><br>Pesca subacquea non consentita</div>`:'')+(quickRema(p)||(zz?'':'<div style="font-size:14px">Fuori dallo Stretto: condizioni complete nella scheda qui sotto</div>'));
  const dep=t=>`<div style="font-size:13px;color:#5b707a;margin-top:4px">${esc(t)}</div>`;
- const pop=L.popup({autoPan:true,autoPanPadding:[24,24],closeButton:false,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng).setContent(qr+dep('Cerco la profondità…')).openOn(map);
+ const pop=L.popup({autoPan:true,autoPanPadding:[24,24],closeButton:true,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng).setContent(qr+dep('Cerco la profondità…')).openOn(map);
  depthAt(p).then(d=>{if(map.hasLayer(pop))pop.setContent(qr+dep(depthTxt(d)||'Profondità non disponibile'))});
  showSpot(p)});
 function setSheet(c){$('sheet').className=c;setTimeout(drawRemaFigs,300)}
@@ -1871,6 +1879,9 @@ function radToggle(){if(radPlay){clearInterval(radPlay);radPlay=null;if(RADF.len
 window.radToggle=radToggle;window.radPlaying=()=>!!radPlay;
 map.on('layerremove',e=>{if(e.layer===radarL&&radPlay)radToggle()});
 new MutationObserver(()=>legPUpd()).observe($('tlab'),{childList:true,characterData:true,subtree:true});
+/* --- legende chiudibili: la × le nasconde finché non riaccendi il livello --- */
+[['leg',[torb]],['legP',[pioggiaL,radarL]]].forEach(([id,lys])=>{const el=$(id);if(!el)return;const b=document.createElement('button');b.type='button';b.className='xcl';b.setAttribute('aria-label','Chiudi la legenda');b.textContent='×';
+ b.onclick=()=>el.classList.add('chiusa');el.appendChild(b);map.on('layeradd',e=>{if(lys.includes(e.layer))el.classList.remove('chiusa')})});
 
 refresh();
 /* funzionamento senza rete: service worker (solo su sito https) */

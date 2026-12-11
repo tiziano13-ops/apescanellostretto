@@ -60,3 +60,11 @@ header h1{flex:none}
 .cmk{background:rgba(255,255,255,.95);border-radius:10px;padding:3px 8px;font:600 12px/1.2 Barlow,sans-serif;color:#10232b;box-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;cursor:pointer}
 .cmk b{font-size:15px}.cmk.on{background:#0a4d66;color:#fff}
 #legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}
+/* finestre chiudibili */
+.leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font:400 26px/38px Barlow,sans-serif;color:#5b707a;top:2px;right:2px}
+.leaflet-popup-content{margin-right:40px}
+.xcl{position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;border-radius:9px;background:#eef3f5;color:#10232b;font:400 22px/1 Barlow,sans-serif;cursor:pointer}
+.xcl:focus-visible{outline:3px solid #ff8a5c}
+#leg,#legP{padding-right:46px}
+#leg.chiusa,#legP.chiusa{display:none!important}
+@media(min-width:900px){#leg,#legP{left:232px}}
