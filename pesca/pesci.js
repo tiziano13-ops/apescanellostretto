@@ -88,7 +88,7 @@ const P=[
 {id:'spada',n:'Pesce spada',loc:'pisci spata',sci:'Xiphias gladius',forma:'spada',col:['#3b3a44','#a7a6ae','#e9e8ec','#3b3a44'],coda:'lunata',
  pat:[],
  tratti:['lungo rostro appiattito a spada','grande dorsale a mezzaluna','niente pinne ventrali'],
- hab:'mare aperto; in primavera-estate risale lo Stretto',prof:'0–600 m',stag:'maggio-luglio (passo nello Stretto)',mesi:[5,6,7],tec:['traina'],taglia:'100 cm dalla mandibola alla forca (ICCAT)',simile:[],
+ hab:'mare aperto; in primavera-estate risale lo Stretto',prof:'0–600 m',stag:'maggio-luglio (passo nello Stretto)',mesi:[5,6,7],tec:[],taglia:'100 cm dalla mandibola alla forca (ICCAT)',simile:[],
  note:'Pesca sportiva solo con autorizzazione e nei periodi consentiti. Simbolo dello Stretto: la caccia tradizionale con la feluca e l\'antenna avvistatore si fa ancora tra Ganzirri, Scilla e Bagnara.'},
 {id:'aguglia',n:'Aguglia',loc:'agugghia',sci:'Belone belone',forma:'aguglia',col:['#2f6b5c','#b9d1c8','#eef5f2','#2f6b5c'],coda:'forcuta',
  pat:[{t:'linea',y:-.2,c:'#2f6b5c',w:1.2}],
