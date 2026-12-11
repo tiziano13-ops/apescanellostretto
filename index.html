@@ -1189,7 +1189,7 @@ function pioggiaHTML(){const now=Date.now(),S=rainSeries(now,now+72*3600e3),wet=
  if(tz)out.push(`<div class="piog tz">⚡ <b>Possibili temporali</b> ${tz.t<now+3600e3?'adesso':`dalle ${dn(tz.t)}${hm(tz.t)}`}: meglio non uscire in mare.</div>`);
  if(W.length){const a=W[0];let b=a;for(const x of S){if(x.t<a.t)continue;if(!wet(x)&&x.t>b.t+3600e3)break;if(wet(x))b=x}
   const mx=Math.max(...S.filter(x=>x.t>=a.t&&x.t<=b.t).map(x=>x.mx)),q=a.t<now+3600e3;
-  out.push(`<div class="piog">🌧 ${q?'<b>Piove</b>':`<b>Pioggia ${dn(a.t)}dalle ${hm(a.t)}</b>`} ${q?'fino alle':'alle'} ${dn(b.t+3600e3)!==dn(a.t)?dn(b.t+3600e3):''}${hm(b.t+3600e3)}, ${piogParola(mx)} (fino a ${f(mx,1)} mm/h)</div>`)}
+  out.push(`<div class="piog">🌧 ${q?'<b>Piove</b>':`<b>Pioggia ${dn(a.t)}dalle ${hm(a.t)}</b>`} ${dn(b.t+3600e3)!==dn(a.t)?`fino a ${dn(b.t+3600e3).trim()||'oggi'} alle`:(q?'fino alle':'alle')} ${hm(b.t+3600e3)}, ${piogParola(mx)} (fino a ${f(mx,1)} mm/h)</div>`)}
  else out.push(`<div class="piog no">☀ Niente pioggia prevista nei prossimi 3 giorni</div>`);
  const T=torbida();if(T){T.filter(o=>o.liv).forEach(o=>out.push(`<div class="piog tb">🟤 <b>Acqua ${o.liv===3?'molto torbida':'torbida'}</b> sotto costa, ${o.n}: ${o.liv===1?'soprattutto vicino alle foci delle fiumare':o.liv===2?'per 1–2 giorni':'per 2–3 giorni'} (pioggia caduta: ~${Math.round(o.S)} mm).</div>`));
   T.filter(o=>!o.liv&&o.arr).forEach(o=>out.push(`<div class="piog tb">🟤 Piogge forti in arrivo sulla ${o.n}: dopo, acqua torbida sotto costa.</div>`))}
