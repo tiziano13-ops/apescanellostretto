@@ -98,7 +98,7 @@ aguglia:{top:[[-.2,.002],[-.1,-.003],[0,-.008],[.05,-.022],[.15,-.034],[.3,-.038
  eye:[.04,-.012,.012],bocca:{t:'becco',e:[.0,0]},pett:[[.1,.0],[.16,.005]],ventr:[[.55,.035],[.6,.05]],op:.09,sq:0,coda:{t:'f',su:[1.12,-.07],giu:[1.12,.07],inc:[1.06,0]},
  liv:{dorsoVerde:true,lineaLat:true},D:[{a:.78,b:.92,s:0,r:18,h:[0,0,0,.03,.018],pk:0}],A:[{a:.76,b:.9,s:0,r:20,h:[0,0,0,.03,.018]}]},
 spada:{top:[[-.3,0],[-.15,-.006],[0,-.012],[.04,-.04],[.12,-.085],[.25,-.105],[.42,-.1],[.6,-.08],[.78,-.05],[.92,-.032],[1,-.025]],bot:[[1,.025],[.92,.032],[.78,.055],[.6,.085],[.42,.1],[.25,.1],[.12,.07],[.05,.03],[0,.012],[-.15,.006]],
- eye:[.05,-.03,.018],bocca:{t:'spada',e:[0,0]},pett:[[.12,.06],[.3,.13]],ventr:null,op:.12,sq:0,coda:{t:'l',su:[1.3,-.3],giu:[1.3,.3],inc:[1.06,0]},
+ eye:[.05,-.032,.028],bocca:{t:'spada',e:[0,0]},pett:[[.12,.06],[.3,.13]],ventr:null,op:.12,sq:0,coda:{t:'l',su:[1.3,-.3],giu:[1.3,.3],inc:[1.06,0]},
  liv:{dorsoScuro:true},D:[{a:.16,b:.28,s:0,r:40,h:[0,0,0,.2,.03],pk:0,falce:true},{a:.94,b:.97,s:0,r:4,h:[0,0,0,.035,.02],pk:0}],A:[{a:.66,b:.74,s:0,r:14,h:[0,0,0,.08,.02]}]},
 pappagallo:{top:[[0,.04],[.02,-.03],[.06,-.1],[.13,-.155],[.24,-.18],[.38,-.185],[.54,-.175],[.7,-.14],[.84,-.095],[.93,-.08],[1,-.075]],bot:[[1,.075],[.93,.08],[.84,.1],[.7,.13],[.56,.155],[.42,.17],[.3,.165],[.19,.145],[.1,.11],[.04,.075],[.01,.06]],
  eye:[.12,-.065,.03],bocca:{t:'pappagallo',e:[.05,.045]},pett:[[.27,.04],[.46,.07]],ventr:[[.33,.165],[.41,.24]],op:.25,sq:8,coda:{t:'t',su:[1.15,-.14],giu:[1.15,.14],inc:[1.15,0]},
@@ -118,7 +118,7 @@ lucertola:{top:[[0,.0],[.02,-.03],[.06,-.05],[.12,-.065],[.22,-.075],[.36,-.08],
 tombarello:{top:sc(PAL_T,1.1),bot:sc(PAL_B,1.1),eye:[.1,-.03,.024],bocca:{t:'grande',e:[.09,.02]},pett:[[.25,.02],[.36,.025]],ventr:[[.3,.115],[.34,.15]],op:.24,sq:0,coda:{t:'l',su:[1.27,-.24],giu:[1.27,.24],inc:[1.07,0]},
  liv:{barreTomb:{da:.42,c:'#152838'},corsaletto:true,dorsoScuroT:'#21384d'},pinnule:{n:8,c:null},D:[{a:.3,b:.4,s:10,r:0,h:[.08,.085,.02,0,0],pk:0},{a:.63,b:.7,s:0,r:11,h:[0,0,0,.05,.02],pk:0}],A:[{a:.64,b:.71,s:0,r:13,h:[0,0,0,.045,.02]}]},
 imperiale:{top:[[-.18,0],[-.08,-.005],[0,-.012],[.05,-.04],[.14,-.075],[.28,-.088],[.45,-.085],[.62,-.07],[.8,-.045],[.93,-.028],[1,-.022]],bot:[[1,.022],[.93,.028],[.8,.045],[.62,.07],[.45,.085],[.28,.088],[.14,.072],[.05,.035],[0,.012],[-.08,.005]],
- eye:[.04,-.028,.016],bocca:{t:'spada',e:[0,0]},pett:[[.12,.05],[.26,.09]],ventr:[[.2,.08],[.42,.2]],ventrFilo:true,op:.1,sq:0,coda:{t:'l',su:[1.28,-.24],giu:[1.28,.24],inc:[1.06,0]},
+ eye:[.045,-.03,.024],bocca:{t:'spada',e:[0,0]},pett:[[.12,.05],[.26,.09]],ventr:[[.2,.08],[.42,.2]],ventrFilo:true,op:.1,sq:0,coda:{t:'l',su:[1.28,-.24],giu:[1.28,.24],inc:[1.06,0]},
  liv:{dorsoScuroT:'#1a2e4c',carena:true},D:[{a:.1,b:.82,s:0,r:44,h:[0,0,0,.11,.025],pk:0,falceLunga:true},{a:.92,b:.95,s:0,r:4,h:[0,0,0,.03,.02],pk:0}],A:[{a:.66,b:.74,s:0,r:12,h:[0,0,0,.065,.02]}]},
 carango:{top:[[0,.03],[.03,-.03],[.08,-.08],[.16,-.12],[.27,-.145],[.4,-.15],[.56,-.135],[.72,-.095],[.85,-.05],[.93,-.028],[1,-.024]],bot:[[1,.024],[.93,.028],[.85,.05],[.72,.09],[.56,.125],[.4,.14],[.27,.13],[.16,.105],[.08,.07],[.03,.045],[.008,.032]],
  eye:[.1,-.04,.034],bocca:{t:'grande',e:[.1,.03]},pett:[[.25,.03],[.5,.06]],ventr:[[.3,.13],[.37,.19]],op:.25,sq:3.6,coda:{t:'f',su:[1.3,-.22],giu:[1.3,.22],inc:[1.08,0]},
@@ -214,6 +214,18 @@ function m2(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.
  <g stroke="#2c3a42" stroke-width=".5">${fins}${coda?`<path d="${coda}" fill="${cp}" fill-opacity=".75"/>`:''}</g><g stroke="#2c3a42" opacity=".75">${rays}</g><g stroke="#2c3a42" stroke-width=".4" opacity=".55">${craggi}</g>
  <path d="${body}" fill="url(#${k}g)"/><g clip-path="url(#${k}c)">${liv}<rect width="${W}" height="${H}" fill="url(#${k}s)"/></g><path d="${body}" fill="none" stroke="#2c3a42" stroke-width=".9"/>${op}
  ${ventr?`<path d="${ventr}" fill="${sp.liv.ventraliGialle||cp}" stroke="#2c3a42" stroke-width=".5"/>`:''}${pett?`<path d="${pett}" fill="${cp}" fill-opacity=".85" stroke="#2c3a42" stroke-width=".5"/>`:''}${extra}${eye}${mo}</svg>`}
+
+/* occhi per specie: i iride, i2 bordo/parte scura, p pupilla (frazione del raggio), sup iride scura in alto, rad striature, pal palpebra adiposa, anello */
+const OCCHI={sarago:{i:'#d3d7da',i2:'#7f888e',p:.52,sup:1},pizzuto:{i:'#cdd2d5',i2:'#78828a',p:.52,sup:1},fasciato:{i:'#dad8c6',i2:'#86836b',p:.52,sup:1},sparaglione:{i:'#e6cf72',i2:'#9a8436',p:.52},
+ orata:{i:'#dccb8c',i2:'#9b8a52',p:.55,anello:'#e8b730'},dentice:{i:'#c3ccd8',i2:'#5f7088',p:.6},pagro:{i:'#eab08c',i2:'#b0604a',p:.56},fragolino:{i:'#edc3b6',i2:'#b97f73',p:.6},
+ occhiata:{i:'#e0e3e5',i2:'#8f989e',p:.66,sup:1},salpa:{i:'#f5cf45',i2:'#c38f12',p:.48,rad:1},mormora:{i:'#d6dadc',i2:'#8a9297',p:.55},tanuta:{i:'#9a9a90',i2:'#4f4f48',p:.6},
+ spigola:{i:'#dde1e3',i2:'#959ea3',p:.56},cefalo:{i:'#d4c487',i2:'#8a7a40',p:.55,pal:1},leccia:{i:'#e0e3e4',i2:'#8f989c',p:.6},serra:{i:'#ead785',i2:'#a08936',p:.55},
+ ricciola:{i:'#c49b48',i2:'#5e4a20',p:.6,sup:1},palamita:{i:'#4a5b6c',i2:'#1c2630',p:.72},alletterato:{i:'#4a5b6c',i2:'#1c2630',p:.72},tonno:{i:'#3a4858',i2:'#161d26',p:.74},
+ tombarello:{i:'#4a5b6c',i2:'#1c2630',p:.72},spada:{i:'#4a5a70',i2:'#1e2633',p:.76},imperiale:{i:'#4a5a70',i2:'#1e2633',p:.74},aguglia:{i:'#c6e0d3',i2:'#5f907b',p:.58},
+ lampuga:{i:'#5a6a4a',i2:'#262f1f',p:.66},sgombro:{i:'#46565e',i2:'#1e272c',p:.7,pal:1},suro:{i:'#d3d9dd',i2:'#76838b',p:.62,pal:1},carango:{i:'#d2b25a',i2:'#6e5822',p:.6,pal:1},
+ boga:{i:'#e0e3d8',i2:'#8f9784',p:.6,sup:1},triglia:{i:'#efad5c',i2:'#b05a26',p:.52},scorfano:{i:'#ea8a55',i2:'#9c3a22',p:.46,rad:1},cernia:{i:'#c49a58',i2:'#5e4422',p:.52,rad:1},
+ murena:{i:'#e6eced',i2:'#9fb0b6',p:.5,anello:'#f6f9f9'},grongo:{i:'#d3d8db',i2:'#808a8f',p:.62},tracina:{i:'#aab872',i2:'#55612c',p:.52},pappagallo:{i:'#f3bb4a',i2:'#c04a2c',p:.48,anello:'#d33b2c'},
+ pettine:{i:'#eeac86',i2:'#b25a44',p:.52},castagnola:{i:'#7a6a58',i2:'#33291f',p:.64},lucertola:{i:'#b4ac7a',i2:'#625c38',p:.52,rad:1}};
 /* ========== METODO 1: disegno di dettaglio (contorno lisciato a mano, pinne con membrane, testa con labbra, narici, opercolo) ========== */
 function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.col,W=300,H=150,SL=id==='spada'?160:id==='aguglia'?170:id==='murena'||id==='grongo'?250:185,ox=id==='spada'?W*.03+.3*SL:id==='aguglia'?W*.04+.2*SL:W*.06,oy=H*.5,X=u=>fx(ox+u*SL),Y=v=>fx(oy+v*SL),P=p=>[ox+p[0]*SL,oy+p[1]*SL];
  const yt=u=>interp(sp.top,u),ybA=[...sp.bot].reverse(),yb=u=>interp(ybA,u),k='m1'+id;
@@ -243,7 +255,14 @@ function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.
  let ventr='';if(sp.ventr&&sp.ventrFilo){const[vb,vt]=sp.ventr;ventr=`M${X(vb[0])},${Y(vb[1])} Q${X((vb[0]+vt[0])/2)},${Y(vt[1]-.02)} ${X(vt[0])},${Y(vt[1])} Q${X((vb[0]+vt[0])/2)},${Y(vt[1]-.035)} ${X(vb[0]+.015)},${Y(vb[1])}Z`}
  else if(sp.ventr){const[vb,vt]=sp.ventr;ventr=`M${X(vb[0])},${Y(vb[1])} Q${X(vt[0]-.04)},${Y(vt[1]-.03)} ${X(vt[0])},${Y(vt[1])} Q${X(vt[0]+.01)},${Y(vt[1]-.05)} ${X(vb[0]+.06)},${Y(vb[1]+.005)}Z`}
  const[ex,ey,er]=sp.eye,ER=er*SL;
- const eye=`<circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER*1.25)}" fill="${cd}" opacity=".3"/><circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER)}" fill="#d6c48a"/><circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER)}" fill="none" stroke="#3a3020" stroke-width=".7"/><circle cx="${X(ex+er*.08)}" cy="${Y(ey+er*.04)}" r="${fx(ER*.62)}" fill="#0a0a0a"/><ellipse cx="${X(ex+er*.3)}" cy="${Y(ey-er*.35)}" rx="${fx(ER*.22)}" ry="${fx(ER*.16)}" fill="#fff"/>`;
+ const O=OCCHI[id]||{i:'#d6c48a',i2:'#9a8a52',p:.6},pr=O.p*ER;
+ let eye=`<radialGradient id="${k}ir" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="${O.i}"/><stop offset="1" stop-color="${O.i2||O.i}"/></radialGradient><clipPath id="${k}ic"><circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER)}"/></clipPath>
+ <circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER*1.25)}" fill="${cd}" opacity=".3"/><circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER)}" fill="url(#${k}ir)"/><g clip-path="url(#${k}ic)">`;
+ if(O.sup)eye+=`<ellipse cx="${X(ex)}" cy="${Y(ey-er*.85)}" rx="${fx(ER*1.1)}" ry="${fx(ER*.55)}" fill="#2e3438" opacity=".7"/>`;
+ if(O.rad)for(let i=0;i<14;i++){const a=i/14*Math.PI*2;eye+=`<line x1="${fx(+X(ex)+Math.cos(a)*pr*1.05)}" y1="${fx(+Y(ey)+Math.sin(a)*pr*1.05)}" x2="${fx(+X(ex)+Math.cos(a)*ER*.95)}" y2="${fx(+Y(ey)+Math.sin(a)*ER*.95)}" stroke="${O.i2}" stroke-width="${fx(Math.max(.35,ER*.07))}" opacity=".8"/>`}
+ eye+=`</g>${O.anello?`<circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER*.97)}" fill="none" stroke="${O.anello}" stroke-width="${fx(Math.max(.5,ER*.12))}"/>`:''}<circle cx="${X(ex)}" cy="${Y(ey)}" r="${fx(ER)}" fill="none" stroke="#2a2418" stroke-width=".7"/>
+ <circle cx="${fx(+X(ex)+ER*.06)}" cy="${fx(+Y(ey)+ER*.03)}" r="${fx(pr)}" fill="#070707"/><ellipse cx="${fx(+X(ex)+ER*.3)}" cy="${fx(+Y(ey)-ER*.35)}" rx="${fx(ER*.2)}" ry="${fx(ER*.14)}" fill="#fff"/><circle cx="${fx(+X(ex)-ER*.25)}" cy="${fx(+Y(ey)+ER*.3)}" r="${fx(ER*.07)}" fill="#fff" opacity=".6"/>`;
+ if(O.pal)eye+=`<path d="M${fx(+X(ex)-ER*1.35)},${Y(ey)} Q${fx(+X(ex)-ER*1.1)},${fx(+Y(ey)-ER*1.3)} ${fx(+X(ex)-ER*.35)},${fx(+Y(ey)-ER*1.15)} Q${fx(+X(ex)-ER*.6)},${Y(ey)} ${fx(+X(ex)-ER*.35)},${fx(+Y(ey)+ER*1.15)} Q${fx(+X(ex)-ER*1.1)},${fx(+Y(ey)+ER*1.3)} ${fx(+X(ex)-ER*1.35)},${Y(ey)}Z M${fx(+X(ex)+ER*1.35)},${Y(ey)} Q${fx(+X(ex)+ER*1.1)},${fx(+Y(ey)-ER*1.3)} ${fx(+X(ex)+ER*.4)},${fx(+Y(ey)-ER*1.15)} Q${fx(+X(ex)+ER*.65)},${Y(ey)} ${fx(+X(ex)+ER*.4)},${fx(+Y(ey)+ER*1.15)} Q${fx(+X(ex)+ER*1.1)},${fx(+Y(ey)+ER*1.3)} ${fx(+X(ex)+ER*1.35)},${Y(ey)}Z" fill="#dfeaf0" opacity=".45" stroke="#9fb3bd" stroke-width=".3"/>`;
  const nar=sp.op?`<ellipse cx="${X(ex-er-.025)}" cy="${Y(ey-er*.2)}" rx="${fx(.004*SL)}" ry="${fx(.0026*SL)}" fill="#222"/><ellipse cx="${X(ex-er-.012)}" cy="${Y(ey-er*.4)}" rx="${fx(.0035*SL)}" ry="${fx(.0022*SL)}" fill="#222"/>`:'';
  const bc=sp.bocca,s0=sp.top[0];let mo='';
  if(bc.t==='spessa')mo=`<path d="M${X(s0[0]+.002)},${Y(s0[1]-.006)} Q${X(bc.e[0]*.45)},${Y(bc.e[1]-.018)} ${X(bc.e[0])},${Y(bc.e[1])}" stroke="#333" stroke-width="1.2" fill="none"/><path d="M${X(s0[0]+.003)},${Y(s0[1]+.006)} Q${X(bc.e[0]*.5)},${Y(bc.e[1]+.014)} ${X(bc.e[0])},${Y(bc.e[1])}" stroke="#333" stroke-width="1" fill="none"/>`;
