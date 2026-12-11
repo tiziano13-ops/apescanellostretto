@@ -156,7 +156,70 @@ const P=[
 /* --------- disegno --------- */
 let uid=0;
 function rnd(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-function draw(f){uid++;const id='pz'+uid,[cd,cf,cv,cp]=f.col,R=rnd(f.id),cy=55;
+const SH={"sarago":{"r":0.48,"fh":1.0,"mx":0.36,"ped":0.2,"cod":0.24},"pizzuto":{"r":0.5,"fh":0.35,"mx":0.42,"muso":0.07,"ped":0.2,"cod":0.24},"fasciato":{"r":0.45,"fh":0.95,"mx":0.36,"ped":0.2,"cod":0.24},"sparaglione":{"r":0.52,"fh":1.1,"mx":0.36,"ped":0.2,"cod":0.24,"scala":0.82},"orata":{"r":0.42,"fh":1.3,"mx":0.33,"ped":0.17,"cod":0.26},"dentice":{"r":0.36,"fh":1.35,"mx":0.3,"ped":0.17,"cod":0.26,"occ":0.85},"pagro":{"r":0.4,"fh":1.25,"mx":0.32,"ped":0.17,"cod":0.26},"fragolino":{"r":0.33,"fh":0.75,"mx":0.38,"muso":0.03,"ped":0.18,"cod":0.25},"occhiata":{"r":0.32,"fh":0.7,"mx":0.4,"ped":0.18,"cod":0.3,"occ":1.55,"forca":0.62},"salpa":{"r":0.3,"fh":0.6,"mx":0.42,"ped":0.2,"cod":0.24},"mormora":{"r":0.35,"fh":0.4,"mx":0.42,"muso":0.07,"ped":0.18,"cod":0.25,"boccaGiu":1},"tanuta":{"r":0.42,"fh":0.8,"mx":0.4,"ped":0.2,"cod":0.24},"spigola":{"r":0.24,"fh":0.45,"mx":0.42,"muso":0.03,"ped":0.3,"cod":0.22},"cefalo":{"r":0.22,"fh":0.28,"mx":0.45,"ped":0.32,"cod":0.22,"testaPiatta":1},"leccia":{"r":0.33,"fh":0.55,"mx":0.42,"ped":0.14,"cod":0.3,"forca":0.7},"serra":{"r":0.26,"fh":0.55,"mx":0.42,"ped":0.24,"cod":0.24},"ricciola":{"r":0.29,"fh":0.6,"mx":0.38,"ped":0.16,"cod":0.28,"forca":0.65},"palamita":{"r":0.22,"fh":0.55,"mx":0.4,"ped":0.1,"cod":0.28},"alletterato":{"r":0.27,"fh":0.6,"mx":0.38,"ped":0.09,"cod":0.28},"tonno":{"r":0.29,"fh":0.6,"mx":0.38,"ped":0.08,"cod":0.3},"sgombro":{"r":0.19,"fh":0.5,"mx":0.42,"ped":0.12,"cod":0.24},"suro":{"r":0.24,"fh":0.55,"mx":0.4,"ped":0.15,"cod":0.26,"occ":1.3},"triglia":{"r":0.26,"fh":1.45,"mx":0.3,"ped":0.25,"cod":0.22},"scorfano":{"r":0.34,"fh":0.85,"mx":0.32,"ped":0.3,"cod":0.2,"testaGrande":1},"cernia":{"r":0.33,"fh":0.6,"mx":0.4,"ped":0.32,"cod":0.2,"occ":0.85},"lampuga":{"r":0.26,"fh":1.7,"mx":0.12,"ped":0.12,"cod":0.26},"tracina":{"r":0.19,"fh":0.4,"mx":0.45,"ped":0.3,"cod":0.18}};
+function cub(a,b,c,d,t){const u=1-t;return[u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]]}
+function draw(f){
+ if(!SH[f.id])return drawOld(f).replace('viewBox="0 0 220 110"','viewBox="0 -5 220 120"');
+ uid++;const id='pz'+uid,[cd,cf,cv,cp]=f.col,R=rnd(f.id),S=SH[f.id],cy=60;
+ const r=S.r,cod=S.cod||.24;let L=Math.min(150,64/r);if(S.scala)L*=S.scala;const T=L*cod,ms=S.muso||0,x0=(220-L-T*.85)/2+L*ms*.5,x1=x0+L,H=r*L/2,Hp=H*(S.ped||.2);
+ const nose=[x0,cy+H*(.06+ms*1.5)],top=[x0+L*S.mx,cy-H],pedT=[x1,cy-Hp],pedB=[x1,cy+Hp],bel=[x0+L*Math.max(.32,S.mx+.02),cy+H*(S.testaGrande?.85:.92)],chin=[x0+L*(.05+ms*.6),cy+H*.42];
+ const fh=S.fh,segs=[
+  [nose,[x0+L*(.01+ms*1.4),cy-H*fh*.55],[top[0]-L*(.16+ms),cy-H*(fh>1?1.04:1)],top],
+  [top,[top[0]+L*.22,cy-H],[x1-L*.18,cy-Hp*1.6],pedT],
+  [pedB,[x1-L*.18,cy+Hp*1.6],[bel[0]+L*.22,bel[1]],bel],
+  [bel,[bel[0]-L*.2,bel[1]],[chin[0]+L*.06,cy+H*.72],chin]];
+ const smp=sg=>{const o=[];for(let i=0;i<=40;i++)o.push(cub(sg[0],sg[1],sg[2],sg[3],i/40));return o};
+ const TOP=[...smp(segs[0]),...smp(segs[1])],BOT=[...smp(segs[2]),...smp(segs[3])];
+ const interp=(Pt,x)=>{for(let i=1;i<Pt.length;i++){const a=Pt[i-1],c=Pt[i];if((a[0]-x)*(c[0]-x)<=0&&a[0]!==c[0])return a[1]+(c[1]-a[1])*(x-a[0])/(c[0]-a[0])}return Pt[0][1]};
+ const yt=x=>interp(TOP,x),yb=x=>interp(BOT,x),gx=u=>x0+L*u,P=p=>p.map(v=>v.toFixed(1)).join(',');
+ const body=`M${P(nose)} C${P(segs[0][1])} ${P(segs[0][2])} ${P(top)} C${P(segs[1][1])} ${P(segs[1][2])} ${P(pedT)} L${P(pedB)} C${P(segs[2][1])} ${P(segs[2][2])} ${P(bel)} C${P(segs[3][1])} ${P(segs[3][2])} ${P(chin)} Q${x0-1},${cy+H*.3} ${P(nose)} Z`;
+ const c=f.coda,Ht=Math.max(H*.95,Hp*3.2)+(c==='lunata'?H*.35:0),fo=S.forca||.5;let tail='';
+ if(c==='forcuta')tail=`M${x1-3},${cy-Hp} Q${x1+T*.4},${cy-Ht*.55} ${x1+T},${cy-Ht} Q${x1+T*.75},${cy-Ht*.35} ${x1+T*(1-fo*.55)},${cy} Q${x1+T*.75},${cy+Ht*.35} ${x1+T},${cy+Ht} Q${x1+T*.4},${cy+Ht*.55} ${x1-3},${cy+Hp} Z`;
+ else if(c==='lunata')tail=`M${x1-3},${cy-Hp} Q${x1+T*.3},${cy-Ht*.5} ${x1+T},${cy-Ht} Q${x1+T*.4},${cy} ${x1+T},${cy+Ht} Q${x1+T*.3},${cy+Ht*.5} ${x1-3},${cy+Hp} Z`;
+ else if(c==='tronca')tail=`M${x1-3},${cy-Hp} L${x1+T*.8},${cy-Ht*.75} Q${x1+T*.9},${cy} ${x1+T*.8},${cy+Ht*.75} L${x1-3},${cy+Hp} Z`;
+ else tail=`M${x1-3},${cy-Hp} C${x1+T*1.15},${cy-Ht*.9} ${x1+T*1.15},${cy+Ht*.9} ${x1-3},${cy+Hp} Z`;
+ const fc=cp,H2=Math.min(H,24);
+ const dors=(a,b,h,spine,ret)=>{const pts=[];const N=spine?Math.max(4,Math.round((b-a)*40)):6;for(let i=0;i<=N;i++){const u=a+(b-a)*i/N,x=gx(u),k=spine?(i%2?.72:1):1,prof=ret?(1-.45*i/N):(.55+.45*Math.sin(Math.PI*i/N));pts.push([x+1.5,yt(x)-h*k*prof])}
+  return `M${gx(a)},${yt(gx(a))+4} L${pts.map(P).join(' L')} L${gx(b)},${yt(gx(b))+4} Z`};
+ const anal=(a,b,h)=>{const pts=[];for(let i=0;i<=6;i++){const u=a+(b-a)*i/6,x=gx(u);pts.push([x+2,yb(x)+h*(.45+.55*Math.sin(Math.PI*i/6))])}return `M${gx(a)},${yb(gx(a))-4} L${pts.map(P).join(' L')} L${gx(b)},${yb(gx(b))-4} Z`};
+ let fins='';
+ if(['palamita','alletterato','tonno','sgombro'].includes(f.id)){fins=`<path d="${dors(.3,.47,H2*.55,true,true)}" fill="${fc}"/><path d="${dors(.53,.64,H2*.6,false)}" fill="${fc}"/><path d="${anal(.56,.67,H2*.55)}" fill="${fc}"/>`;
+  const pc=(f.pat.find(p=>p.t==='pinnule')||{}).c||fc;for(let i=0;i<6;i++){const x=gx(.7+i*.048);fins+=`<path d="M${x},${yt(x)+1} l3,-5 l3,5Z M${x},${yb(x)-1} l3,5 l3,-5Z" fill="${pc}"/>`}}
+ else if(['spigola','cefalo','suro','triglia'].includes(f.id))fins=`<path d="${dors(.3,.47,H2*(f.id==='cefalo'?.55:.7),true,true)}" fill="${fc}"/><path d="${dors(.56,.76,H2*.5,false)}" fill="${fc}"/><path d="${anal(.58,.76,H2*.45)}" fill="${fc}"/>`;
+ else if(f.id==='lampuga')fins=`<path d="${dors(.06,.92,H2*.42,false)}" fill="${fc}"/><path d="${anal(.5,.92,H2*.35)}" fill="${fc}"/>`;
+ else if(['leccia','ricciola','serra'].includes(f.id))fins=`<path d="${dors(.3,.4,H2*.35,true,true)}" fill="${fc}"/><path d="${dors(.44,.82,H2*.5,false,true)}" fill="${fc}"/><path d="${anal(.52,.82,H2*.42)}" fill="${fc}"/>`;
+ else if(f.id==='tracina')fins=`<path d="${dors(.22,.34,H2*.7,true,true)}" fill="#151515"/><path d="${dors(.38,.92,H2*.45,false)}" fill="${fc}"/><path d="${anal(.36,.92,H2*.4)}" fill="${fc}"/>`;
+ else{const sc=f.forma==='scorfano'?.85:.45;fins=`<path d="${dors(.27,.6,H2*sc,true,true)}" fill="${fc}"/><path d="${dors(.58,.86,H2*sc*.85,false)}" fill="${fc}"/><path d="${anal(.6,.84,H2*.45)}" fill="${fc}"/>`}
+ fins+=`<path d="M${gx(.3)},${yb(gx(.3))-3} L${gx(.36)},${yb(gx(.36))+H2*.5} L${gx(.4)},${yb(gx(.4))-3} Z" fill="${fc}"/>`;
+ let pat='';
+ for(const p of f.pat){
+  if(p.t==='bandeV'){for(let i=0;i<p.n;i++){const u=p.x0+(p.x1-p.x0)*i/(p.n-1);pat+=`<rect x="${gx(u)-L*p.w/2}" y="0" width="${L*p.w}" height="120" fill="${p.c}" opacity="${p.alt&&i%2?p.alt:.85}"/>`}}
+  if(p.t==='bandaV')pat+=`<rect x="${gx(p.x)-L*p.w/2}" y="0" width="${L*p.w}" height="120" fill="${p.c}"/>${p.bordo?`<rect x="${gx(p.x)-L*p.w/2-2.5}" y="0" width="2" height="120" fill="${p.bordo}"/><rect x="${gx(p.x)+L*p.w/2+.5}" y="0" width="2" height="120" fill="${p.bordo}"/>`:''}`;
+  if(p.t==='anello')pat+=`<rect x="${gx(p.x)-4}" y="0" width="8" height="120" fill="${p.c}"/>`;
+  if(p.t==='righeH'){for(let i=1;i<=p.n;i++){const k=-1+2*i/(p.n+1);pat+=`<path d="M${gx(.08)},${cy+k*H*.8} Q${gx(.5)},${cy+k*H*.95-H*.08} ${x1},${cy+k*Hp}" stroke="${p.c}" stroke-width="${p.w}" fill="none"/>`}}
+  if(p.t==='macchia')pat+=`<ellipse cx="${gx(p.x)}" cy="${cy+p.y*H}" rx="${p.r*Math.min(H,26)}" ry="${p.r*Math.min(H,26)*1.1}" fill="${p.c}"/>`;
+  if(p.t==='fronte')pat+=`<path d="M${gx(.05)},${yt(gx(.05))+H*.33} Q${gx(.1)},${yt(gx(.1))+H*.12} ${gx(.16)},${yt(gx(.16))+H*.3}" stroke="${p.c}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  if(p.t==='puntini'){for(let i=0;i<p.n;i++){let u=.12+R()*.78,v=p.zona==='dorso'?-.85+R()*.6:p.zona==='pettorale'?.15+R()*.4:-.85+R()*1.6;if(p.zona==='pettorale')u=.24+R()*.12;pat+=`<circle cx="${gx(u)}" cy="${cy+v*H}" r="${p.r}" fill="${p.c}"/>`}}
+  if(p.t==='linea')pat+=p.onda?`<path d="M${gx(.18)},${cy-H*.4} Q${gx(.32)},${cy-H*.75} ${gx(.48)},${cy-H*.15} T${x1},${cy}" stroke="${p.c}" stroke-width="${p.w}" fill="none"/>`:`<path d="M${gx(.2)},${cy+p.y*H-H*.3} Q${gx(.5)},${cy+p.y*H-H*.4} ${x1},${cy}" stroke="${p.c}" stroke-width="${p.w}" fill="none"/>`;
+  if(p.t==='striscia')pat+=`<path d="M${gx(.1)},${cy-H*.28} Q${gx(.5)},${cy-H*.4} ${x1},${cy-Hp*.2}" stroke="${p.c}" stroke-width="${H*p.w*2}" fill="none" opacity=".9"/>`;
+  if(p.t==='obliquaOcchio')pat+=`<path d="M${gx(.03)},${cy+H*.05} L${gx(.17)},${cy-H*.95}" stroke="${p.c}" stroke-width="4" opacity=".75"/>`;
+  if(p.t==='oblique'){for(let i=0;i<p.n;i++){const u=.25+i*.07;pat+=p.zona==='fianco'?`<path d="M${gx(u)},${cy+H*.6} L${gx(u+.07)},${cy-H*.6}" stroke="${p.c}" stroke-width="1.8" opacity=".8"/>`:`<path d="M${gx(u)},${cy-H} L${gx(u+.08)},${cy-H*.2}" stroke="${p.c}" stroke-width="2.2"/>`}}
+  if(p.t==='ondeDorso'){for(let i=0;i<9;i++){const u=p.x0+(1-p.x0)*.85*i/9;pat+=`<path d="M${gx(u)},${cy-H} q4,${H*.25} 0,${H*.5} t0,${H*.35}" stroke="${p.c}" stroke-width="1.8" fill="none"/>`}}
+  if(p.t==='chiazze'){for(let i=0;i<p.n;i++){const u=.15+R()*.75,v=-.7+R()*1.3;pat+=`<ellipse cx="${gx(u)}" cy="${cy+v*H}" rx="${3+R()*5}" ry="${2+R()*4}" fill="${p.c}" opacity=".75"/>`}}
+  if(p.t==='scudetti')pat+=`<path d="M${gx(.25)},${cy-H*.3} Q${gx(.45)},${cy-H*.35} ${gx(.55)},${cy} L${x1},${cy}" stroke="${p.c}" stroke-width="3.5" stroke-dasharray="2 1.5" fill="none"/>`;
+ }
+ const occ=S.occ||1,ex=x0+L*(.1+ms*.9+(S.testaGrande?.04:0)),ey=f.id==='tracina'?yt(x0+L*.12)+4:cy-H*(S.testaPiatta?.25:.38),er=Math.min(6.5,(2.4+Math.min(H,26)*.11))*occ;
+ let head=`<path d="M${gx(.22+ms)},${cy-H*.55} Q${gx(.27+ms)},${cy} ${gx(.21+ms)},${cy+H*.55}" stroke="${cd}" stroke-width="1.1" fill="none" opacity=".55"/>`;
+ head+=`<circle cx="${ex}" cy="${ey}" r="${er}" fill="#f4f1e6" stroke="#2a2a2a" stroke-width=".6"/><circle cx="${ex+er*.15}" cy="${ey}" r="${er*.55}" fill="#111"/><circle cx="${ex+er*.35}" cy="${ey-er*.3}" r="${er*.18}" fill="#fff"/>`;
+ const mb=f.bocca||1;head+=S.boccaGiu?`<path d="M${x0+2},${nose[1]+3} q${L*.03},${H*.08} ${L*.06},${H*.02}" stroke="#2a2a2a" stroke-width="1" fill="none"/>`:`<path d="M${x0+1},${nose[1]} q${L*.04*mb},${H*.07*mb} ${L*.08*mb},${H*.01}" stroke="#2a2a2a" stroke-width="1.1" fill="none"/>`;
+ const h2=H2;head+=`<path d="M${gx(.25+ms)},${cy+H*.1} q${h2*.9},${-h2*.2} ${h2*1.5},${h2*.2} q${-h2*.6},${h2*.25} ${-h2*1.5},${-h2*.05}Z" fill="${cp}" opacity=".9"/>`;
+ let extra='';
+ if(f.pat.some(p=>p.t==='barbigli'))extra+=`<path d="M${x0+5},${cy+H*.5} q2,10 -4,14 M${x0+9},${cy+H*.55} q2,10 -2,14" stroke="#e9d9b0" stroke-width="1.6" fill="none"/>`;
+ if(f.pat.some(p=>p.t==='puntecoda'))extra+=`<path d="M${x1+T*.8},${cy-Ht*.9} L${x1+T},${cy-Ht} L${x1+T*.92},${cy-Ht*.75} Z M${x1+T*.8},${cy+Ht*.9} L${x1+T},${cy+Ht} L${x1+T*.92},${cy+Ht*.75} Z" fill="#f6f1ea"/>`;
+ if(S.testaGrande)for(let i=0;i<4;i++){const x=gx(.06+i*.05);extra+=`<path d="M${x},${yt(x)+1} l1.5,-6 l2,6" stroke="${cd}" stroke-width="1.1" fill="none"/>`}
+ return `<svg viewBox="0 0 220 120" role="img" aria-label="Disegno: ${f.n}"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cd}"/><stop offset=".5" stop-color="${cf}"/><stop offset="1" stop-color="${cv}"/></linearGradient><clipPath id="${id}c"><path d="${body}"/></clipPath></defs>
+ ${fins}<path d="${tail}" fill="${cp}"/><path d="${body}" fill="url(#${id}g)"/><g clip-path="url(#${id}c)">${pat}</g>${head}${extra}<path d="${body}" fill="none" stroke="#1f2a30" stroke-width=".7" opacity=".5"/></svg>`}
+function drawOld(f){uid++;const id='pz'+uid,[cd,cf,cv,cp]=f.col,R=rnd(f.id),cy=55;
  if(f.forma==='polpo')return polpo(f);if(f.forma==='totano'||f.forma==='calamaro')return calamaro(f);if(f.forma==='seppia')return seppia(f);if(f.forma==='ascia')return ascia(f);
  let x0=22,x1=170,H=19,hk=.6,pk=.26,bk=.95,T=30;
  const fm=f.forma;
@@ -227,15 +290,15 @@ function draw(f){uid++;const id='pz'+uid,[cd,cf,cv,cp]=f.col,R=rnd(f.id),cy=55;
  return `<svg viewBox="0 0 220 110" role="img" aria-label="Disegno: ${f.n}"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cd}"/><stop offset=".5" stop-color="${cf}"/><stop offset="1" stop-color="${cv}"/></linearGradient><clipPath id="${id}c"><path d="${body}"/></clipPath></defs>
  ${fins}${tail?`<path d="${tail}" fill="${cp}"/>`:''}<path d="${body}" fill="url(#${id}g)"/><g clip-path="url(#${id}c)">${pat}</g>${head}${extra}<path d="${body}" fill="none" stroke="#1f2a30" stroke-width=".7" opacity=".5"/></svg>`}
 function polpo(f){const[a,b,c,d]=f.col;let arms='';for(let i=0;i<8;i++){const x=70+i*12,s=i%2?1:-1;arms+=`<path d="M${x},62 C${x+s*8},80 ${x-s*14},92 ${x+s*6},${100+(i%3)*2} q${s*6},3 ${s*2},-4" stroke="${d}" stroke-width="${7-i*.3}" fill="none" stroke-linecap="round"/>`}
- return `<svg viewBox="0 0 220 110" role="img" aria-label="Disegno: ${f.n}">${arms}<ellipse cx="110" cy="35" rx="34" ry="28" fill="${b}"/><ellipse cx="110" cy="58" rx="44" ry="12" fill="${a}"/><circle cx="96" cy="52" r="4" fill="#f4f1e6"/><rect x="93" y="51" width="6" height="2" fill="#111"/><circle cx="124" cy="52" r="4" fill="#f4f1e6"/><rect x="121" y="51" width="6" height="2" fill="#111"/><ellipse cx="104" cy="28" rx="10" ry="6" fill="${c}" opacity=".35"/></svg>`}
+ return `<svg viewBox="0 -5 220 120" role="img" aria-label="Disegno: ${f.n}">${arms}<ellipse cx="110" cy="35" rx="34" ry="28" fill="${b}"/><ellipse cx="110" cy="58" rx="44" ry="12" fill="${a}"/><circle cx="96" cy="52" r="4" fill="#f4f1e6"/><rect x="93" y="51" width="6" height="2" fill="#111"/><circle cx="124" cy="52" r="4" fill="#f4f1e6"/><rect x="121" y="51" width="6" height="2" fill="#111"/><ellipse cx="104" cy="28" rx="10" ry="6" fill="${c}" opacity=".35"/></svg>`}
 function calamaro(f){const[a,b,c,d]=f.col,tot=f.forma==='totano';const fin=tot?`<path d="M30,55 L52,30 L64,55 L52,80 Z" fill="${a}"/>`:`<path d="M24,55 L70,34 L108,50 L108,60 L70,76 Z" fill="${a}" opacity=".85"/>`;
  let arms='';for(let i=0;i<8;i++){const y=48+i*2;arms+=`<path d="M160,${y} Q182,${y+(i-4)*1.5} 196,${y+(i-4)*3}" stroke="${d}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
  arms+=`<path d="M160,52 Q195,40 214,46" stroke="${d}" stroke-width="1.6" fill="none"/><path d="M160,58 Q195,70 214,64" stroke="${d}" stroke-width="1.6" fill="none"/>`;
- return `<svg viewBox="0 0 220 110" role="img" aria-label="Disegno: ${f.n}">${fin}${arms}<path d="M36,55 C60,${tot?38:42} 120,40 150,44 L162,46 L162,64 L150,66 C120,70 60,${tot?72:68} 36,55 Z" fill="${b}"/>${Array.from({length:22},(_,i)=>`<circle cx="${50+i*5}" cy="${50+((i*7)%9)}" r="1.4" fill="${a}" opacity=".7"/>`).join('')}<circle cx="156" cy="53" r="4.5" fill="#f4f1e6"/><circle cx="157" cy="53" r="2.4" fill="#111"/></svg>`}
+ return `<svg viewBox="0 -5 220 120" role="img" aria-label="Disegno: ${f.n}">${fin}${arms}<path d="M36,55 C60,${tot?38:42} 120,40 150,44 L162,46 L162,64 L150,66 C120,70 60,${tot?72:68} 36,55 Z" fill="${b}"/>${Array.from({length:22},(_,i)=>`<circle cx="${50+i*5}" cy="${50+((i*7)%9)}" r="1.4" fill="${a}" opacity=".7"/>`).join('')}<circle cx="156" cy="53" r="4.5" fill="#f4f1e6"/><circle cx="157" cy="53" r="2.4" fill="#111"/></svg>`}
 function seppia(f){const[a,b,c,d]=f.col;let z='';for(let i=0;i<9;i++)z+=`<path d="M${60+i*10},38 q4,8 0,16" stroke="${d}" stroke-width="2.4" fill="none"/>`;
  let arms='';for(let i=0;i<8;i++)arms+=`<path d="M160,${50+i*1.6} Q174,${50+(i-4)*2.5} 184,${52+(i-4)*4}" stroke="${a}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
- return `<svg viewBox="0 0 220 110" role="img" aria-label="Disegno: ${f.n}">${arms}<ellipse cx="102" cy="55" rx="66" ry="30" fill="${c}"/><ellipse cx="102" cy="55" rx="60" ry="24" fill="${b}"/>${z}<circle cx="150" cy="50" r="5" fill="#f4f1e6"/><path d="M147,51 q3,3 6,0" stroke="#111" stroke-width="2" fill="none"/></svg>`}
+ return `<svg viewBox="0 -5 220 120" role="img" aria-label="Disegno: ${f.n}">${arms}<ellipse cx="102" cy="55" rx="66" ry="30" fill="${c}"/><ellipse cx="102" cy="55" rx="60" ry="24" fill="${b}"/>${z}<circle cx="150" cy="50" r="5" fill="#f4f1e6"/><path d="M147,51 q3,3 6,0" stroke="#111" stroke-width="2" fill="none"/></svg>`}
 function ascia(f){const[a,b,c]=f.col;let ph='';for(let i=0;i<10;i++)ph+=`<circle cx="${80+i*7}" cy="${86-Math.abs(i-4)*1.2}" r="2" fill="#8fd3ff" stroke="#2b6c99" stroke-width=".6"/>`;
- return `<svg viewBox="0 0 220 110" role="img" aria-label="Disegno: ${f.n}"><path d="M150,50 L178,36 L172,52 L178,68 L150,58 Z" fill="${a}"/><path d="M70,26 L120,20 L152,48 L150,60 L130,92 L78,92 L66,60 Z" fill="${b}" stroke="#4a5a66" stroke-width=".8"/><path d="M70,26 L120,20 L118,34 L72,40 Z" fill="${a}"/>${ph}<circle cx="82" cy="36" r="7" fill="#f4f1e6" stroke="#333" stroke-width=".6"/><circle cx="82" cy="34" r="4" fill="#111"/><path d="M66,52 l8,4" stroke="#333" stroke-width="1"/></svg>`}
+ return `<svg viewBox="0 -5 220 120" role="img" aria-label="Disegno: ${f.n}"><path d="M150,50 L178,36 L172,52 L178,68 L150,58 Z" fill="${a}"/><path d="M70,26 L120,20 L152,48 L150,60 L130,92 L78,92 L66,60 Z" fill="${b}" stroke="#4a5a66" stroke-width=".8"/><path d="M70,26 L120,20 L118,34 L72,40 Z" fill="${a}"/>${ph}<circle cx="82" cy="36" r="7" fill="#f4f1e6" stroke="#333" stroke-width=".6"/><circle cx="82" cy="34" r="4" fill="#111"/><path d="M66,52 l8,4" stroke="#333" stroke-width="1"/></svg>`}
 window.PESCI=P;window.PESCI_TEC=TEC;window.disegnaPesce=draw;
 })();
