@@ -573,10 +573,12 @@ function allerteHTML(){const G=allerteGiorni();if(!G)return'';const out=[];
 async function loadEns(){try{let j=null;try{const c=JSON.parse(localStorage.getItem('ens_v1')||'null');if(c&&Date.now()-c.t<3600e3)j=c.j}catch(e){}
  if(!j){j=await (await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${CEN.lat}&longitude=${CEN.lon}&hourly=precipitation,cape&models=icon_eu,ecmwf_ifs025&forecast_days=4&timezone=UTC`)).json();try{localStorage.setItem('ens_v1',JSON.stringify({t:Date.now(),j}))}catch(e){}}
  const h=j.hourly,T=h.time.map(s=>Date.parse(s+'Z')),ks=Object.keys(h).filter(k=>k.startsWith('precipitation')),W=[],t0=Math.floor(Date.now()/(3*3600e3))*3*3600e3;
- for(let w=0;w<24;w++){const a=t0+w*3*3600e3,b=a+3*3600e3,idx=T.map((t,i)=>t>=a&&t<b?i:-1).filter(i=>i>=0);if(!idx.length)break;let n=0,r=0,rf=0,tz=0;
-  ks.forEach(k=>{const vals=idx.map(i=>h[k][i]).filter(v=>v!=null);if(!vals.length)return;const sum=vals.reduce((x,y)=>x+y,0),ck=k.replace('precipitation','cape'),cp=Math.max(0,...idx.map(i=>h[ck]?h[ck][i]:0).filter(v=>v!=null));
-   n++;if(sum>=.3)r++;if(sum>=3)rf++;if(cp>=500&&sum>=1)tz++});
-  if(n)W.push({a,p:r/n,pf:rf/n,pt:tz/n,n})}
+ /* ICON-EU (7 km) vede meglio lo Stretto di ECMWF (25 km, che "bagna" anche le montagne): nelle prime 48 ore pesa 3 a 1, poi alla pari */
+ for(let w=0;w<24;w++){const a=t0+w*3*3600e3,b=a+3*3600e3,idx=T.map((t,i)=>t>=a&&t<b?i:-1).filter(i=>i>=0);if(!idx.length)break;const S={eu:[0,0,0,0],ec:[0,0,0,0]};
+  ks.forEach(k=>{const vals=idx.map(i=>h[k][i]).filter(v=>v!=null);if(!vals.length)return;const sum=vals.reduce((x,y)=>x+y,0),ck=k.replace('precipitation','cape'),cp=Math.max(0,...idx.map(i=>h[ck]?h[ck][i]:0).filter(v=>v!=null)),o=S[/icon/.test(k)?'eu':'ec'];
+   o[0]++;if(sum>=.5)o[1]++;if(sum>=3)o[2]++;if(cp>=500&&sum>=1)o[3]++});
+  const we=a-Date.now()<48*3600e3?.75:.5,fr=(o,i)=>o[0]?o[i]/o[0]:null,mix=i=>{const e=fr(S.eu,i),c=fr(S.ec,i);return e==null?c:c==null?e:we*e+(1-we)*c};
+  if(S.eu[0]||S.ec[0])W.push({a,p:mix(1),pf:mix(2),pt:mix(3),n:S.eu[0]+S.ec[0]})}
  ENS=W}catch(e){ENS=null}avvisiUpd()}
 function ensHTML(){if(!ENS||!ENS.length)return'';const now=Date.now(),W=ENS.filter(w=>w.a+3*3600e3>now).slice(0,8);if(!W.length)return'';
  const pc=v=>Math.round(v*100/5)*5;
