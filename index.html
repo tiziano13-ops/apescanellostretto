@@ -270,6 +270,8 @@ header h1{flex:none}
 .pul{margin:4px 0 0;padding-left:20px;font-size:14.5px;line-height:1.45}
 .mesi{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:10px}.mesi span{font-size:11px;text-align:center;padding:4px 0;border-radius:5px;background:#eef2f3;color:#8a9aa0}.mesi span.on{background:#cfe8d9;color:#1f6b45;font-weight:700}.mesi span.ora{outline:2px solid var(--sea)}
 @media(max-width:600px){header h1{flex:1 1 auto;min-width:0;font-size:15px;overflow:hidden}header h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seg{margin-left:0;flex:none}.seg button{padding:0 7px;font-size:13.5px}}
+.pql{display:grid;gap:6px;margin:6px 0 8px}.pq{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.pq svg{width:96px;height:48px;flex:none}.pq b{font-size:15px}.pq i{color:var(--sea);font-size:13px}.pq small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
 #legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}
 /* finestre chiudibili */
 .leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font:400 26px/38px Barlow,sans-serif;color:#5b707a;top:2px;right:2px}
@@ -1968,15 +1970,30 @@ function tecCard(p,s,t,nota){const r=rowAt(s,Date.now()),c=pCtx(p,s,r),v=valuta(
 function pescaBind(){$('body').querySelectorAll('[data-pesce]').forEach(b=>b.onclick=()=>pesceShow(b.dataset.pesce,'consigli'));if($('pDb'))$('pDb').onclick=()=>pesciShow();
  if($('pRif'))$('pRif').onchange=e=>{PRIF=e.target.value;try{localStorage.setItem('pescaRif',PRIF)}catch(x){}pescaShow()};if($('pBack'))$('pBack').onclick=()=>{sel=null;pescaShow()};
  if($('pFull'))$('pFull').onclick=()=>{SHOWFULL=true;showSpot(sel)}}
+/* pesci possibili in un punto: mese, fondale, distanza da riva, tecniche praticabili lì */
+const PELAG=/acque libere|mare aperto|superficie|al largo/;
+function profRange(x){const m=String(x.prof||'').match(/(\d+)\s*[–-]\s*(\d+)/);return m?[+m[1],+m[2]]:null}
+function pesciQui(z,riva,tecOk){const P=window.PESCI||[],m=new Date().getMonth()+1,out=[];
+ for(const x of P){const pel=PELAG.test(x.hab)||['tonno','spada'].includes(x.forma),pr=profRange(x),tq=x.tec.filter(t=>tecOk.includes(t));
+  if(!tq.length)continue;let ok=true,why=[];
+  if(pel){if(z!=null&&z<4){ok=false}else why.push('passa al largo e in superficie')}
+  else if(pr&&z!=null){if(z>pr[1]*1.1||z<pr[0]*.5-1)ok=false;else why.push(`vive fra ${pr[0]} e ${pr[1]} m`)}
+  if(!ok)continue;const st=x.mesi.includes(m);
+  out.push({x,sc:(st?2:0)+(pr&&z!=null&&!pel?1:0)+tq.length*.2,st,why:[st?'di stagione adesso':'fuori stagione',...why,'si pesca con '+tq.map(t=>(window.PESCI_TEC||{})[t]||t).join(', ').toLowerCase()]})}
+ return out.sort((a,b)=>b.sc-a.sc)}
+function pesciQuiHTML(z,riva,tecOk){const L=pesciQui(z,riva,tecOk),S=L.filter(o=>o.st).slice(0,8),F=L.filter(o=>!o.st).slice(0,4);if(!L.length)return'';
+ const card=o=>`<button type="button" class="pq" data-pesce="${o.x.id}">${disegnaPesce(o.x)}<span><b>${o.x.n}</b>${o.x.loc?` <i>${esc(o.x.loc)}</i>`:''}<small>${o.why.join(' · ')}</small></span></button>`;
+ return `<h3>Pesci possibili qui adesso</h3><div class="pql">${S.map(card).join('')||'<p class="sub">Nessuna specie di stagione adatta a questo fondale.</p>'}</div>${F.length?`<details class="sec"><summary>Anche qui, ma fuori stagione<span class="hint">${F.length}</span></summary><div class="in"><div class="pql">${F.map(card).join('')}</div></div></details>`:''}`}
 const regoleNota=`<p class="note">Consigli calcolati con regole iniziali (vento, onda, rema, torbidità, luna, ora del giorno): vanno verificati con chi pesca nello Stretto. Valgono sempre le ordinanze della Capitaneria. Pesca sportiva: massimo 5 kg di pescato a persona al giorno (salvo un singolo pesce più pesante); in apnea almeno 500 m dalle spiagge frequentate e boa segnasub.</p>`;
 async function pescaShow(){if(MODE!=='pesca')return;sel=null;await pesciLoad().catch(()=>null);if(MODE!=='pesca'||sel)return;
  const ref=SPOTS.filter(p=>inStrait(p)),cur=ref.find(p=>p.n===PRIF)||ref.find(p=>/Paradiso/.test(p.n))||ref[0],s=cur&&data.get(key(cur));
  let h=`<div id="nv">${$('nvT').innerHTML}</div><div class="top" style="margin-top:10px"><div><h2>Pesca</h2><div class="sub">Quale tecnica conviene con il meteo e il mare previsti. <b>Tocca un punto della mappa</b> per i consigli su quel punto.</div></div></div>
  <label class="sub" style="display:flex;align-items:center;gap:8px;margin:10px 0">Zona<select id="pRif" style="flex:1;font:600 15px Barlow,sans-serif;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:#fff">${ref.map(p=>`<option${p===cur?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`;
+ h+=`<form id="pCerca" style="display:flex;gap:6px;margin:0 0 10px"><input id="pCq" type="search" placeholder="Cerca un pesce: orata, beata, totano…" aria-label="Cerca un pesce" style="flex:1;font:16px Barlow,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px"><button class="btn p" type="submit">Cerca</button></form>`;
  h+=lunaStrip().replace('id="lunaB"','id="lunaP"');
  h+=s?TECN.map(t=>tecCard(cur,s,t)).join(''):'<p class="sub">Previsioni in caricamento…</p>';
  h+=`<button type="button" class="btn p" id="pDb" style="width:100%;margin:6px 0 4px">Pesci dello Stretto · ${window.PESCI?window.PESCI.length:''} schede</button>`+regoleNota;
- $('body').innerHTML=h;pescaBind();if($('lunaP'))$('lunaP').onclick=()=>{$('body').insertAdjacentHTML('afterbegin','');const d=document.createElement('div');d.innerHTML=moonCard();$('lunaP').replaceWith(d.firstChild)}}
+ $('body').innerHTML=h;pescaBind();if($('pCerca'))$('pCerca').onsubmit=e=>{e.preventDefault();const q=$('pCq').value.trim().toLowerCase();if(!q)return;const P=window.PESCI||[],hit=P.filter(x=>(x.n+' '+x.loc+' '+x.sci).toLowerCase().includes(q));if(hit.length===1)pesceShow(hit[0].id,'consigli');else{PQ=q;PFILT='tutti';pesciShow()}};if($('lunaP'))$('lunaP').onclick=()=>{$('body').insertAdjacentHTML('afterbegin','');const d=document.createElement('div');d.innerHTML=moonCard();$('lunaP').replaceWith(d.firstChild)}}
 async function pescaPunto(p){sel=p;setSheet('');await pesciLoad().catch(()=>null);
  let s=data.get(key(p));$('body').innerHTML=`<h2 style="margin-top:10px">Pesca qui</h2><p class="sub">Controllo fondale, distanza da riva e condizioni…</p>`;
  if(!s){try{s=applyRema(p,applyCanale(p,(await load([p]))[0]));data.set(key(p),s)}catch(e){$('body').innerHTML=`<div class="err">Errore: ${esc(e.message)}</div>`;return}}
@@ -1992,7 +2009,10 @@ async function pescaPunto(p){sel=p;setSheet('');await pesciLoad().catch(()=>null
  const lv=t=>{const r=rowAt(s,Date.now());return((t.id==='apnea'&&(amp||(z!=null&&z>25)))||(t.id==='bolentino'&&z!=null&&z>150))?-1:valuta(t.id,r,pCtx(p,s,r)).lv};
  const ord=[...lista].sort((a,b)=>lv(b)-lv(a));
  let h=`<div class="top" style="margin-top:10px"><div><h2>Pesca qui</h2><div class="sub">${esc(p.n||'Punto scelto')} · ${depthTxt(d)||'fondale non disponibile'} · ${dove}</div></div></div>`;
+ const tecOk=lista.filter(t=>lv(t)>=0).map(t=>t.id).concat(riva?['scogli','spinning','surf']:[]);
+ const PQH=pesciQuiHTML(z,riva,[...new Set(tecOk)]);
  h+=ord.map(t=>lv(t)<0?`<div class="tq" style="border-left-color:#8a9aa0;opacity:.75"><div class="tqh"><b>${t.n}</b><span class="lvb" style="background:#eef1f2;color:#5b707a">Non qui</span></div><div class="tqx">${nota(t)}</div></div>`:tecCard(p,s,t,nota(t))).join('');
+ h+=PQH;
  h+=`<div class="btns" style="margin-top:8px"><button type="button" class="btn" id="pBack">← Consigli generali</button><button type="button" class="btn" id="pFull">Meteo e mare di questo punto</button><button type="button" class="btn p" id="pDb">Pesci dello Stretto</button></div>`+regoleNota;
  $('body').innerHTML=h;pescaBind()}
 /* --- schede dei pesci --- */
@@ -2011,6 +2031,14 @@ async function pesciShow(){let P;try{P=await pesciLoad()}catch(e){$('body').inne
  $('body').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{PFILT=b.dataset.f;pesciShow()});
  $('body').querySelectorAll('.pcd').forEach(b=>b.onclick=()=>pesceShow(b.dataset.id,'lista'));
  const qi=$('pQ');qi.oninput=()=>{PQ=qi.value;clearTimeout(qi._t);qi._t=setTimeout(()=>{pesciShow();const n=$('pQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)}}
+/* dove e quando cercare una specie nei prossimi 2 giorni: spot dello Stretto × tecniche della specie */
+function dovePesce(x){if(!x.tec.length)return'';const m=new Date().getMonth()+1,st=x.mesi.includes(m),res=[];
+ for(const p of SPOTS.filter(q=>inStrait(q))){const s=data.get(key(p));if(!s)continue;for(const t of x.tec){const W=finestre(p,s,t);if(W.best>=2&&W.w.length)res.push({p,t,best:W.best,w:W.w[0]})}}
+ res.sort((a,b)=>b.best-a.best||a.w.a-b.w.a);const seen=new Set(),top=[];for(const r of res){if(seen.has(r.p.n))continue;seen.add(r.p.n);top.push(r);if(top.length>=5)break}
+ const TT=window.PESCI_TEC||{};
+ return `<h3>Dove e quando cercarlo · prossime 48 ore</h3>${st?'':`<p class="sub" style="color:#8a3b1c">Fuori stagione adesso: è poco probabile incontrarlo.</p>`}
+ ${top.length?`<div class="list">${top.map(r=>`<button type="button" class="row" data-spot="${esc(r.p.n)}"><span class="dot" style="background:${LVC[r.best]}"></span><span class="n">${esc(r.p.n)}<span class="z">${TT[r.t]||r.t} · ${LV[r.best].toLowerCase()} ${quandoW(r.w)}</span></span><span class="k">›</span></button>`).join('')}</div>`
+ :'<p class="sub">Nelle prossime 48 ore nessuno spot dello Stretto ha condizioni buone per le tecniche adatte a questa specie.</p>'}`}
 async function pesceShow(id,from){const P=await pesciLoad().catch(()=>null);if(!P)return;const x=P.find(y=>y.id===id);if(!x)return;if(innerWidth<900)setSheet('big');
  const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],m=new Date().getMonth()+1;
  let h=`<div class="pdet">${disegnaPesce(x)}</div><h2>${x.n}</h2><div class="sub">${x.loc?`<b>${esc(x.loc)}</b> · `:''}<i>${x.sci}</i></div>
@@ -2019,9 +2047,10 @@ async function pesceShow(id,from){const P=await pesciLoad().catch(()=>null);if(!
  <div class="mesi">${MESI.map((n,i)=>`<span class="${x.mesi.includes(i+1)?'on':''}${i+1===m?' ora':''}">${n}</span>`).join('')}</div>
  ${x.tec.length?`<h3>Come si pesca</h3><div class="pch">${x.tec.map(t=>`<span class="tg">${PESCI_TEC[t]}</span>`).join('')}</div>`:''}
  ${x.simile.length?`<h3>Da non confondere con</h3><div class="pch">${x.simile.map(s=>{const y=P.find(q=>q.id===s);return y?`<button type="button" data-pesce="${y.id}">${y.n}</button>`:''}).join('')}</div>`:''}
- ${x.note?`<p class="card" style="font-size:14px;margin-top:10px">${x.note}</p>`:''}
+ ${x.note?`<p class="card" style="font-size:14px;margin-top:10px">${x.note}</p>`:''}${dovePesce(x)}
  <div class="btns" style="margin-top:10px"><button type="button" class="btn" id="pBackL">← ${from==='lista'?'Tutti i pesci':'Indietro'}</button></div>`;
  $('body').innerHTML=h;$('body').scrollTop=0;$('body').querySelectorAll('[data-pesce]').forEach(b=>b.onclick=()=>pesceShow(b.dataset.pesce,from));
+ $('body').querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{const p=SPOTS.find(q=>q.n===b.dataset.spot);if(p){map.setView([p.lat,p.lon],13);pescaPunto(p)}});
  $('pBackL').onclick=()=>{if(from==='lista')pesciShow();else sel?pescaPunto(sel):pescaShow()}}
 
 refresh();
