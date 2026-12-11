@@ -16,10 +16,11 @@ jobs:
       - name: Registro precedente
         run: |
           mkdir -p out
-          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; git show FETCH_HEAD:pioggia.json > out/prev_pioggia.json 2>/dev/null || true; git show FETCH_HEAD:correnti.json > out/prev_correnti.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
+          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:ispra_log.json > out/ispra_log.json 2>/dev/null || true; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; git show FETCH_HEAD:pioggia.json > out/prev_pioggia.json 2>/dev/null || true; git show FETCH_HEAD:correnti.json > out/prev_correnti.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
       - name: Misure e confronto con i modelli
         env:
           MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
+          ISPRA_RUN: ${{ github.event_name == 'schedule' && '1' || '0' }}
         run: |
           # se una fonte non risponde, si ripubblicano le ultime osservazioni buone invece di fallire
           python3 tools/osserva.py out || { echo "::warning::osservazioni non aggiornate (fonte non raggiungibile)"; if [ -f out/prev_obs.json ]; then cp out/prev_obs.json out/obs.json; fi; }

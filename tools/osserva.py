@@ -129,7 +129,16 @@ ispra = {}
 def _num(v):
     m = re.search(r'-?\d+(?:\.\d+)?', v or '')
     return float(m.group()) if m else None
-ISPRA_ON = False  # sospeso il 4/12/2026: ISPRA ha chiesto URL, modalità e IP prima di autorizzare il download
+# Autorizzato da ISPRA l'11/12/2026 alle condizioni: nessuna eccezione su WAF/firewall, solo le stazioni e la frequenza
+# dichiarate (Messina e Reggio, ogni 30 minuti) con lo User-Agent identificativo, interruzione possibile senza preavviso.
+# Per restare nella frequenza dichiarata si legge SOLO nei giri programmati (non in quelli lanciati a mano).
+ISPRA_ON = os.environ.get('ISPRA_RUN') == '1'
+try:
+    _pi = json.load(open(f'{OUT}/prev_obs.json')).get('ispra', {})
+except Exception:
+    _pi = {}
+if not ISPRA_ON:
+    ispra = {k: v for k, v in _pi.items() if 'err' not in v}
 for key, (sid, name) in (ISPRA.items() if ISPRA_ON else []):
     try:
         cj = http.cookiejar.CookieJar()
@@ -158,6 +167,17 @@ for key, (sid, name) in (ISPRA.items() if ISPRA_ON else []):
     time.sleep(3)
 
 json.dump(log, open(f'{OUT}/obs_log.json', 'w'), separators=(',', ':'))
+# storico nostro delle misure ISPRA (una riga per stazione e orario, senza doppioni)
+try:
+    il = json.load(open(f'{OUT}/ispra_log.json'))
+except Exception:
+    il = []
+seen = {(e['s'], e['t']) for e in il}
+for k, v in ispra.items():
+    if 'err' in v or (k, v['t']) in seen:
+        continue
+    il.append({'s': k, 't': v['t'], **{q: v[q] for q in ('lev', 'tw', 'ta', 'p', 'wd', 'ws') if v.get(q) is not None}})
+json.dump(il, open(f'{OUT}/ispra_log.json', 'w'), separators=(',', ':'))
 json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'ispra': ispra, 'stats': stats},
           open(f'{OUT}/obs.json', 'w'), ensure_ascii=False, indent=1)
 print(json.dumps({'metar': metar, 'mod': mod, 'stats': stats}, ensure_ascii=False))
