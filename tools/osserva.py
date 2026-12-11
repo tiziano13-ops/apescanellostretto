@@ -1,6 +1,6 @@
 """Raccolta automatica delle osservazioni (gira su GitHub ogni 30 minuti).
 Fonti pubbliche: METAR dell'aeroporto di Reggio Calabria (NOAA) e previsioni Open-Meteo (ICON-2I, ECMWF, ICON-EU).
-Confronta modelli e misura e tiene un registro di 90 giorni: ne ricava l'affidabilità di ciascun modello nello Stretto."""
+Confronta modelli e misura e tiene un registro di 90 giorni (statistiche) e un archivio completo mese per mese (cartella archivio/): ne ricava l'affidabilità di ciascun modello nello Stretto."""
 import json, math, re, sys, urllib.request, datetime as dt
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 LICR = (38.0712, 15.6516)
@@ -101,10 +101,13 @@ if tok:
             pick = lambda *ks: next((d[k] for k in ks if isinstance(d, dict) and d.get(k) not in (None, '')), None)
             wd, ws = pick('wind_direction_degree', 'wind_direction', 'wind_dir'), pick('wind_speed', 'wind_speed_kmh')
             gs = pick('wind_gust', 'wind_gust_kmh', 'gust')
+            tt, rr, pp = pick('temperature', 'temp'), pick('daily_rain', 'rain_daily', 'rain'), pick('smlp', 'pressure', 'pressure_msl')
             mnw[code] = {'name': name, 't': pick('observation_time_utc', 'observation_time_local', 'observation_time', 'date'),
                          'wd': float(wd) if wd is not None else None,
                          'ws': round(float(ws) / 1.852, 1) if ws is not None else None,  # km/h -> nodi
                          'gust': round(float(gs) / 1.852, 1) if gs is not None else None,
+                         'ta': float(tt) if tt is not None else None, 'rain': float(rr) if rr is not None else None,
+                         'p': float(pp) if pp is not None else None,
                          'lat': pick('latitude'), 'lon': pick('longitude')}
             if isinstance(d, dict) and d.get('error'):
                 mnw[code] = {'name': name, 'err': str(d.get('message') or d.get('error'))[:200]}
@@ -178,6 +181,43 @@ for k, v in ispra.items():
         continue
     il.append({'s': k, 't': v['t'], **{q: v[q] for q in ('lev', 'tw', 'ta', 'p', 'wd', 'ws') if v.get(q) is not None}})
 json.dump(il, open(f'{OUT}/ispra_log.json', 'w'), separators=(',', ':'))
+# --- ARCHIVIO di tutto (un file al mese, una riga ogni giro): misure di ogni stazione + cosa dicevano i modelli
+#     nello stesso posto alla stessa ora. Serve a capire, con il tempo, dove e quando i modelli sbagliano nello Stretto
+#     (per direzione del vento, ora del giorno, stagione) e a correggerli.
+try:
+    now = dt.datetime.now(dt.timezone.utc)
+    slot = now.replace(minute=0 if now.minute < 30 else 30, second=0, microsecond=0)
+    PTS = {'LICR': LICR, 'ME': (38.1958, 15.5638), 'RC': (38.1214, 15.6514)}
+    for c, v in mnw.items():
+        if v.get('lat') and v.get('lon'):
+            PTS[c] = (float(v['lat']), float(v['lon']))
+    names = list(PTS)
+    qa = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(str(PTS[n][0]) for n in names) + '&longitude=' + ','.join(str(PTS[n][1]) for n in names) +
+          '&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,pressure_msl,precipitation&models=italia_meteo_arpae_icon_2i,ecmwf_ifs'
+          '&wind_speed_unit=kn&timezone=UTC&past_days=1&forecast_days=1')
+    js = json.loads(get(qa))
+    js = js if isinstance(js, list) else [js]
+    hk = (slot + dt.timedelta(minutes=30 if slot.minute == 30 else 0)).strftime('%Y-%m-%dT%H:00')
+    modp = {}
+    for n, d in zip(names, js):
+        h = d['hourly']
+        if hk not in h['time']:
+            continue
+        i = h['time'].index(hk)
+        modp[n] = {mk: [h.get(f'{var}_{mn}', [None] * (i + 1))[i] for var in ('wind_direction_10m', 'wind_speed_10m', 'wind_gusts_10m', 'temperature_2m', 'pressure_msl', 'precipitation')]
+                   for mk, mn in (('i2', 'italia_meteo_arpae_icon_2i'), ('ec', 'ecmwf_ifs'))}
+    rec = {'t': slot.isoformat(), 'metar': {k: metar.get(k) for k in ('t', 'wd', 'ws', 'gust', 'raw')},
+           'mnw': {k: v for k, v in mnw.items() if 'err' not in v}, 'ispra': {k: v for k, v in ispra.items() if 'err' not in v},
+           'mod': modp, 'campi_mod': ['dir', 'vel_kn', 'raffica_kn', 'temp_aria', 'pressione', 'pioggia_mm']}
+    os.makedirs(f'{OUT}/archivio', exist_ok=True)
+    af = f'{OUT}/archivio/{slot:%Y-%m}.jsonl'
+    old = open(af).read().splitlines() if os.path.exists(af) else []
+    if not any(l.startswith('{"t": "%s"' % rec['t']) for l in old[-5:]):
+        with open(af, 'a') as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+except Exception as e:
+    print('archivio non aggiornato:', e, file=sys.stderr)
+
 json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'ispra': ispra, 'stats': stats},
           open(f'{OUT}/obs.json', 'w'), ensure_ascii=False, indent=1)
 print(json.dumps({'metar': metar, 'mod': mod, 'stats': stats}, ensure_ascii=False))
