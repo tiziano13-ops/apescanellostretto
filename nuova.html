@@ -1795,7 +1795,7 @@ async function loadCity(){
 const dayWc=hh=>{const s=hh.map(r=>r.wc??0).sort((a,b)=>b-a);return s[Math.min(2,s.length-1)]};
 function cityDays(i){const out=[],d0=dayStartOf(Date.now()),H=CITY.H[i]||[],D=CITY.D?CITY.D[i]:[],E=CITY.E?CITY.E[i]:null;
  for(let k=0;k<7;k++){const a=d0+k*864e5,hh=H.filter(r=>r.ms>=a&&r.ms<a+864e5);let o=null;
-  if(hh.length>=20){const ws=hh.map(r=>r.ws??0),mx=Math.max(...ws);o={a,tx:Math.max(...hh.map(r=>r.ta)),tn:Math.min(...hh.map(r=>r.ta)),ps:hh.reduce((s,r)=>s+(r.pr||0),0),wx:mx,gx:Math.max(...hh.map(r=>r.wg??0)),wd:hh[ws.indexOf(mx)].wd,wc:dayWc(hh.filter(r=>{const x=+new Date(r.ms).toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/Rome'})%24;return x>=7&&x<=21})),src:'i2'}}
+  if(hh.length>=20){const ws=hh.map(r=>r.ws??0),mx=Math.max(...ws);o={a,tx:Math.max(...hh.map(r=>r.ta)),tn:Math.min(...hh.map(r=>r.ta)),ps:hh.filter(r=>r.ms>=Date.now()-1800e3).reduce((s,r)=>s+(r.pr||0),0),wx:mx,gx:Math.max(...hh.map(r=>r.wg??0)),wd:hh[ws.indexOf(mx)].wd,wc:dayWc(hh.filter(r=>{const x=+new Date(r.ms).toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/Rome'})%24;return x>=7&&x<=21})),src:'i2'}}
   else{const x=D&&D.find(q=>q.a===a);if(x)o={...x,src:'ec'}}
   if(!o)continue;const e=E&&E.D?E.D.find(q=>q.a===a):null;o.p=e?e.p:null;out.push(o)}return out}
 const pcs=v=>v==null?'–':Math.round(v*100/5)*5+'%';
@@ -1811,7 +1811,7 @@ function cityRiassunto(){const now=Date.now(),end=now+12*3600e3,Hc=(CITY.H[0]||[
  const s=out.join(', ');return s.charAt(0).toUpperCase()+s.slice(1)+'.'}
 function cityAvvisi(){const now=Date.now(),end=now+48*3600e3,out=[],H=CITY.H,w=S=>(S||[]).filter(r=>r.ms>=now-1800e3&&r.ms<=end);
  const st=[...w(H[1]),...w(H[0])],mx=st.reduce((b,r)=>r.ws!=null&&(!b||r.ws>b.ws)?r:b,null),gx=Math.max(0,...st.map(r=>r.wg??0));
- if(mx&&(mx.ws>=25||gx>=38))out.push({c:'o',t:'Traghetti e aliscafi',x:`vento fino a ${f(mx.ws)} kn da ${VENTI[oct(mx.wd)]} ${quando(mx.ms)}, raffiche ${f(gx)} kn: possibili ritardi o corse sospese`});
+ if(mx&&(mx.ws>=25||(gx>=40&&mx.ws>=18)))out.push({c:'o',t:'Traghetti e aliscafi',x:`vento fino a ${f(mx.ws)} kn da ${VENTI[oct(mx.wd)]} ${quando(mx.ms)}, raffiche ${f(gx)} kn: possibili ritardi o corse sospese`});
  const mare=(nomi,lit)=>{let b=null;SPOTS.filter(p=>nomi.some(n=>p.n.includes(n))).forEach(p=>{const s=data.get(key(p));if(s)s.forEach(r=>{if(r.ms>=now-1800e3&&r.ms<=end&&r.hs!=null&&(!b||r.hs>b.hs))b=r})});
   if(b&&b.hs>=1.25)out.push({c:b.hs>=2?'r':'o',t:`Mareggiata · ${lit}`,x:`onda fino a ${f(b.hs,1).replace('.',',')} m${b.hd!=null?` da ${VENTI[oct(b.hd)]}`:''} ${quando(b.ms)}: attenzione sul lungomare e ai porticcioli`})};
  mare(['Tremestieri','Scaletta'],'litorale sud');mare(['Mortelle','Torre Faro'],'litorale nord');
