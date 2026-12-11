@@ -254,6 +254,9 @@ header h1{flex:none}
 .av div b{display:block;color:var(--ink);font-size:14px}.av .o{border-color:#f3c98f}.av .o b{color:#7a3d00}.av .r{border-color:#f1b5ab}.av .r b{color:#a3261a}.av .b{border-color:#c5d9f3}.av .b b{color:#16406e}.av .g b{color:#1d6b4a}
 .cmk{background:rgba(255,255,255,.95);border-radius:10px;padding:3px 8px;font:600 12px/1.2 Barlow,sans-serif;color:#10232b;box-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;cursor:pointer}
 .cmk b{font-size:15px}.cmk.on{background:#0a4d66;color:#fff}
+.luna{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:0 0 8px;font:inherit;font-size:13.5px;line-height:1.35;color:var(--ink);cursor:pointer;min-height:56px}
+.luna svg{width:40px;height:40px;flex:none}.luna b{font-size:15px}.luna .mv{color:#b23a17;font-weight:700}.luna .go{margin-left:auto;font-size:22px;color:var(--muted)}
+.mph svg{width:15px;height:15px;vertical-align:-3px;margin-right:5px}#tdays small{font-size:10.5px;font-weight:700;color:#ffd0b8}#tdays button.on small{color:#7a2a08}
 #legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}
 /* finestre chiudibili */
 .leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font:400 26px/38px Barlow,sans-serif;color:#5b707a;top:2px;right:2px}
@@ -1170,6 +1173,8 @@ function drawMarkers(){
 /* =====================================================================
    BLOCCHI GRAFICI: luna, grafico rema
    ===================================================================== */
+function lunaStrip(){const now=Date.now(),s=sky(dayStartOf(now)),nf=nextPhase(now,180),nn=nextPhase(now,0),nx=nf&&nn?(nf<nn?['piena',nf]:['nuova',nn]):nf?['piena',nf]:nn?['nuova',nn]:null;
+ return `<button type="button" class="luna" id="lunaB">${moonSVG(s.k,s.wax)}<span><b>${s.name}</b> · illuminata al ${s.illum}%<br><span class="${s.maree==='viva'?'mv':''}">${s.maree==='viva'?'Maree vive: correnti più forti':s.maree==='morta'?'Maree morte: correnti più deboli':'Maree intermedie'}</span>${nx?` · luna ${nx[0]} ${dayShort(nx[1]).split(' ').slice(0,2).join(' ')}`:''}</span><span class="go">›</span></button>`}
 function moonCard(){const now=Date.now(),s=sky(dayStartOf(now)),nf=nextPhase(now,180),nn=nextPhase(now,0);
  const mt=s.maree==='viva'?'<span class="tag viva">Maree vive: correnti più forti</span>':s.maree==='morta'?'<span class="tag">Maree morte: correnti più deboli</span>':'';
  return `<div class="card"><div class="moon">${moonSVG(s.k,s.wax)}<div><div class="nm">${s.name}</div><div class="sub">Illuminata al ${s.illum}% · età ${s.age.toFixed(1)} giorni</div>${mt}</div></div>
@@ -1337,6 +1342,7 @@ function showList(){
  const adesso=new Date().toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  const good=SPOTS.map(p=>{const s=data.get(key(p));return s?{p,r:rowAt(s,now)}:null}).filter(x=>x&&x.r&&x.r.ws!=null&&!zonaAMP(x.p)&&rate(x.r)===3);
  let h=`<div id="nv">${$('nvT').innerHTML}</div><div class="sub" style="font-size:13px;margin-top:8px">Adesso · ${adesso}</div>${nowSummary()}`;
+ h+=lunaStrip();
  h+=`<div class="okbar${good.length?'':' no'}"><span class="dot" style="background:${good.length?RC[3]:RC[1]}"></span>${good.length?`<span><b>${good.length} spot su ${SPOTS.length}</b> con condizioni buone adesso</span>`:'<span>Adesso nessuno spot con condizioni buone</span>'}</div>`;
  h+=`<div class="lh"><span></span><span>Spot adesso</span><span>Vento</span><span>Onda</span><span>Rema</span></div>`;
  if(mine.length)h+=`<div class="grp">I miei spot</div><div class="list">${mine.map(rowHTML).join('')}</div>`;
@@ -1345,7 +1351,7 @@ function showList(){
  h+=`<div style="height:6px"></div>`;
  h+=sec('Correnti: grafico e stanche',st?`prossima stanca ${hm(st.ms)}`:'',remaCard(null,1));
  h+=sec('Migliori uscite',bw.length?`${bw.length} finestre buone`:'nessuna finestra buona',bestHTML().replace(/^<h3>.*?<\/h3>/,''));
- h+=sec('Luna, sole e maree',sk.name,moonCard());
+ h+=sec('Luna, sole e maree',sk.name,moonCard()).replace('<details class="sec"','<details class="sec" id="lunaSec"');
  h+=sec('Il mio diario',DIARY.length?`${DIARY.length} uscite`:'vuoto',diaryHTML().replace(/^<h3>.*?<\/h3>/,''));
  h+=sec('Regole per la pesca in apnea','',`<div class="card" style="font-size:14px;line-height:1.5">
  <b>Distanze</b> (DPR 1639/1968, art. 129): almeno <b>500 m</b> dalle spiagge frequentate dai bagnanti; <b>100 m</b> da impianti fissi da pesca e reti da posta; <b>100 m</b> dalle navi ancorate fuori dai porti; mai nelle zone di transito in entrata e uscita dai porti.<br>
@@ -1356,6 +1362,7 @@ function showList(){
  h+=sec('Legenda e come funziona','',comeFunziona());
  h+=disclaimer();
  $('body').innerHTML=h;drawRemaFigs();bindDiary();
+ if($('lunaB'))$('lunaB').onclick=()=>{const d=$('lunaSec');if(d){d.open=true;if(innerWidth<900)setSheet('big');setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),300)}};
  $('body').querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)drawRemaFigs()}));
  $('body').querySelectorAll('.row,.win').forEach(b=>b.onclick=()=>{const p=[...SPOTS,...mine].find(x=>key(x)===b.dataset.k);if(p){map.setView([p.lat,p.lon],12);showSpot(p)}});
 }
@@ -1753,7 +1760,7 @@ let MODE='mare';
 })();
 /* --- giorni sulla barra del tempo --- */
 (function(){const T=$('tdays');if(!T)return;
- const mk=()=>{const d0=dayStartOf(Date.now());T.innerHTML=[0,1,2,3].map(d=>`<button type="button" data-d="${d}">${d?dayShort(d0+d*864e5+12*3600e3).split(' ').slice(0,2).join(' '):'Oggi'}</button>`).join('');
+ const mk=()=>{const d0=dayStartOf(Date.now());T.innerHTML=[0,1,2,3].map(d=>{const sk=sky(d0+d*864e5);return `<button type="button" data-d="${d}" title="${sk.name}, illuminata al ${sk.illum}%${sk.maree==='viva'?' · maree vive':sk.maree==='morta'?' · maree morte':''}"><span class="mph">${moonSVG(sk.k,sk.wax)}</span>${d?dayShort(d0+d*864e5+12*3600e3).split(' ').slice(0,2).join(' '):'Oggi'}${sk.maree==='viva'?' <small>vive</small>':''}</button>`}).join('');
   T.querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d,now=Date.now();if(!d){setHour(0);return}
    const t=dayStartOf(now)+d*864e5+(now-dayStartOf(now));setHour(Math.min(+$('tsl').max,Math.max(0,Math.round((t-H0T())/(STEPM*60e3)))))})};
  const upd=()=>{const k=Math.round((dayStartOf(SELT)-dayStartOf(Date.now()))/864e5);T.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.d===k))};
@@ -1861,6 +1868,7 @@ function cityShow(){
  h+=`<h3>Avvisi per Messina <span class="sub" style="font-weight:500">· prossime 48 ore</span></h3><div class="av">${cityAvvisi().map(a=>`<div class="${a.c}"><b>${a.t}</b>${a.x}</div>`).join('')}</div>`;
  const ms=mnwList(),IS=ispraList(),o=ossTxt(),mis=[...IS.map(x=>`porto di ${x.name}${x.wtxt?` <b>${x.wtxt}</b>`:''}${x.tw!=null?`, acqua <b>${String(x.tw.toFixed(1)).replace('.',',')} °C</b>`:''} (${x.hm})`),...ms.map(x=>`${x.name} <b>${x.txt}</b> (${x.t})`),...(o?[`Reggio aeroporto <b>${o.txt}</b> (${o.t})`]:[])];
  if(mis.length)h+=`<h3>Misurato adesso</h3><div class="mis" style="font-size:13px">${mis.join('<br>')}</div>`;
+ h+=`<h3>Sole e Luna</h3>${moonCard()}`;
  h+=`<p class="note">Ore e prossimi 2 giorni: modello italiano ICON-2I (2 km)${CITY.m==='i2'?'; vento sulla costa corretto con 5 anni di misure del porto di Messina':''}. Giorni successivi: ECMWF. Probabilità di pioggia: 91 scenari ICON-EU ed ECMWF, zona per zona (almeno 0,5 mm in 3 ore; per il giorno almeno 1 mm). Allerte: Protezione Civile. Onde: Copernicus Marine. Fonte dati: Open-Meteo.</p>`;
  $('body').innerHTML=h;
  $('body').querySelectorAll('.zc').forEach(b=>b.onclick=()=>{CSEL=b.dataset.z;cityMkUpd();cityShow();const z=ZC.find(x=>x.id===CSEL);if(z&&!map.getBounds().contains([z.lat,z.lon]))map.panTo([z.lat,z.lon])})}
