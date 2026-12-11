@@ -269,7 +269,7 @@ header h1{flex:none}
 .pdet{background:linear-gradient(#e9f4f8,#fff);border-radius:14px;margin:10px 0 6px}.pdet svg{width:100%;height:auto;display:block;max-height:220px}
 .pul{margin:4px 0 0;padding-left:20px;font-size:14.5px;line-height:1.45}
 .mesi{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:10px}.mesi span{font-size:11px;text-align:center;padding:4px 0;border-radius:5px;background:#eef2f3;color:#8a9aa0}.mesi span.on{background:#cfe8d9;color:#1f6b45;font-weight:700}.mesi span.ora{outline:2px solid var(--sea)}
-@media(max-width:420px){header h1{font-size:15px}.seg button{padding:0 7px;font-size:13.5px}}
+@media(max-width:600px){header h1{flex:1 1 auto;min-width:0;font-size:15px;overflow:hidden}header h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seg{margin-left:0;flex:none}.seg button{padding:0 7px;font-size:13.5px}}
 #legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}
 /* finestre chiudibili */
 .leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font:400 26px/38px Barlow,sans-serif;color:#5b707a;top:2px;right:2px}
@@ -1952,7 +1952,8 @@ function valuta(t,r,c){const why=[],plus=[];let lv=3;const lim=(l,txt)=>{if(l<lv
   if(hs>1)lim(0,`onda ${f1(hs)} m`);else if(hs>.6)lim(1,`onda ${f1(hs)} m`);if(c.torb>=2)lim(1,'acqua torbida');
   if(c.fase!=='giorno'){if(c.moon<40)plus.push('luna scarsa: le luci attirano di più');else if(c.moon>85)lim(2,'luna piena (secondo molti rende meno)')}
   if(c.mese>=10||c.mese<=3)plus.push('stagione giusta');else lim(2,'fuori stagione')}
- return{lv:Math.min(lv,plus.length?3:2),why,plus}}
+  const pr=r.pr??0;if(t!=='apnea'){if(pr>=4)lim(1,`pioggia forte (${f1(pr)} mm/h)`);else if(pr>=1)lim(2,'pioggia')}
+ return{lv:Math.min(lv,plus.length>=2?3:2),why,plus}}
 function finestre(p,s,t,ore=48){const now=Date.now(),R=s.filter(r=>r.ms>=now-1800e3&&r.ms<=now+ore*3600e3).map(r=>({ms:r.ms,lv:valuta(t,r,pCtx(p,s,r)).lv}));
  const best=Math.max(0,...R.map(x=>x.lv));if(best<2)return{best,w:[]};const w=[];let cur=null;
  R.forEach(x=>{if(x.lv===best){if(cur&&x.ms-cur.b<=3600e3+1)cur.b=x.ms;else{cur={a:x.ms,b:x.ms};w.push(cur)}}else cur=null});return{best,w:w.slice(0,3)}}
