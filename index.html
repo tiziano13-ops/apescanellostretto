@@ -1921,11 +1921,11 @@ let TBc=null,TBt=0;const SKc=new Map(),skyC=d=>{if(!SKc.has(d))SKc.set(d,sky(d))
 function pCtx(p,s,r){const ms=r.ms,sk=skyC(dayStartOf(ms)),ri=sk.sun.rise,se=sk.sun.set;let fase='giorno',ora='';
  if(ri&&se){if(ms<ri-30*60e3||ms>se+60*60e3)fase='notte';if(Math.abs(ms-ri)<=90*60e3){fase='alba-tramonto';ora='alba'}else if(Math.abs(ms-se)<=90*60e3){fase='alba-tramonto';ora='tramonto'}}
  if(Date.now()-TBt>60e3){TBc=torbida();TBt=Date.now()}const T=TBc,side=T?T[p.lon<15.62?0:1]:null,prev=s.filter(x=>x.ms<ms&&x.ms>=ms-24*3600e3&&x.hs!=null).map(x=>x.hs),pm=prev.length?Math.max(...prev):0;
- return{fase,ora,strait:!!s.rema,torb:side?side.liv:0,scaduta:r.hs!=null&&pm>=1&&pm-r.hs>=.4,moon:sk.illum,mese:new Date(ms).getMonth()+1}}
+ return{fase,ora,buio:!!(ri&&se&&(ms<ri||ms>se-30*60e3)),strait:!!s.rema,torb:side?side.liv:0,scaduta:r.hs!=null&&pm>=1&&pm-r.hs>=.4,moon:sk.illum,mese:new Date(ms).getMonth()+1}}
 function valuta(t,r,c){const why=[],plus=[];let lv=3;const lim=(l,txt)=>{if(l<lv)lv=l;why.push(txt)};
  if(temporale(r))return{lv:0,why:['temporale previsto: fuori dall\'acqua'],plus:[]};
  const ws=r.ws??0,hs=r.hs??0,cv=c.strait?(r.cv??0):0;
- if(t==='apnea'){if(c.fase==='notte')lim(0,'solo di giorno (di notte è vietata)');
+ if(t==='apnea'){if(c.buio)lim(0,'solo con la luce del giorno (al buio è vietata)');
   if(hs>.9)lim(0,`onda ${f1(hs)} m`);else if(hs>.6)lim(1,`onda ${f1(hs)} m`);else if(hs>.4)lim(2,`onda ${f1(hs)} m`);
   if(ws>18)lim(0,`vento ${f(ws)} kn`);else if(ws>13)lim(1,`vento ${f(ws)} kn`);
   if(c.strait){if(cv>2.2)lim(0,`rema forte (${f1(cv)} kn)`);else if(cv>1.4)lim(1,`rema ${f1(cv)} kn: aspetta la stanca`);else if(cv<.6)plus.push('rema quasi ferma')}
@@ -1956,7 +1956,7 @@ function valuta(t,r,c){const why=[],plus=[];let lv=3;const lim=(l,txt)=>{if(l<lv
 function finestre(p,s,t,ore=48){const now=Date.now(),R=s.filter(r=>r.ms>=now-1800e3&&r.ms<=now+ore*3600e3).map(r=>({ms:r.ms,lv:valuta(t,r,pCtx(p,s,r)).lv}));
  const best=Math.max(0,...R.map(x=>x.lv));if(best<2)return{best,w:[]};const w=[];let cur=null;
  R.forEach(x=>{if(x.lv===best){if(cur&&x.ms-cur.b<=3600e3+1)cur.b=x.ms;else{cur={a:x.ms,b:x.ms};w.push(cur)}}else cur=null});return{best,w:w.slice(0,3)}}
-const quandoW=w=>`${(dn(w.a)||'oggi ').trim()} ${hm(w.a)}${w.b>w.a?'–'+hm(w.b+3600e3):''}`;
+const quandoW=w=>{const e=w.b+3600e3,g=ms=>(dn(ms)||'oggi ').trim();return `${g(w.a)} ${hm(w.a)}–${dayStartOf(e)===dayStartOf(w.a)?'':g(e)+' '}${hm(e)}`};
 function pesciPer(t,n=4){const P=window.PESCI||[],m=new Date().getMonth()+1;return P.filter(x=>x.tec.includes(t)&&x.mesi.includes(m)).slice(0,n)}
 function tecCard(p,s,t,nota){const r=rowAt(s,Date.now()),c=pCtx(p,s,r),v=valuta(t.id,r,c),W=finestre(p,s,t.id),pp=pesciPer(t.id);
  return `<div class="tq" style="border-left-color:${LVC[v.lv]}"><div class="tqh"><b>${t.n}</b><span class="lvb" style="background:${LVB[v.lv]};color:${LVC[v.lv]}">${LV[v.lv]} adesso</span></div>
