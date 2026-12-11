@@ -1519,7 +1519,7 @@ map.on('click',e=>{const p={n:'Punto scelto',z:inStrait({lat:e.latlng.lat,lon:e.
  if(tmp)tmp.remove();tmp=L.circleMarker(e.latlng,{radius:7,color:'#ff6b4a',weight:3,fillOpacity:0}).addTo(map);
  const zz=zonaAMP(p);const qr=(zz?`<div style="font-size:14px;color:${zz.c}"><b>AMP Capo Milazzo · ${zz.n}</b><br>Pesca subacquea non consentita</div>`:'')+(quickRema(p)||(zz?'':'<div style="font-size:14px">Fuori dallo Stretto: condizioni complete nella scheda qui sotto</div>'));
  const dep=t=>`<div style="font-size:13px;color:#5b707a;margin-top:4px">${esc(t)}</div>`;
- const pop=L.popup({autoPan:true,autoPanPadding:[24,24],closeButton:true,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng).setContent(qr+dep('Cerco la profondità…')).openOn(map);
+ const pop=L.popup({autoPan:true,autoPanPadding:[24,24],autoPanPaddingTopLeft:innerWidth>=900?[240,80]:[16,200],autoPanPaddingBottomRight:innerWidth>=900?[24,110]:[60,140],closeButton:true,offset:[0,-6],maxWidth:260}).setLatLng(e.latlng).setContent(qr+dep('Cerco la profondità…')).openOn(map);
  depthAt(p).then(d=>{if(map.hasLayer(pop))pop.setContent(qr+dep(depthTxt(d)||'Profondità non disponibile'))});
  showSpot(p)});
 function setSheet(c){$('sheet').className=c;setTimeout(drawRemaFigs,300)}

@@ -20,6 +20,6 @@ rep('  sel?showSpot(sel):showList();\n }catch','  sel?showSpot(sel):(MODE===\'ci
 rep("\nrefresh();\n/* funzionamento senza rete","\n"+js+"\nrefresh();\n/* funzionamento senza rete")
 rep("${RADF.length>1?' (ultima ora in movimento)':''}`:'Radar non disponibile ora');",
  "${RADF.length>1?` <button type=\"button\" class=\"rp\" onclick=\"radToggle()\">${window.radPlaying&&radPlaying()?'❚❚ ferma':'▶ guarda l\\'ultima ora'}</button>`:''}${SELT-Date.now()>15*60e3?'<br><i>Il radar mostra solo la pioggia già caduta: per l\\'ora scelta usa «Pioggia prevista»</i>':''}`:'Radar non disponibile ora');")
-rep("autoPanPadding:[24,24],closeButton:false,","autoPanPadding:[24,24],closeButton:true,")
+rep("autoPanPadding:[24,24],closeButton:false,","autoPanPadding:[24,24],autoPanPaddingTopLeft:innerWidth>=900?[240,80]:[16,200],autoPanPaddingBottomRight:innerWidth>=900?[24,110]:[60,140],closeButton:true,")
 (R/'nuova.html').write_text(s,encoding='utf-8')
 print('nuova.html scritto',len(s))
