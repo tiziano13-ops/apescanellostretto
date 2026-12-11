@@ -254,6 +254,7 @@ header h1{flex:none}
 .av div b{display:block;color:var(--ink);font-size:14px}.av .o{border-color:#f3c98f}.av .o b{color:#7a3d00}.av .r{border-color:#f1b5ab}.av .r b{color:#a3261a}.av .b{border-color:#c5d9f3}.av .b b{color:#16406e}.av .g b{color:#1d6b4a}
 .cmk{background:rgba(255,255,255,.95);border-radius:10px;padding:3px 8px;font:600 12px/1.2 Barlow,sans-serif;color:#10232b;box-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;cursor:pointer}
 .cmk b{font-size:15px}.cmk.on{background:#0a4d66;color:#fff}
+#legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}
 </style>
 </head>
 <body>
@@ -614,7 +615,7 @@ map.on('layerremove',e=>{if(e.layer===radarL&&radarT){clearInterval(radarT);rada
 function legPUpd(){const el=$('legP');if(!el)return;const pOn=map.hasLayer(pioggiaL),rOn=map.hasLayer(radarL);el.hidden=!pOn&&!rOn;el.classList.toggle('up',!$('leg').hidden);if(el.hidden)return;
  const h=pHour(),parts=[];
  if(pOn)parts.push(!PIOG?'Pioggia prevista: caricamento…':h<0||h>=PIOG.pr.length?'Pioggia prevista: fuori dal periodo coperto':`Pioggia prevista alle <b>${hm(PIOG.t0+h*3600e3)}</b> di ${dayShort(PIOG.t0+h*3600e3).split(' ').slice(0,2).join(' ')}${h>PIOG.i2?' (ECMWF)':''}`);
- if(rOn){parts.push(RADAR?`Radar: pioggia vera delle <b>${hm(RADAR.ms)}</b>${RADF.length>1?' (ultima ora in movimento)':''}`:'Radar non disponibile ora');if(FUL)parts.push(`Fulmini (giallo): ultimi 5' alle <b>${hm(FUL.t)}</b>`);parts.push(NUV?`Nuvole da satellite delle <b>${hm(NUV.ms)}</b> (bianco)`:'Nuvole: caricamento…')}
+ if(rOn){parts.push(RADAR?`Radar: pioggia vera delle <b>${hm(RADAR.ms)}</b>${RADF.length>1?` <button type="button" class="rp" onclick="radToggle()">${window.radPlaying&&radPlaying()?'❚❚ ferma':'▶ guarda l\'ultima ora'}</button>`:''}${SELT-Date.now()>15*60e3?'<br><i>Il radar mostra solo la pioggia già caduta: per l\'ora scelta usa «Pioggia prevista»</i>':''}`:'Radar non disponibile ora');if(FUL)parts.push(`Fulmini (giallo): ultimi 5' alle <b>${hm(FUL.t)}</b>`);parts.push(NUV?`Nuvole da satellite delle <b>${hm(NUV.ms)}</b> (bianco)`:'Nuvole: caricamento…')}
  $('legPt').innerHTML=parts.join('<br>')}
 /* =====================================================================
    MALTEMPO: allerte ufficiali, probabilità di pioggia, pioggia in arrivo dal radar, fulmini
@@ -1863,6 +1864,13 @@ map.on('click',()=>{if(MODE==='citta'){MODE='mare';map.removeLayer(cityMk);docum
 setInterval(()=>{if(document.hidden)return;loadCity().then(()=>{if(MODE==='citta'&&!sel)cityShow()}).catch(()=>{})},30*60e3);
 if(/citta/.test(location.hash))setTimeout(()=>setMode('citta'),400);
 window.dbgCity=()=>CITY;
+/* --- radar: fermo sull'ultima immagine; l'ultima ora si guarda solo premendo il pulsante nella legenda --- */
+radT2=-1;let radPlay=null;
+function radToggle(){if(radPlay){clearInterval(radPlay);radPlay=null;if(RADF.length){RADF.forEach((o,k)=>o.tl.setOpacity(k===RADF.length-1?.75:0));radI=RADF.length-1;if(RADAR)RADAR.ms=RADF[radI].ms}legPUpd();return}
+ radPlay=setInterval(()=>{if(!map.hasLayer(radarL)||!RADF.length)return;RADF[radI].tl.setOpacity(0);radI=(radI+1)%RADF.length;RADF[radI].tl.setOpacity(.75);if(RADAR)RADAR.ms=RADF[radI].ms;legPUpd()},800);legPUpd()}
+window.radToggle=radToggle;window.radPlaying=()=>!!radPlay;
+map.on('layerremove',e=>{if(e.layer===radarL&&radPlay)radToggle()});
+new MutationObserver(()=>legPUpd()).observe($('tlab'),{childList:true,characterData:true,subtree:true});
 
 refresh();
 /* funzionamento senza rete: service worker (solo su sito https) */

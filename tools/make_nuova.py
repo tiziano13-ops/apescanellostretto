@@ -18,5 +18,7 @@ rep("let h=`<div class=\"sub\" style=\"font-size:13px\">Adesso · ${adesso}</div
     "let h=`<div id=\"nv\">${$('nvT').innerHTML}</div><div class=\"sub\" style=\"font-size:13px;margin-top:8px\">Adesso · ${adesso}</div>${nowSummary()}`;")
 rep('  sel?showSpot(sel):showList();\n }catch','  sel?showSpot(sel):(MODE===\'citta\'?cityShow():showList());\n }catch')
 rep("\nrefresh();\n/* funzionamento senza rete","\n"+js+"\nrefresh();\n/* funzionamento senza rete")
+rep("${RADF.length>1?' (ultima ora in movimento)':''}`:'Radar non disponibile ora');",
+ "${RADF.length>1?` <button type=\"button\" class=\"rp\" onclick=\"radToggle()\">${window.radPlaying&&radPlaying()?'❚❚ ferma':'▶ guarda l\\'ultima ora'}</button>`:''}${SELT-Date.now()>15*60e3?'<br><i>Il radar mostra solo la pioggia già caduta: per l\\'ora scelta usa «Pioggia prevista»</i>':''}`:'Radar non disponibile ora');")
 (R/'nuova.html').write_text(s,encoding='utf-8')
 print('nuova.html scritto',len(s))

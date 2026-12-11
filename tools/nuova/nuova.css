@@ -59,3 +59,4 @@ header h1{flex:none}
 .av div b{display:block;color:var(--ink);font-size:14px}.av .o{border-color:#f3c98f}.av .o b{color:#7a3d00}.av .r{border-color:#f1b5ab}.av .r b{color:#a3261a}.av .b{border-color:#c5d9f3}.av .b b{color:#16406e}.av .g b{color:#1d6b4a}
 .cmk{background:rgba(255,255,255,.95);border-radius:10px;padding:3px 8px;font:600 12px/1.2 Barlow,sans-serif;color:#10232b;box-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;cursor:pointer}
 .cmk b{font-size:15px}.cmk.on{background:#0a4d66;color:#fff}
+#legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}

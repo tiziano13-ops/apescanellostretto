@@ -136,3 +136,10 @@ map.on('click',()=>{if(MODE==='citta'){MODE='mare';map.removeLayer(cityMk);docum
 setInterval(()=>{if(document.hidden)return;loadCity().then(()=>{if(MODE==='citta'&&!sel)cityShow()}).catch(()=>{})},30*60e3);
 if(/citta/.test(location.hash))setTimeout(()=>setMode('citta'),400);
 window.dbgCity=()=>CITY;
+/* --- radar: fermo sull'ultima immagine; l'ultima ora si guarda solo premendo il pulsante nella legenda --- */
+radT2=-1;let radPlay=null;
+function radToggle(){if(radPlay){clearInterval(radPlay);radPlay=null;if(RADF.length){RADF.forEach((o,k)=>o.tl.setOpacity(k===RADF.length-1?.75:0));radI=RADF.length-1;if(RADAR)RADAR.ms=RADF[radI].ms}legPUpd();return}
+ radPlay=setInterval(()=>{if(!map.hasLayer(radarL)||!RADF.length)return;RADF[radI].tl.setOpacity(0);radI=(radI+1)%RADF.length;RADF[radI].tl.setOpacity(.75);if(RADAR)RADAR.ms=RADF[radI].ms;legPUpd()},800);legPUpd()}
+window.radToggle=radToggle;window.radPlaying=()=>!!radPlay;
+map.on('layerremove',e=>{if(e.layer===radarL&&radPlay)radToggle()});
+new MutationObserver(()=>legPUpd()).observe($('tlab'),{childList:true,characterData:true,subtree:true});
