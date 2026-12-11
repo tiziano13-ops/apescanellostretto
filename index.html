@@ -1176,7 +1176,7 @@ function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(k
 const dn=ms=>{const d=dayStartOf(ms),t=dayStartOf(Date.now());return d===t?'':d-t<36*3600e3?'domani ':dayName(ms)+' '};
 const piogParola=v=>v<1?'debole':v<4?'moderata':v<10?'forte':'molto forte';
 function rainSeries(t0,t1){const out=[];for(let t=Math.floor(t0/3600e3)*3600e3;t<=t1;t+=3600e3){let mx=0,sm=0,n=0,tz=false;
-  SPOTS.forEach(p=>{const s=data.get(key(p));if(!s)return;const r=rowAt(s,t);if(!r||Math.abs(r.ms-t)>3600e3||r.pr==null)return;mx=Math.max(mx,r.pr);sm+=r.pr;n++;if(temporale(r))tz=true});
+  SPOTS.forEach(p=>{if(!inStrait(p))return;const s=data.get(key(p));if(!s)return;const r=rowAt(s,t);if(!r||Math.abs(r.ms-t)>3600e3||r.pr==null)return;mx=Math.max(mx,r.pr);sm+=r.pr;n++;if(temporale(r))tz=true});
   out.push({t,mx,mean:n?sm/n:0,tz,n})}return out}
 function torbida(){if(!PIOG)return null;const now=Date.now(),hn=Math.floor((now-PIOG.t0)/3600e3),nl=PIOG.lo.length;if(hn<24)return null;
  const side={s:{n:'costa siciliana',k:[]},c:{n:'costa calabrese',k:[]}};
@@ -1184,12 +1184,12 @@ function torbida(){if(!PIOG)return null;const now=Date.now(),hn=Math.floor((now-
  const sum=(ks,h0,h1)=>{if(!ks.length)return 0;let s=0;for(let h=Math.max(0,h0);h<Math.min(PIOG.pr.length,h1);h++)ks.forEach(k=>s+=PIOG.pr[h][k]/10);return s/ks.length};
  return Object.values(side).map(o=>{const s24=sum(o.k,hn-24,hn+1),s72=sum(o.k,hn-72,hn+1),f24=sum(o.k,hn+1,hn+25),S=Math.max(s24,.6*s72);
   return{n:o.n,s24,s72,f24,S,liv:S>=40?3:S>=20?2:S>=10?1:0,arr:f24>=20}})}
-function pioggiaHTML(){const now=Date.now(),S=rainSeries(now,now+72*3600e3),W=S.filter(x=>x.mx>=.3),out=[];
+function pioggiaHTML(){const now=Date.now(),S=rainSeries(now,now+72*3600e3),wet=x=>x.mean>=.2,W=S.filter(wet),out=[];
  const tz=S.find(x=>x.tz&&x.t<now+36*3600e3);
  if(tz)out.push(`<div class="piog tz">⚡ <b>Possibili temporali</b> ${tz.t<now+3600e3?'adesso':`dalle ${dn(tz.t)}${hm(tz.t)}`}: meglio non uscire in mare.</div>`);
- if(W.length){const a=W[0];let b=a;for(const x of S){if(x.t<a.t)continue;if(x.mx<.3&&x.t>b.t+3600e3)break;if(x.mx>=.3)b=x}
+ if(W.length){const a=W[0];let b=a;for(const x of S){if(x.t<a.t)continue;if(!wet(x)&&x.t>b.t+3600e3)break;if(wet(x))b=x}
   const mx=Math.max(...S.filter(x=>x.t>=a.t&&x.t<=b.t).map(x=>x.mx)),q=a.t<now+3600e3;
-  out.push(`<div class="piog">🌧 ${q?'<b>Piove</b>':`<b>Pioggia ${dn(a.t)}dalle ${hm(a.t)}</b>`} ${q?'fino alle':'alle'} ${hm(b.t+3600e3)}, ${piogParola(mx)} (fino a ${f(mx,1)} mm/h)</div>`)}
+  out.push(`<div class="piog">🌧 ${q?'<b>Piove</b>':`<b>Pioggia ${dn(a.t)}dalle ${hm(a.t)}</b>`} ${q?'fino alle':'alle'} ${dn(b.t+3600e3)!==dn(a.t)?dn(b.t+3600e3):''}${hm(b.t+3600e3)}, ${piogParola(mx)} (fino a ${f(mx,1)} mm/h)</div>`)}
  else out.push(`<div class="piog no">☀ Niente pioggia prevista nei prossimi 3 giorni</div>`);
  const T=torbida();if(T){T.filter(o=>o.liv).forEach(o=>out.push(`<div class="piog tb">🟤 <b>Acqua ${o.liv===3?'molto torbida':'torbida'}</b> sotto costa, ${o.n}: ${o.liv===1?'soprattutto vicino alle foci delle fiumare':o.liv===2?'per 1–2 giorni':'per 2–3 giorni'} (pioggia caduta: ~${Math.round(o.S)} mm).</div>`));
   T.filter(o=>!o.liv&&o.arr).forEach(o=>out.push(`<div class="piog tb">🟤 Piogge forti in arrivo sulla ${o.n}: dopo, acqua torbida sotto costa.</div>`))}
