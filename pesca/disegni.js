@@ -123,6 +123,45 @@ imperiale:{top:[[-.18,0],[-.08,-.005],[0,-.012],[.05,-.04],[.14,-.075],[.28,-.08
 carango:{top:[[0,.03],[.03,-.03],[.08,-.08],[.16,-.12],[.27,-.145],[.4,-.15],[.56,-.135],[.72,-.095],[.85,-.05],[.93,-.028],[1,-.024]],bot:[[1,.024],[.93,.028],[.85,.05],[.72,.09],[.56,.125],[.4,.14],[.27,.13],[.16,.105],[.08,.07],[.03,.045],[.008,.032]],
  eye:[.1,-.04,.034],bocca:{t:'grande',e:[.1,.03]},pett:[[.25,.03],[.5,.06]],ventr:[[.3,.13],[.37,.19]],op:.25,sq:3.6,coda:{t:'f',su:[1.3,-.22],giu:[1.3,.22],inc:[1.08,0]},
  liv:{scudettiDritti:true,macchieOp:[{x:.258,y:-.07,r:.016}],dorsoScuroT:'#33524a'},D:[{a:.3,b:.39,s:8,r:0,h:[.03,.05,.03,0,0],pk:2},{a:.42,b:.86,s:1,r:24,h:[.03,.03,.03,.1,.025],pk:0}],A:[{a:.52,b:.84,s:3,r:20,h:[.02,.03,.03,.085,.025]}]},
+balestra:{top:[[0,.02],[.03,-.08],[.1,-.18],[.2,-.25],[.32,-.27],[.45,-.26],[.6,-.21],[.74,-.15],[.86,-.09],[.94,-.065],[1,-.06]],bot:[[1,.06],[.94,.065],[.86,.1],[.74,.16],[.6,.22],[.45,.255],[.32,.255],[.2,.22],[.1,.15],[.04,.08],[.01,.04]],
+ eye:[.24,-.16,.03],bocca:{t:'piccola',e:[.03,.035]},pett:[[.3,.03],[.4,.06]],ventr:null,op:.28,sq:7,coda:{t:'t'},codaFil:true,
+ liv:{puntini:{n:30,c:'#4f86b0',r:.005,zona:'tutto'},righeTesta:'#4f86b0'},D:[{a:.3,b:.38,s:3,r:0,h:[.16,.16,.06,0,0],pk:0},{a:.52,b:.86,s:0,r:27,h:[0,0,0,.1,.04],pk:0}],A:[{a:.52,b:.86,s:0,r:25,h:[0,0,0,.09,.04]}]},
+barracuda:{top:[[0,.03],[.04,-.01],[.1,-.035],[.2,-.055],[.34,-.068],[.5,-.07],[.66,-.062],[.8,-.048],[.9,-.038],[.96,-.032],[1,-.03]],bot:[[1,.03],[.96,.032],[.9,.038],[.8,.045],[.66,.055],[.5,.062],[.34,.06],[.2,.05],[.1,.035],[.03,.03],[-.015,.04]],
+ eye:[.13,-.02,.022],bocca:{t:'canini',e:[.13,.02]},pett:[[.24,.01],[.34,.015]],ventr:[[.44,.06],[.5,.09]],op:.21,sq:3,coda:{t:'f'},
+ liv:{bandeDorso:{n:18,c:'#2b3a40'}},D:[{a:.42,b:.5,s:5,r:0,h:[.06,.065,.03,0,0],pk:1},{a:.68,b:.76,s:1,r:9,h:[.03,.03,.03,.055,.02],pk:0}],A:[{a:.7,b:.78,s:2,r:8,h:[.02,.03,.03,.05,.02]}]},
+mennola:{top:[[0,.03],[.03,-.03],[.08,-.08],[.16,-.12],[.27,-.145],[.4,-.15],[.56,-.14],[.72,-.105],[.85,-.06],[.93,-.04],[1,-.036]],bot:[[1,.036],[.93,.04],[.85,.06],[.72,.1],[.56,.13],[.4,.14],[.27,.135],[.16,.11],[.08,.075],[.03,.045],[.008,.035]],
+ eye:[.1,-.04,.035],bocca:{t:'piccola',e:[.05,.03]},pett:[[.25,.03],[.42,.05]],ventr:[[.3,.135],[.37,.19]],op:.23,sq:4,coda:{t:'f'},
+ liv:{macchiaRett:{x:.29,w:.11,y0:-.085,y1:.0}},D:[{a:.3,b:.82,s:11,r:11,h:[.04,.06,.04,.045,.02],pk:3}],A:[{a:.6,b:.84,s:3,r:9,h:[.025,.04,.035,.04,.02]}]},
+pavone:{top:[[0,.04],[.04,-.01],[.09,-.06],[.16,-.1],[.27,-.13],[.4,-.138],[.56,-.13],[.72,-.105],[.85,-.08],[.93,-.07],[1,-.068]],bot:[[1,.068],[.93,.07],[.85,.08],[.72,.1],[.56,.12],[.4,.13],[.27,.125],[.16,.1],[.08,.075],[.03,.06],[.005,.05]],
+ eye:[.14,-.05,.026],bocca:{t:'spessa',e:[.06,.05]},pett:[[.27,.03],[.42,.05]],ventr:[[.31,.12],[.38,.17]],op:.25,sq:5,coda:{t:'t'},
+ liv:{righe:{n:3,c:'#c0503a',w:1.8},puntini:{n:30,c:'#3d6fb0',r:.005,zona:'tutto'},macchieOp:[{x:.97,y:0,r:.02}]},D:[{a:.27,b:.9,s:15,r:10,h:[.04,.05,.045,.055,.045],pk:3}],A:[{a:.6,b:.9,s:3,r:10,h:[.03,.04,.04,.05,.045]}]},
+marvizzo:{top:[[0,.04],[.03,-.02],[.08,-.075],[.16,-.12],[.27,-.145],[.4,-.15],[.56,-.14],[.72,-.11],[.85,-.085],[.93,-.075],[1,-.072]],bot:[[1,.072],[.93,.075],[.85,.088],[.72,.11],[.56,.13],[.4,.14],[.27,.135],[.16,.115],[.08,.085],[.03,.065],[.005,.055]],
+ eye:[.14,-.06,.026],bocca:{t:'spessa',e:[.065,.05]},pett:[[.27,.03],[.43,.05]],ventr:[[.31,.13],[.38,.18]],op:.25,sq:5.5,coda:{t:'r'},
+ liv:{squameChiare:true,bordoPinne:'#3f78b0'},D:[{a:.27,b:.9,s:18,r:12,h:[.04,.055,.05,.06,.05],pk:3}],A:[{a:.62,b:.9,s:3,r:9,h:[.03,.045,.045,.055,.05]}]},
+donzella:{top:[[0,.04],[.02,-.03],[.06,-.08],[.13,-.11],[.24,-.125],[.38,-.13],[.55,-.122],[.72,-.1],[.85,-.072],[.93,-.062],[1,-.06]],bot:[[1,.06],[.93,.062],[.85,.072],[.72,.095],[.55,.115],[.38,.122],[.24,.118],[.13,.1],[.06,.075],[.02,.055],[.003,.045]],
+ eye:[.11,-.05,.026],bocca:{t:'piccola',e:[.04,.04]},pett:[[.25,.03],[.4,.05]],ventr:[[.3,.115],[.36,.16]],op:.22,sq:5,coda:{t:'l'},
+ liv:{testaRighe:true,fasceCol:[{x:.3,w:.045,c:'#2a5fb0'}]},D:[{a:.26,b:.88,s:8,r:13,h:[.03,.035,.03,.035,.03],pk:2}],A:[{a:.55,b:.88,s:2,r:11,h:[.02,.03,.03,.035,.03]}]},
+lecciastella:{top:[[0,.05],[.01,-.03],[.05,-.11],[.12,-.17],[.22,-.2],[.35,-.205],[.5,-.19],[.66,-.15],[.8,-.09],[.9,-.05],[1,-.035]],bot:[[1,.035],[.9,.05],[.8,.09],[.66,.14],[.5,.18],[.35,.19],[.22,.175],[.12,.14],[.06,.1],[.02,.07],[.002,.055]],
+ eye:[.1,-.06,.03],bocca:{t:'piccola',e:[.04,.04]},pett:[[.24,.03],[.4,.05]],ventr:[[.28,.17],[.34,.22]],op:.21,sq:0,coda:{t:'f'},
+ liv:{macchieLinea:[.32,.44,.56,.68],codaPunte:'#2c3335'},D:[{a:.3,b:.38,s:6,r:0,h:[.02,.025,.02,0,0],pk:2},{a:.42,b:.86,s:1,r:25,h:[.03,.03,.03,.14,.025],pk:0}],A:[{a:.45,b:.86,s:3,r:23,h:[.02,.03,.03,.13,.025]}]},
+sanpietro:{top:[[0,.0],[.04,-.08],[.1,-.18],[.18,-.27],[.3,-.31],[.45,-.31],[.6,-.27],[.74,-.19],[.86,-.1],[.94,-.055],[1,-.045]],bot:[[1,.045],[.94,.055],[.86,.1],[.74,.19],[.6,.27],[.45,.31],[.3,.3],[.18,.25],[.1,.17],[.04,.08],[.005,.03]],
+ eye:[.17,-.1,.04],bocca:{t:'grande',e:[.1,.05]},pett:[[.3,.03],[.42,.06]],ventr:[[.24,.25],[.32,.36]],op:.27,sq:0,coda:{t:'r'},
+ liv:{macchiaSP:{x:.45,y:.0,r:.065}},D:[{a:.25,b:.9,s:10,r:23,h:[.18,.24,.1,.07,.04],pk:2,filamenti:true}],A:[{a:.55,b:.9,s:4,r:22,h:[.05,.07,.06,.06,.04]}]},
+lucerna:{top:[[0,-.02],[.03,-.1],[.1,-.14],[.2,-.15],[.32,-.14],[.46,-.12],[.6,-.1],[.74,-.08],[.86,-.065],[.94,-.058],[1,-.055]],bot:[[1,.055],[.94,.058],[.86,.065],[.74,.08],[.6,.1],[.46,.12],[.32,.14],[.2,.14],[.1,.12],[.04,.06],[.01,0]],
+ eye:[.12,-.13,.025],bocca:{t:'obliquaSu',e:[.06,-.08]},pett:[[.28,0],[.45,.12]],pettFan:true,ventr:[[.16,.14],[.22,.19]],op:.27,sq:0,coda:{t:'t'},
+ liv:{chiazzeChiare:{n:14,c:'#efe6d0'},spinaOpercolo:true},D:[{a:.3,b:.36,s:4,r:0,h:[.04,.05,.03,0,0],pk:1,nero:true},{a:.4,b:.86,s:0,r:14,h:[0,0,0,.05,.04],pk:0}],A:[{a:.44,b:.86,s:0,r:13,h:[0,0,0,.045,.04]}]},
+civetta:{top:[[0,.05],[.01,-.04],[.05,-.09],[.12,-.11],[.24,-.115],[.38,-.11],[.54,-.095],[.7,-.075],[.84,-.06],[.93,-.05],[1,-.045]],bot:[[1,.045],[.93,.05],[.84,.06],[.7,.075],[.54,.09],[.38,.1],[.24,.1],[.12,.095],[.05,.08],[.015,.065],[0,.055]],
+ eye:[.1,-.06,.03],bocca:{t:'piccola',e:[.03,.05]},pett:[[.25,.02],[.9,.08]],pettAli:true,ventr:[[.26,.1],[.34,.15]],op:.2,sq:6,coda:{t:'t'},
+ liv:{chiazze:{n:10,c:'#5a4430'},spinaNuca:true},D:[{a:.2,b:.3,s:5,r:0,h:[.07,.08,.04,0,0],pk:0},{a:.5,b:.75,s:1,r:8,h:[.04,.04,.04,.05,.03],pk:0}],A:[{a:.58,b:.78,s:0,r:6,h:[0,0,0,.04,.03]}]},
+scorfanonero:{top:[[0,.05],[.03,-.045],[.08,-.13],[.15,-.175],[.25,-.192],[.36,-.192],[.5,-.172],[.66,-.132],[.8,-.098],[.91,-.08],[1,-.075]],bot:[[1,.075],[.91,.08],[.8,.1],[.66,.125],[.52,.145],[.38,.158],[.26,.158],[.16,.14],[.08,.118],[.03,.09],[.005,.07]],
+ eye:[.15,-.115,.045],bocca:{t:'grande',e:[.15,.055]},pett:[[.3,0],[.56,.16]],pettFan:true,ventr:[[.33,.155],[.42,.25]],op:.34,sq:0,coda:{t:'r'},
+ liv:{chiazze:{n:18,c:'#2e2218'},chiazzeChiare:{n:8,c:'#d8c8a8'},spineTesta:true,lembiOcchio:true,spinePreop:true,codaBande:'#2e2218'},D:[{a:.3,b:.82,s:12,r:9,h:[.08,.15,.06,.11,.04],pk:3}],A:[{a:.62,b:.8,s:3,r:5,h:[.05,.09,.08,.1,.04]}]},
+sardina:{top:[[0,.02],[.04,-.02],[.1,-.05],[.2,-.08],[.32,-.095],[.46,-.1],[.6,-.092],[.74,-.07],[.86,-.045],[.94,-.032],[1,-.03]],bot:[[1,.03],[.94,.034],[.86,.05],[.74,.075],[.6,.095],[.46,.105],[.32,.1],[.2,.085],[.1,.06],[.04,.04],[.01,.03]],
+ eye:[.09,-.02,.03],bocca:{t:'piccola',e:[.04,.01]},pett:[[.22,.04],[.34,.05]],ventr:[[.48,.095],[.54,.12]],op:.2,sq:4,coda:{t:'f'},
+ liv:{dorsoScuroT:'#2c5a6e',puntiniFila:true},D:[{a:.42,b:.56,s:0,r:16,h:[0,0,0,.06,.02],pk:0}],A:[{a:.78,b:.9,s:0,r:18,h:[0,0,0,.025,.015]}]},
+perchia:{top:[[0,.03],[.03,-.02],[.08,-.07],[.16,-.11],[.27,-.135],[.4,-.14],[.56,-.13],[.72,-.1],[.85,-.075],[.93,-.065],[1,-.062]],bot:[[1,.062],[.93,.065],[.85,.075],[.72,.1],[.56,.12],[.4,.13],[.27,.125],[.16,.105],[.08,.08],[.03,.055],[0,.04]],
+ eye:[.12,-.05,.032],bocca:{t:'grande',e:[.12,.035]},pett:[[.27,.03],[.45,.06]],ventr:[[.3,.125],[.37,.18]],op:.26,sq:4.5,coda:{t:'t'},
+ liv:{bande:{n:8,da:.2,a:.9,w:.032,c:'#7a3a2a',alt:.55},righe:{n:2,c:'#e8b04a',w:2}},D:[{a:.3,b:.86,s:10,r:14,h:[.05,.07,.04,.06,.04],pk:3}],A:[{a:.6,b:.84,s:3,r:7,h:[.03,.05,.05,.06,.04]}]},
 };
 for(const k in SP){const s=SP[k];if(!s.D)s.D=S0.D;if(!s.A)s.A=S0.A;if(!s.coda)s.coda=S0.coda}
 /* coda riproporzionata: lunghezza = frazione della lunghezza standard, apertura = fattore × altezza del corpo, forcella = profondità dell'incavo */
@@ -131,7 +170,8 @@ const CODA={sarago:{},pizzuto:{},fasciato:{},sparaglione:{},orata:{sf:1.05},dent
  palamita:{sf:1.45,len:.22},alletterato:{sf:1.4,len:.22},tonno:{sf:1.45,len:.22},tombarello:{sf:1.45,len:.22},sgombro:{sf:1.25,fork:.62,len:.21},suro:{sf:1.25,fork:.66,len:.22},
  triglia:{sf:1.05,fork:.5,len:.2},scorfano:{sf:.85,len:.17},cernia:{sf:.85,len:.17},lampuga:{sf:1.3,fork:.68,len:.26},tracina:{sf:.9,len:.13},aguglia:{sf:2.2,fork:.45,len:.1},
  spada:{sf:1.75,len:.24},imperiale:{sf:1.7,len:.22},pappagallo:{sf:.9,len:.16},boga:{sf:1.2,fork:.6,len:.21},pettine:{sf:.85,len:.15},castagnola:{sf:1.05,fork:.7,len:.24},
- lucertola:{sf:1.4,fork:.55,len:.18},carango:{sf:1.2,fork:.7,len:.24}};
+ lucertola:{sf:1.4,fork:.55,len:.18},carango:{sf:1.2,fork:.7,len:.24},
+ balestra:{sf:.9,len:.17},barracuda:{sf:1.45,fork:.55,len:.2},mennola:{sf:1.15,fork:.62,len:.22},pavone:{sf:.95,len:.16},marvizzo:{sf:.9,len:.16},donzella:{sf:1.2,len:.18},lecciastella:{sf:1.3,fork:.72,len:.27},sanpietro:{sf:.6,len:.14},lucerna:{sf:.9,len:.15},civetta:{sf:1.0,len:.15},scorfanonero:{sf:.85,len:.17},sardina:{sf:1.3,fork:.65,len:.21},perchia:{sf:.95,len:.16}};
 for(const k in SP){const sp=SP[k],c=sp.coda;if(!c||c.t==='p'||!CODA[k])continue;const o=CODA[k];
  const tops=sp.top.filter(p=>p[0]>=.25&&p[0]<=.65).map(p=>p[1]),bots=sp.bot.filter(p=>p[0]>=.25&&p[0]<=.65).map(p=>p[1]),D=Math.max(...bots)-Math.min(...tops);
  const tipo=c.t,sf=o.sf||(tipo==='l'?1.4:tipo==='f'?1:.8),len=o.len||(tipo==='f'?.23:tipo==='l'?.22:.16),fork=o.fork??(tipo==='l'?.78:.55),half=sf*D/2;
@@ -186,9 +226,16 @@ function livrea(sp,f,X,Y,SL,yt,yb,W,H){const L=sp.liv||{},o=[];let seed=7;const 
  if(L.barreTomb){for(let i=0;i<10;i++){const u=L.barreTomb.da+i*.055,t=yt(u);o.push(`<path d="M${X(u)},${Y(t)} q${fx(.03*SL)},${fx(.015*SL)} ${fx(.012*SL)},${fx(.04*SL)} t${fx(.02*SL)},${fx(.03*SL)}" stroke="${L.barreTomb.c}" stroke-width="${.006*SL}" fill="none"/>`)}}
  if(L.corsaletto)o.push(`<path d="M${X(.22)},${Y(-.06)} Q${X(.4)},${Y(-.06)} ${X(.5)},${Y(-.03)} Q${X(.42)},${Y(.03)} ${X(.24)},${Y(.05)}Z" fill="#fff" opacity=".18"/><path d="M${X(.22)},${Y(-.06)} Q${X(.4)},${Y(-.06)} ${X(.5)},${Y(-.03)} Q${X(.42)},${Y(.03)} ${X(.24)},${Y(.05)}" fill="none" stroke="#2a4458" stroke-width=".5" opacity=".6"/>`);
  if(L.scudettiDritti)o.push(`<path d="M${X(.25)},${Y(-.09)} Q${X(.42)},${Y(-.11)} ${X(.56)},${Y(-.01)}" stroke="#3b4d47" stroke-width="${.003*SL}" fill="none"/><path d="M${X(.56)},${Y(-.01)} L${X(1)},${Y(0)}" stroke="#4a5a52" stroke-width="${.012*SL}" stroke-dasharray="${.008*SL} ${.004*SL}" fill="none"/>`);
+ if(L.bandeDorso){const q=L.bandeDorso;for(let i=0;i<q.n;i++){const u=.18+i*(.76/q.n);o.push(`<path d="M${X(u+.012)},${Y(yt(u)-.01)} L${X(u-.01)},${Y(yt(u)*.1)}" stroke="${q.c}" stroke-width="${.012*SL}" opacity=".6"/>`)}}
+ if(L.macchiaRett){const m=L.macchiaRett;o.push(`<rect x="${X(m.x)}" y="${Y(m.y0)}" width="${fx(m.w*SL)}" height="${fx((m.y1-m.y0)*SL)}" rx="${fx(.012*SL)}" fill="#11171c" opacity=".95"/>`)}
+ if(L.testaRighe){[[.05,'#d8473a'],[.09,'#2f64c0'],[.13,'#d8473a'],[.17,'#2f64c0'],[.21,'#d8473a']].forEach(([u,c])=>o.push(`<path d="M${X(u)},${Y(yt(u)+.01)} Q${X(u+.02)},${Y(0)} ${X(u-.005)},${Y(yb(u)-.01)}" stroke="${c}" stroke-width="${.012*SL}" fill="none" opacity=".85"/>`))}
+ if(L.fasceCol)L.fasceCol.forEach(q=>band(q.x,q.w,q.c,.9));
+ if(L.macchieLinea)L.macchieLinea.forEach(u=>o.push(`<ellipse cx="${X(u)}" cy="${Y(-.02)}" rx="${.024*SL}" ry="${.026*SL}" fill="#24292c" opacity=".85"/>`));
+ if(L.macchiaSP){const m=L.macchiaSP;o.push(`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${fx(m.r*SL*1.25)}" fill="#e8d27a"/><circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${fx(m.r*SL)}" fill="#141414"/>`)}
+ if(L.puntiniFila)for(let i=0;i<8;i++)o.push(`<circle cx="${X(.22+i*.055)}" cy="${Y(-.045+i*.002)}" r="${.008*SL}" fill="#1f3a48" opacity=".75"/>`);
  return o.join('')}
 /* ========== METODO 2: punti anatomici, disegno da tavola tecnica ========== */
-function m2(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.col,W=300,H=150,SL=id==='spada'?160:id==='imperiale'?175:id==='aguglia'?170:id==='murena'||id==='grongo'?250:185,ox=id==='spada'?W*.03+.3*SL:id==='imperiale'?W*.03+.18*SL:id==='aguglia'?W*.04+.2*SL:W*.06,oy=H*.5,X=u=>fx(ox+u*SL),Y=v=>fx(oy+v*SL),P=p=>[ox+p[0]*SL,oy+p[1]*SL];
+function m2(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.col,W=300,H=150,SL=id==='sanpietro'?135:id==='balestra'?160:id==='spada'?160:id==='imperiale'?175:id==='aguglia'?170:id==='murena'||id==='grongo'?250:185,ox=id==='spada'?W*.03+.3*SL:id==='imperiale'?W*.03+.18*SL:id==='aguglia'?W*.04+.2*SL:W*.06,oy=H*.5,X=u=>fx(ox+u*SL),Y=v=>fx(oy+v*SL),P=p=>[ox+p[0]*SL,oy+p[1]*SL];
  const yt=u=>interp(sp.top,u),ybA=[...sp.bot].reverse(),yb=u=>interp(ybA,u),k='m2'+id;
  const pts=id==='murena'||id==='grongo'?[...sp.top,...sp.bot]:[...sp.top,...sp.bot];const body=cr(pts.map(P),true);
  let fins='',rays='';
@@ -225,9 +272,12 @@ const OCCHI={sarago:{i:'#d3d7da',i2:'#7f888e',p:.52,sup:1},pizzuto:{i:'#cdd2d5',
  lampuga:{i:'#5a6a4a',i2:'#262f1f',p:.66},sgombro:{i:'#46565e',i2:'#1e272c',p:.7,pal:1},suro:{i:'#d3d9dd',i2:'#76838b',p:.62,pal:1},carango:{i:'#d2b25a',i2:'#6e5822',p:.6,pal:1},
  boga:{i:'#e0e3d8',i2:'#8f9784',p:.6,sup:1},triglia:{i:'#efad5c',i2:'#b05a26',p:.52},scorfano:{i:'#ea8a55',i2:'#9c3a22',p:.46,rad:1},cernia:{i:'#c49a58',i2:'#5e4422',p:.52,rad:1},
  murena:{i:'#e6eced',i2:'#9fb0b6',p:.5,anello:'#f6f9f9'},grongo:{i:'#d3d8db',i2:'#808a8f',p:.62},tracina:{i:'#aab872',i2:'#55612c',p:.52},pappagallo:{i:'#f3bb4a',i2:'#c04a2c',p:.48,anello:'#d33b2c'},
- pettine:{i:'#eeac86',i2:'#b25a44',p:.52},castagnola:{i:'#7a6a58',i2:'#33291f',p:.64},lucertola:{i:'#b4ac7a',i2:'#625c38',p:.52,rad:1}};
+ pettine:{i:'#eeac86',i2:'#b25a44',p:.52},castagnola:{i:'#7a6a58',i2:'#33291f',p:.64},lucertola:{i:'#b4ac7a',i2:'#625c38',p:.52,rad:1},
+ balestra:{i:'#86aabb',i2:'#2f4a58',p:.5,rad:1},barracuda:{i:'#dcc576',i2:'#6a5a2a',p:.55},mennola:{i:'#dde2e6',i2:'#7d8a96',p:.6,sup:1},pavone:{i:'#e6844f',i2:'#3a7a4a',p:.5},marvizzo:{i:'#c8703e',i2:'#4a3020',p:.5},
+ donzella:{i:'#de503e',i2:'#2a6a5a',p:.5},lecciastella:{i:'#e3e7e8',i2:'#8a959a',p:.6},sanpietro:{i:'#dcc676',i2:'#6a5a30',p:.6,anello:'#c9a54a'},lucerna:{i:'#a4aa80',i2:'#4a4a30',p:.5},civetta:{i:'#5a88bc',i2:'#1f3a5a',p:.55},
+ scorfanonero:{i:'#be7a3e',i2:'#5a3020',p:.46,rad:1},sardina:{i:'#e4e8ea',i2:'#8a969c',p:.66},perchia:{i:'#e4a656',i2:'#8a4a2a',p:.55}};
 /* ========== METODO 1: disegno di dettaglio (contorno lisciato a mano, pinne con membrane, testa con labbra, narici, opercolo) ========== */
-function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.col,W=300,H=150,SL=id==='spada'?160:id==='aguglia'?170:id==='murena'||id==='grongo'?250:185,ox=id==='spada'?W*.03+.3*SL:id==='aguglia'?W*.04+.2*SL:W*.06,oy=H*.5,X=u=>fx(ox+u*SL),Y=v=>fx(oy+v*SL),P=p=>[ox+p[0]*SL,oy+p[1]*SL];
+function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.col,W=300,H=150,SL=id==='sanpietro'?135:id==='balestra'?160:id==='spada'?160:id==='aguglia'?170:id==='murena'||id==='grongo'?250:185,ox=id==='spada'?W*.03+.3*SL:id==='aguglia'?W*.04+.2*SL:W*.06,oy=H*.5,X=u=>fx(ox+u*SL),Y=v=>fx(oy+v*SL),P=p=>[ox+p[0]*SL,oy+p[1]*SL];
  const yt=u=>interp(sp.top,u),ybA=[...sp.bot].reverse(),yb=u=>interp(ybA,u),k='m1'+id;
  /* contorno: curve di Bézier con tangenti morbide e piccoli ritocchi (labbra, nuca, ventre) */
  const T=sp.top.map(p=>[...p]),B=sp.bot.map(p=>[...p]);
@@ -238,7 +288,7 @@ function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.
   for(let i=0;i<tot;i++){const u=F.a+(F.b-F.a)*(tot>1?i/(tot-1):0),base=F.top?yt(u)+.005:yb(u)-.005,h=F.pinna==='lungo'?F.h[3]:F.falceLunga?(i<5?F.h[3]*(1-i*.06):F.h[3]*.32*(1-.3*i/tot)):finH(F,i)*(F.falce?(1-Math.pow(i/tot,.5)*.85):1),tip=[u+.01,base+dir*h];tips.push({u,base,tip,spina:i<F.s});
    r+=`<path d="M${X(u)},${Y(base)} Q${X(u+.006)},${Y(base+dir*h*.5)} ${X(tip[0])},${Y(tip[1])}" stroke-width="${i<F.s?1.05:.5}"/>`;if(i>=F.s&&tot>4&&F.pinna!=='lungo')r+=`<path d="M${X(tip[0]-.003)},${Y(tip[1]-dir*h*.22)} l${fx(-.004*SL)},${fx(dir*.012*SL)} M${X(tip[0]-.003)},${Y(tip[1]-dir*h*.22)} l${fx(.005*SL)},${fx(dir*.008*SL)}" stroke-width=".35"/>`}
   let d=`M${X(F.a)},${Y(F.top?yt(F.a)+.016:yb(F.a)-.016)}`;tips.forEach((t,i)=>{if(!i){d+=` L${X(t.tip[0])},${Y(t.tip[1])}`;return}const p=tips[i-1],mu=(p.tip[0]+t.tip[0])/2,notch=t.spina?.62:.94,mb=(p.base+t.base)/2,mv=mb+((p.tip[1]-p.base)+(t.tip[1]-t.base))/2*notch;d+=` Q${X(mu)},${Y(mv)} ${X(t.tip[0])},${Y(t.tip[1])}`});
-  d+=` L${X(F.b+.008)},${Y(F.top?yt(F.b)+.016:yb(F.b)-.016)}Z`;fins+=`<path d="${d}" fill="${F.nero?'#161616':`url(#${k}f)`}"/>`;rays+=r}
+  d+=` L${X(F.b+.008)},${Y(F.top?yt(F.b)+.016:yb(F.b)-.016)}Z`;fins+=`<path d="${d}" fill="${F.nero?'#161616':`url(#${k}f)`}"/>`;if(F.filamenti)tips.slice(0,F.s).forEach((t,i)=>{if(i>0)rays+=`<path d="M${X(t.tip[0])},${Y(t.tip[1])} q${fx(.03*SL)},${fx(-.02*SL)} ${fx(.06*SL)},${fx(-.005*SL)}" stroke-width=".6"/>`});rays+=r}
  if(sp.liv.macchiaDorsale){const F=sp.D[0],u0=F.a+(F.b-F.a)*6/(F.s+F.r-1),u1=F.a+(F.b-F.a)*9/(F.s+F.r-1);fins+=`<path d="M${X(u0)},${Y(yt(u0)-.01)} Q${X((u0+u1)/2)},${Y(yt((u0+u1)/2)-.1)} ${X(u1)},${Y(yt(u1)-.012)} Q${X((u0+u1)/2)},${Y(yt((u0+u1)/2)-.03)} ${X(u0)},${Y(yt(u0)-.01)}Z" fill="#1c0d0b" opacity=".85"/>`}
  const C=sp.coda;let coda='',craggi='',bordo='';
  if(C.t==='f'||C.t==='l'){const t0=[1,yt(1)],b0=[1,yb(1)],su=C.su,gi=C.giu,inc=C.inc,lun=C.t==='l';
@@ -270,6 +320,7 @@ function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.
  else if(bc.t==='giu')mo=`<path d="M${X(s0[0]+.004)},${Y(s0[1]+.008)} Q${X(bc.e[0]*.6)},${Y(bc.e[1]-.005)} ${X(bc.e[0])},${Y(bc.e[1])}" stroke="#333" stroke-width="1" fill="none"/>`;
  else if(bc.t==='cernia')mo=`<path d="M${X(-.01)},${Y(.042)} Q${X(.06)},${Y(.07)} ${X(bc.e[0])},${Y(bc.e[1])}" stroke="#333" stroke-width="1.3" fill="none"/><path d="M${X(.0)},${Y(.03)} Q${X(.07)},${Y(.035)} ${X(bc.e[0])},${Y(bc.e[1])}" stroke="#333" stroke-width=".9" fill="none"/>`;
  else if(bc.t==='murena')mo=`<path d="M${X(s0[0])},${Y(s0[1])} L${X(bc.e[0])},${Y(bc.e[1])}" stroke="#222" stroke-width="1" fill="none"/>`;
+ else if(bc.t==='obliquaSu')mo=`<path d="M${X(s0[0]+.005)},${Y(s0[1])} Q${X(.04)},${Y(.0)} ${X(bc.e[0])},${Y(bc.e[1])}" stroke="#333" stroke-width="1.2" fill="none"/>`;
  else if(bc.t==='becco'||bc.t==='spada')mo='';
  else if(bc.t==='pappagallo')mo=`<path d="M${X(-.006)},${Y(s0[1]-.012)} Q${X(.02)},${Y(s0[1]-.02)} ${X(.045)},${Y(s0[1]+.005)} Q${X(.02)},${Y(s0[1]+.03)} ${X(-.004)},${Y(s0[1]+.016)}Z" fill="#e9e2cf" stroke="#555" stroke-width=".6"/><path d="M${X(-.004)},${Y(s0[1]+.002)} L${X(.04)},${Y(s0[1]+.004)}" stroke="#555" stroke-width=".6"/>`;
  else if(bc.t==='lucertola'){mo=`<path d="M${X(0)},${Y(s0[1]+.004)} L${X(bc.e[0])},${Y(bc.e[1])}" stroke="#333" stroke-width="1.1"/>`;for(let i=1;i<9;i++)mo+=`<path d="M${X(i*bc.e[0]/9)},${Y(s0[1]+.004+(bc.e[1]-s0[1])*i/9)} l${fx(.002*SL)},${fx(.01*SL)}" stroke="#fff" stroke-width=".8"/>`}
@@ -281,6 +332,13 @@ function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.
  if(sp.liv.barbigli)extra+=`<path d="M${X(.02)},${Y(.085)} q${fx(.03*SL)},${fx(.04*SL)} ${fx(-.005*SL)},${fx(.09*SL)} M${X(.035)},${Y(.09)} q${fx(.03*SL)},${fx(.04*SL)} ${fx(.005*SL)},${fx(.09*SL)}" stroke="#e2d29e" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
  if(sp.liv.spineTesta)for(let i=0;i<5;i++){const u=.06+i*.04;extra+=`<path d="M${X(u)},${Y(yt(u)+.004)} l${fx(.004*SL)},${fx(-.03*SL)} l${fx(.006*SL)},${fx(.03*SL)}" fill="${cd}" stroke="#4a1d18" stroke-width=".5"/>`}
  if(sp.liv.lembi)extra+=`<path d="M${X(ex)},${Y(ey-er)} q${fx(.004*SL)},${fx(-.03*SL)} ${fx(.012*SL)},${fx(-.02*SL)}" stroke="#7a2a22" stroke-width="1.6" fill="none"/><path d="M${X(.03)},${Y(.07)} q${fx(-.01*SL)},${fx(.02*SL)} 0,${fx(.03*SL)}" stroke="#7a2a22" stroke-width="1.4" fill="none"/>`;
+ if(sp.codaFil&&sp.coda.su){const su=sp.coda.su,gi=sp.coda.giu;extra+=`<path d="M${X(su[0]-.01)},${Y(su[1]+.01)} q${fx(.05*SL)},${fx(-.03*SL)} ${fx(.09*SL)},${fx(-.05*SL)} M${X(gi[0]-.01)},${Y(gi[1]-.01)} q${fx(.05*SL)},${fx(.03*SL)} ${fx(.09*SL)},${fx(.05*SL)}" stroke="${cp}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`}
+ if(sp.liv.codaBande&&sp.coda.su){for(const k2 of [.35,.7]){const x2=1+(sp.coda.su[0]-1)*k2;extra+=`<path d="M${X(x2)},${Y(sp.coda.su[1]*.85)} L${X(x2)},${Y(sp.coda.giu[1]*.85)}" stroke="${sp.liv.codaBande}" stroke-width="${.016*SL}" opacity=".75"/>`}}
+ if(sp.liv.spinaNuca)extra+=`<path d="M${X(.12)},${Y(yt(.12)+.005)} L${X(.34)},${Y(yt(.34)-.02)}" stroke="#4a3a28" stroke-width="1.6" stroke-linecap="round"/>`;
+ if(sp.liv.lembiOcchio)extra+=`<path d="M${X(sp.eye[0])},${Y(sp.eye[1]-sp.eye[2])} q${fx(.004*SL)},${fx(-.07*SL)} ${fx(.03*SL)},${fx(-.085*SL)} q${fx(-.01*SL)},${fx(.03*SL)} ${fx(-.012*SL)},${fx(.08*SL)}" fill="#6a5440" stroke="#2e2218" stroke-width=".5"/>`;
+ if(sp.pettAli){const[pb,pt]=sp.pett;let ali=`M${X(pb[0])},${Y(pb[1]-.03)} C${X(.45)},${Y(-.16)} ${X(.8)},${Y(-.1)} ${X(pt[0])},${Y(pt[1]-.04)} C${X(pt[0]+.04)},${Y(pt[1]+.05)} ${X(.7)},${Y(.2)} ${X(.5)},${Y(.2)} C${X(.38)},${Y(.2)} ${X(.3)},${Y(.12)} ${X(pb[0])},${Y(pb[1]+.04)}Z`;let rr='',dots='';for(let i=0;i<9;i++){const t=i/8;rr+=`<path d="M${X(pb[0]+.01)},${Y(pb[1])} Q${X(.5)},${Y(-.1+t*.25)} ${X(.86-t*.3)},${Y(-.05+t*.24)}" stroke="#2c3a42" stroke-width=".4" fill="none" opacity=".5"/>`}
+  let sd=11;const R2=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};for(let i=0;i<22;i++)dots+=`<circle cx="${X(.36+R2()*.46)}" cy="${Y(-.06+R2()*.2)}" r="${fx(.007*SL)}" fill="#7fb6ea"/>`;
+  extra+=`<path d="${ali}" fill="#3a5f8f" fill-opacity=".72" stroke="#1f3350" stroke-width=".6"/>${rr}${dots}`}
  if(sp.adiposa)extra+=`<path d="M${X(sp.adiposa-.03)},${Y(yt(sp.adiposa-.03)+.004)} Q${X(sp.adiposa)},${Y(yt(sp.adiposa)-.035)} ${X(sp.adiposa+.03)},${Y(yt(sp.adiposa+.03)+.004)}Z" fill="${cp}" stroke="#2c3a42" stroke-width=".5"/>`;
  if(sp.liv.carena)extra+=`<path d="M${X(.93)},${Y(0)} Q${X(.965)},${Y(-.006)} ${X(.995)},${Y(0)} Q${X(.965)},${Y(.006)} ${X(.93)},${Y(0)}Z" fill="#2a3550" stroke="#121c36" stroke-width=".4"/>`;
  if(sp.liv.spinePreop)for(let i=0;i<4;i++){const v=-.02+i*.035;extra+=`<path d="M${X(sp.op-.065)},${Y(v)} l${fx(-.012*SL)},${fx(.006*SL)}" stroke="#4a1d18" stroke-width="1.2" stroke-linecap="round"/>`}
