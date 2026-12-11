@@ -7,12 +7,17 @@ jobs:
   scarica:
     runs-on: ubuntu-latest
     steps:
-      - name: Previsioni storiche Open-Meteo (ICON-2I, ECMWF) ai porti di Messina e Reggio
+      - name: Previsioni storiche Open-Meteo ai porti di Messina e Reggio (5 anni, un anno per volta e un modello per volta)
         run: |
           mkdir out && cd out
-          curl -sf "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=38.196,38.122&longitude=15.564,15.649&start_date=2024-12-01&end_date=2026-12-03&hourly=wind_speed_10m,wind_direction_10m,pressure_msl&models=italia_meteo_arpae_icon_2i,ecmwf_ifs025&wind_speed_unit=kn&timezone=GMT" -o modelli_porti.json
+          for m in italia_meteo_arpae_icon_2i ecmwf_ifs ecmwf_ifs025 icon_eu icon_global; do
+            for y in 2021 2022 2023 2024 2025; do
+              curl -sf --retry 3 "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=38.196,38.122&longitude=15.564,15.649&start_date=${y}-12-01&end_date=$((y+1))-11-30&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,pressure_msl,precipitation&models=${m}&wind_speed_unit=kn&timezone=GMT" -o "mod_${m}_${y}.json" || echo "manca $m $y"
+              sleep 4
+            done
+          done
           ls -la
           git init -q && git checkout -q -b storico
           git config user.name "tiziano13-ops" && git config user.email "tiziano13-ops@users.noreply.github.com"
-          git add -A && git commit -qm "storico modelli"
+          git add -A && git commit -qm "storico modelli 5 anni"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" storico
