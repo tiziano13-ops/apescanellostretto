@@ -123,6 +123,8 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 .met3 .c3{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
 .met3 .c3 b{display:block;font-size:11px;color:var(--muted);font-weight:600}.met3 .c3 .v{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .met3 .c3 .x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.allerta{border:2px solid;border-radius:12px;padding:8px 11px;margin:0 0 8px;font-size:13.5px;line-height:1.35}.allerta .fx,.ens .fx,.piog .fx{font-size:11px;color:var(--muted);font-weight:400}
+.ens{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 6px;font-size:13px;color:#16406e}.ens .er{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 4px}.ens .ec{text-align:center}.ens .eb{border-radius:6px;font-size:11.5px;font-weight:700;padding:5px 0}.ens .et{font-size:10.5px;color:#7a3d00;height:13px}.ens .eh{font-size:10.5px;color:var(--muted)}
 .piog{background:#e8f1fc;border:1px solid #c5d9f3;color:#16406e;border-radius:12px;padding:7px 10px;margin:0 0 6px;font-size:13px;line-height:1.35}.piog.no{background:#f6f8f8;border-color:var(--line);color:var(--muted)}.piog.tz{background:#fff1e0;border-color:#f3c98f;color:#7a3d00}.piog.tb{background:#f6efe6;border-color:#e2d2bd;color:#5b4126}
 .mis{font-size:12px;color:var(--muted);margin:0 2px 10px;line-height:1.4}
 .lg24{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
@@ -204,7 +206,7 @@ body:has(.leaflet-control-layers-expanded) #tbar,body:has(.leaflet-control-layer
 <div id="legP" hidden><b>Pioggia e nuvole</b><div id="legPt"></div><div class="bar"></div><div class="lb"><span>debole</span><span>1</span><span>3</span><span>6</span><span>10+ mm/h</span></div><div class="lx">⚡ temporale previsto. Muovi la barra delle ore per vedere dove va.</div></div>
 <div id="leg" hidden><b>Limpidezza dell'acqua</b> <span id="legd"></span><div class="bar"></div><div class="lb"><span>torbida</span><span>5 m</span><span>10 m</span><span>20 m</span><span>30 m+</span></div><div class="lx">Visibilità sott'acqua stimata. Tocca il mare per il valore del punto.</div></div>
 <div id="anim"><button id="bw" class="on"><i style="background:#fff;box-shadow:inset 0 0 0 1px #9ab"></i>Vento</button><button id="br" class="on"><i style="background:linear-gradient(90deg,#4fc3e8 50%,#ff8a5c 50%)"></i>Rema</button><button id="bo"><i style="background:#b9f3ff;box-shadow:inset 0 0 0 1px #7ab"></i>Onde</button></div>
-<div id="meteoB"><span>Meteo</span><button id="bpp">🌧 Pioggia prevista</button><button id="bpr">📡 Radar e nuvole adesso</button></div>
+<div id="meteoB"><span>Meteo</span><button id="bpp">🌧 Pioggia prevista</button><button id="bpr">📡 Radar, nuvole, fulmini</button></div>
 <section id="sheet">
  <button class="grip" id="grip" aria-label="Espandi o riduci pannello"><span></span></button>
  <div id="body"><p class="sub">Caricamento…</p></div>
@@ -526,21 +528,99 @@ const nuvL=new(L.GridLayer.extend({createTile(c,done){const cv=document.createEl
     for(let i=0;i<d.length;i+=4){const v=d[i],a=Math.max(0,Math.min(1,(v-68)/75));d[i]=236+(v>150?19:0);d[i+1]=241;d[i+2]=246;d[i+3]=d[i+3]?a*0.82*255:0}
     x.putImageData(o,0,0)}catch(e){}done(null,cv)};im.onerror=()=>done(null,cv);
   im.src=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&layers=mtg_fd:ir105_hrfi&styles=&format=image/png&transparent=true&version=1.3.0&width=${c.z>=10?48:96}&height=${c.z>=10?48:96}&crs=EPSG:3857&bbox=${b.x},${b.y},${t.x},${t.y}&time=${NUV.iso}`;return cv}}))({pane:'rainPane',className:'nuvL',maxNativeZoom:11,zIndex:1,attribution:'Nuvole: © EUMETSAT (Meteosat MTG)'});
-async function radarLoad(){try{const j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'})).json(),f=j.radar.past[j.radar.past.length-1];
- if(RADAR&&RADAR.t===f.time)return;const tl=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:19,opacity:.75,pane:'rainPane',className:'radarL',attribution:'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>'});
- if(RADAR&&RADAR.tl)radarL.removeLayer(RADAR.tl);radarL.addLayer(tl);tl.setZIndex(2);RADAR={t:f.time,ms:f.time*1000,tl};legPUpd()}catch(e){legPUpd()}}
+/* radar animato: le ultime 7 immagini (circa un'ora, ogni 10') in ciclo, così si vede dove va la pioggia */
+let RADF=[],radI=0,radT2=null;
+async function radarLoad(){try{const j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'})).json(),F=j.radar.past.slice(-7),f=F[F.length-1];
+ if(RADAR&&RADAR.t===f.time)return;RADF.forEach(o=>radarL.removeLayer(o.tl));
+ RADF=F.map((fr,k)=>{const tl=L.tileLayer(`${j.host}${fr.path}/256/{z}/{x}/{y}/2/1_1.png`,{maxNativeZoom:7,maxZoom:19,opacity:k===F.length-1?.75:0,pane:'rainPane',className:'radarL',attribution:'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Weather data by RainViewer</a>'});radarL.addLayer(tl);tl.setZIndex(2);return{tl,ms:fr.time*1000}});
+ radI=RADF.length-1;RADAR={t:f.time,ms:f.time*1000,tl:RADF[radI].tl};
+ if(!radT2)radT2=setInterval(()=>{if(!map.hasLayer(radarL)||!RADF.length)return;RADF[radI].tl.setOpacity(0);radI=(radI+1)%RADF.length;RADF[radI].tl.setOpacity(.75);RADAR.ms=RADF[radI].ms;legPUpd()},radI===RADF.length-1?1500:700);
+ legPUpd()}catch(e){legPUpd()}}
+/* fulmini sulla mappa: ultimi 5 minuti dal Lightning Imager di Meteosat MTG */
+let litL=null;function litLayerUpd(){if(!LIT)return;if(litL)radarL.removeLayer(litL);
+ litL=L.tileLayer.wms('https://view.eumetsat.int/geoserver/ows',{layers:'mtg_fd:li_afa',format:'image/png',transparent:true,version:'1.3.0',time:LIT,pane:'rainPane',opacity:.95,attribution:'Fulmini: © EUMETSAT (MTG Lightning Imager)'});radarL.addLayer(litL);litL.setZIndex(3)}
 async function nuvLoad(){try{const tx=await (await fetch('https://view.eumetsat.int/geoserver/mtg_fd/ir105_hrfi/ows?service=WMS&request=GetCapabilities&version=1.3.0',{cache:'no-store'})).text(),m=tx.match(/name="time" default="([^"]+)"/);
  if(!m||(NUV&&NUV.iso===m[1]))return;NUV={iso:m[1],ms:Date.parse(m[1])};if(!radarL.hasLayer(nuvL))radarL.addLayer(nuvL);else nuvL.redraw();legPUpd()}catch(e){}}
 let radarT=null;
-map.on('layeradd',e=>{if(e.layer===pioggiaL){if(!PIOG)loadPioggia().then(pioggiaUpd);legPUpd()}if(e.layer===radarL){radarLoad();nuvLoad();radarT=setInterval(()=>{radarLoad();nuvLoad()},5*60e3)}});
+map.on('layeradd',e=>{if(e.layer===pioggiaL){if(!PIOG)loadPioggia().then(pioggiaUpd);legPUpd()}if(e.layer===radarL){radarLoad();nuvLoad();litLayerUpd();radarT=setInterval(()=>{radarLoad();nuvLoad()},5*60e3)}});
 map.on('layerremove',e=>{if(e.layer===radarL&&radarT){clearInterval(radarT);radarT=null}if(e.layer===radarL||e.layer===pioggiaL)legPUpd()});
 /* pulsanti Meteo sotto Vento/Rema/Onde */
 [['bpp',pioggiaL],['bpr',radarL]].forEach(([id,ly])=>{$(id).onclick=()=>{if(map.hasLayer(ly))map.removeLayer(ly);else map.addLayer(ly);$(id).classList.toggle('on',map.hasLayer(ly))}});
 function legPUpd(){const el=$('legP');if(!el)return;const pOn=map.hasLayer(pioggiaL),rOn=map.hasLayer(radarL);el.hidden=!pOn&&!rOn;el.classList.toggle('up',!$('leg').hidden);if(el.hidden)return;
  const h=pHour(),parts=[];
  if(pOn)parts.push(!PIOG?'Pioggia prevista: caricamento…':h<0||h>=PIOG.pr.length?'Pioggia prevista: fuori dal periodo coperto':`Pioggia prevista alle <b>${hm(PIOG.t0+h*3600e3)}</b> di ${dayShort(PIOG.t0+h*3600e3).split(' ').slice(0,2).join(' ')}${h>PIOG.i2?' (ECMWF)':''}`);
- if(rOn){parts.push(RADAR?`Radar: pioggia vera delle <b>${hm(RADAR.ms)}</b>`:'Radar non disponibile ora');parts.push(NUV?`Nuvole da satellite delle <b>${hm(NUV.ms)}</b> (bianco)`:'Nuvole: caricamento…')}
+ if(rOn){parts.push(RADAR?`Radar: pioggia vera delle <b>${hm(RADAR.ms)}</b>${RADF.length>1?' (ultima ora in movimento)':''}`:'Radar non disponibile ora');if(FUL)parts.push(`Fulmini (giallo): ultimi 5' alle <b>${hm(FUL.t)}</b>`);parts.push(NUV?`Nuvole da satellite delle <b>${hm(NUV.ms)}</b> (bianco)`:'Nuvole: caricamento…')}
  $('legPt').innerHTML=parts.join('<br>')}
+/* =====================================================================
+   MALTEMPO: allerte ufficiali, probabilità di pioggia, pioggia in arrivo dal radar, fulmini
+   ===================================================================== */
+const CEN={lat:38.235,lon:15.62}; // centro dello Stretto (sella)
+let ALL=null,ENS=null,NOWC=null,FUL=null;
+async function loadAllerte(){try{const r=await fetch('https://raw.githubusercontent.com/tiziano13-ops/apescanellostretto/dati/allerte.json?t='+Math.floor(Date.now()/1800e3),{cache:'no-store'});if(r.ok)ALL=await r.json()}catch(e){}avvisiUpd()}
+/* bollettino di ieri: il suo "domani" è oggi */
+function allerteGiorni(){if(!ALL||!ALL.oggi)return null;const d0=dayStartOf(Date.parse(ALL.emesso)),t=dayStartOf(Date.now()),k=Math.round((t-d0)/864e5);
+ if(k===0)return{oggi:ALL.oggi,domani:ALL.domani};if(k===1)return{oggi:ALL.domani,domani:null};return null}
+const ALIV=['nessuna allerta','allerta gialla','allerta arancione','allerta rossa'],ACOL=['#5b707a','#b58a00','#d9661b','#c62828'],ABG=['#f6f8f8','#fff8d6','#ffe8d6','#fde3e3'];
+function allerteHTML(){const G=allerteGiorni();if(!G)return'';const out=[];
+ for(const[nm,g]of[['Oggi',G.oggi],['Domani',G.domani]]){if(!g)continue;const mx=Math.max(0,...g.zone.map(z=>z.liv));
+  if(!mx){out.push({mx,h:`${nm}: nessuna allerta`});continue}
+  const tipi=[...new Set(g.zone.flatMap(z=>[z.temporali&&'temporali',z.idrogeologico&&'idrogeologica',z.idraulico&&'idraulica'].filter(Boolean)))].join(', ');
+  const dove=[...new Set(g.zone.filter(z=>z.liv).flatMap(z=>z.comuni))].join(', ');
+  out.push({mx,h:`<b>${nm}: ${ALIV[mx]}</b> per rischio ${tipi} (${dove})`})}
+ const mx=Math.max(...out.map(o=>o.mx));
+ return `<div class="allerta" style="background:${ABG[mx]};border-color:${ACOL[mx]};color:${mx?ACOL[mx]:'var(--muted)'}">${mx?'⚠️ ':''}${out.map(o=>o.h).join(' · ')}<div class="fx">Protezione Civile · ${esc(ALL.nome||'')}</div></div>`}
+/* probabilità di pioggia e temporale dalle previsioni d'insieme (ICON-EU 40 scenari + ECMWF 51 scenari), finestre di 3 ore */
+async function loadEns(){try{let j=null;try{const c=JSON.parse(localStorage.getItem('ens_v1')||'null');if(c&&Date.now()-c.t<3600e3)j=c.j}catch(e){}
+ if(!j){j=await (await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${CEN.lat}&longitude=${CEN.lon}&hourly=precipitation,cape&models=icon_eu,ecmwf_ifs025&forecast_days=4&timezone=UTC`)).json();try{localStorage.setItem('ens_v1',JSON.stringify({t:Date.now(),j}))}catch(e){}}
+ const h=j.hourly,T=h.time.map(s=>Date.parse(s+'Z')),ks=Object.keys(h).filter(k=>k.startsWith('precipitation')),W=[],t0=Math.floor(Date.now()/(3*3600e3))*3*3600e3;
+ for(let w=0;w<24;w++){const a=t0+w*3*3600e3,b=a+3*3600e3,idx=T.map((t,i)=>t>=a&&t<b?i:-1).filter(i=>i>=0);if(!idx.length)break;let n=0,r=0,rf=0,tz=0;
+  ks.forEach(k=>{const vals=idx.map(i=>h[k][i]).filter(v=>v!=null);if(!vals.length)return;const sum=vals.reduce((x,y)=>x+y,0),ck=k.replace('precipitation','cape'),cp=Math.max(0,...idx.map(i=>h[ck]?h[ck][i]:0).filter(v=>v!=null));
+   n++;if(sum>=.3)r++;if(sum>=3)rf++;if(cp>=500&&sum>=1)tz++});
+  if(n)W.push({a,p:r/n,pf:rf/n,pt:tz/n,n})}
+ ENS=W}catch(e){ENS=null}avvisiUpd()}
+function ensHTML(){if(!ENS||!ENS.length)return'';const now=Date.now(),W=ENS.filter(w=>w.a+3*3600e3>now).slice(0,8);if(!W.length)return'';
+ const pc=v=>Math.round(v*100/5)*5;
+ const cells=W.map(w=>{const p=pc(w.p),pt=pc(w.pt),c=p>=60?'#1e5bb8':p>=30?'#3b7bd8':p>=10?'#8fb6ea':'#e7eef7';
+  return `<div class="ec"><div class="eb" style="background:${c};color:${p>=30?'#fff':'#16406e'}">${p}%</div><div class="et">${pt>=10?`⚡${pt}%`:''}</div><div class="eh">${hm(w.a).slice(0,2)}</div></div>`}).join('');
+ const dmax=[1,2].map(d=>{const g=ENS.filter(w=>dayStartOf(w.a)===dayStartOf(now)+d*864e5);return g.length?{d,p:pc(Math.max(...g.map(w=>w.p))),pt:pc(Math.max(...g.map(w=>w.pt)))}:null}).filter(Boolean);
+ return `<div class="ens"><b>Probabilità di pioggia</b> <span class="fx">(ogni 3 ore, prossime 24 h)</span><div class="er">${cells}</div>
+ ${dmax.length?`<div class="fx">${dmax.map(o=>`${o.d===1?'domani':dayName(dayStartOf(now)+o.d*864e5)}: fino a ${o.p}%${o.pt>=10?`, temporali ${o.pt}%`:''}`).join(' · ')} · 91 scenari ICON-EU ed ECMWF</div>`:''}</div>`}
+/* pioggia in arrivo: confronto le ultime due immagini radar (a 30' di distanza) per capire dove si muove la pioggia,
+   poi guardo "a monte" dello Stretto quanto è lontana. Risoluzione ~2 km, stima indicativa. */
+async function nowcast(){try{const j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'})).json(),P=j.radar.past;if(P.length<4)return;
+ const z=6,n=2**z,wx=(CEN.lon+180)/360*n,la=CEN.lat*Math.PI/180,wy=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n,tx=Math.floor(wx),ty=Math.floor(wy);
+ const grab=async f=>{const cv=document.createElement('canvas');cv.width=768;cv.height=768;const x=cv.getContext('2d');
+  await Promise.all([-1,0,1].flatMap(dy=>[-1,0,1].map(dx=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{x.drawImage(im,(dx+1)*256,(dy+1)*256);res()};im.onerror=res;im.src=`${j.host}${f.path}/256/${z}/${tx+dx}/${ty+dy}/2/0_0.png`}))));
+  const d=x.getImageData(0,0,768,768).data,m=new Uint8Array(768*768);for(let i=0;i<m.length;i++)m[i]=d[i*4+3]===255?1:0;return m};
+ const fA=P[P.length-1],fB=P[P.length-4],[A,B]=await Promise.all([grab(fA),grab(fB)]),dtMin=(fA.time-fB.time)/60;
+ const px=Math.round((wx-tx+1)*256),py=Math.round((wy-ty+1)*256),kmPx=40075*Math.cos(la)/(n*256);
+ /* movimento: spostamento che fa combaciare meglio la pioggia di 30' fa con quella di adesso (finestra di 300 px) */
+ let best=0,bx=0,by=0,cnt=0;for(let y=py-150;y<py+150;y+=2)for(let x=px-150;x<px+150;x+=2)cnt+=A[y*768+x];
+ if(cnt>30)for(let sy=-14;sy<=14;sy++)for(let sx=-14;sx<=14;sx++){let s=0;for(let y=py-150;y<py+150;y+=3)for(let x=px-150;x<px+150;x+=3)if(A[y*768+x]&&B[(y-sy)*768+(x-sx)])s++;if(s>best){best=s;bx=sx;by=sy}}
+ const vx=bx/dtMin,vy=by/dtMin,sp=Math.hypot(vx,vy)*kmPx*60,near=r=>{for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r&&A[(py+y)*768+px+x])return true;return false};
+ const r3=Math.max(1,Math.round(3/kmPx));let arr=null;
+ if(!near(r3)&&cnt>30&&sp>=5)for(let k=5;k<=90;k+=5){const ux=Math.round(px-vx*k),uy=Math.round(py-vy*k);let hit=false;for(let y=-r3;y<=r3&&!hit;y++)for(let x=-r3;x<=r3&&!hit;x++)if(A[(uy+y)*768+ux+x])hit=true;if(hit){arr=k;break}}
+ const from=sp>=5?VENTI[oct((Math.atan2(-vx,vy)*180/Math.PI+360)%360)]:null;
+ NOWC={t:fA.time*1000,ora:near(r3),vicino:near(Math.round(15/kmPx)),arr,sp:Math.round(sp),from}}catch(e){NOWC=null}avvisiUpd()}
+function nowcHTML(){if(!NOWC||Date.now()-NOWC.t>45*60e3)return'';const N=NOWC,o=hm(N.t);
+ if(N.ora)return `<div class="piog">🌧 <b>Il radar vede pioggia sullo Stretto adesso</b>${N.from?` (si muove da ${N.from}, ~${N.sp} km/h)`:''} · radar delle ${o}</div>`;
+ if(N.arr!=null)return `<div class="piog tz">🌧 <b>Pioggia in arrivo sullo Stretto tra circa ${N.arr} minuti</b> (da ${N.from}, ~${N.sp} km/h) · stima dal radar delle ${o}</div>`;
+ if(N.vicino)return `<div class="piog">🌦 Pioggia entro 15 km, ma non sembra dirigersi sullo Stretto · radar delle ${o}</div>`;return''}
+/* fulmini: Lightning Imager del satellite Meteosat MTG (EUMETSAT), aree con fulmini ogni 5 minuti; guardo gli ultimi 30' */
+let LIT=null;
+async function fulmini(){try{const tx=await (await fetch('https://view.eumetsat.int/geoserver/mtg_fd/li_afa/ows?service=WMS&request=GetCapabilities&version=1.3.0',{cache:'no-store'})).text(),m=tx.match(/name="time" default="([^"]+)"/);if(!m)return;
+ const tEnd=Date.parse(m[1]),la0=37.65,la1=38.85,lo0=14.85,lo1=16.4,W=160,H=160;let dmin=1e9,n=0;
+ await Promise.all([0,1,2,3,4,5].map(i=>new Promise(res=>{const iso=new Date(tEnd-i*300e3).toISOString().replace('.000','');const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data;
+   for(let j=0;j<H;j++)for(let k=0;k<W;k++)if(d[(j*W+k)*4+3]>0){n++;const la=la1-(j+.5)/H*(la1-la0),lo=lo0+(k+.5)/W*(lo1-lo0),dk=distKm({lat:la,lon:lo},CEN);if(dk<dmin)dmin=dk}}catch(e){}res()};im.onerror=res;
+  im.src=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&layers=mtg_fd:li_afa&styles=&format=image/png&transparent=true&version=1.3.0&width=${W}&height=${H}&crs=EPSG:4326&bbox=${la0},${lo0},${la1},${lo1}&time=${iso}`})));
+ FUL={t:tEnd,n,dmin:n?Math.round(dmin):null};LIT=m[1];if(map.hasLayer(radarL))litLayerUpd()}catch(e){FUL=null}avvisiUpd()}
+function fulHTML(){if(!FUL||!FUL.n||Date.now()-FUL.t>40*60e3)return'';const d=FUL.dmin;
+ return d<=15?`<div class="allerta" style="background:#fde3e3;border-color:#c62828;color:#c62828">⚡ <b>Fulmini a ${d} km dallo Stretto negli ultimi 30 minuti: esci dall'acqua.</b><div class="fx">Meteosat MTG – Lightning Imager (EUMETSAT)</div></div>`
+  :d<=50?`<div class="piog tz">⚡ Fulmini a circa ${d} km negli ultimi 30 minuti: tieni d'occhio il cielo. <span class="fx">Meteosat MTG (EUMETSAT)</span></div>`:''}
+function avvisiHTML(){return allerteHTML()+fulHTML()+nowcHTML()}
+function avvisiUpd(){const el=document.getElementById('avvisiLive');if(el)el.innerHTML=avvisiHTML();const e2=document.getElementById('ensLive');if(e2)e2.innerHTML=ensHTML()}
+setInterval(()=>{nowcast();fulmini()},5*60e3);setInterval(()=>{loadAllerte();loadEns()},30*60e3);
 const refoli=L.layerGroup(),nav=L.layerGroup();
 mareBase.addTo(map);nomiCosta.addTo(map);refoli.addTo(map);if(NAV_ON)nav.addTo(map);
 L.control.layers({'Mappa del mare':mareBase,'Mappa stradale':osm,'Carta del mare':ocean,'Satellite (vedi scogli e posidonia)':sat},
@@ -977,7 +1057,7 @@ async function refresh(){
  $('upd').textContent='Aggiornamento…';
  try{
   const all=[...SPOTS,...mine];
-  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null),loadOss(),loadMeteoHead().catch(()=>null),loadPioggia(),loadCorr()]);
+  const [res,R,O]=await Promise.all([load(all),loadRefs().catch(()=>null),loadObs().catch(()=>null),loadOss(),loadMeteoHead().catch(()=>null),loadPioggia(),loadCorr()]);loadAllerte();loadEns();nowcast();fulmini();
   let lv=null;try{lv=remaFromHarm()}catch(e){lv=null}
   if(!lv&&R)lv=remaFromLevels(R);
   if(lv){const a=lv.pts.map(p=>p.v),b=lv.pts.map(p=>lunarV(p.ms));if(corr(a,b)<0.3)lv=null} // controllo di coerenza con la Luna
@@ -1084,11 +1164,11 @@ function nowSummary(){const now=Date.now(),rows=SPOTS.map(p=>{const s=data.get(k
  const mm=(a,d)=>a.length?`${f(Math.min(...a),d)}–${f(Math.max(...a),d)}`:'–',hmax=hs.length?Math.max(...hs):0;
  const o=ossTxt(),ms=mnwList(),IS=ispraList(),mis=[...ms.map(x=>`${x.name} <b>${x.txt}</b> (${x.t})`),...IS.filter(x=>x.wtxt).map(x=>`porto di ${x.name} <b>${x.wtxt}</b> (${x.hm})`),...(o?[`Reggio aeroporto <b>${o.txt}</b> (${o.t})`]:[])];
  const tw=IS.filter(x=>x.tw!=null).map(x=>`${x.name} <b>${String(x.tw.toFixed(1)).replace('.',',')} °C</b>`);
- return `${hero}<div class="met3">
+ return `<div id="avvisiLive">${avvisiHTML()}</div>${hero}<div class="met3">
  <div class="c3"><b>Vento</b><div class="v">${mm(ws,0)} kn</div><div class="x">${VENTI[dm]}</div></div>
  <div class="c3"><b>Onda</b><div class="v">${mm(hs,1)} m</div><div class="x">${hmax<=.4?'mare calmo':hmax<=.8?'poco mosso':'mosso'}</div></div>
  <div class="c3"><b>Luna</b><div class="v">${sk.name.replace(/^Luna /,'')}</div><div class="x">${sk.maree==='viva'?'maree vive':sk.maree==='morta'?'maree morte':'tramonto '+hm(sk.sun.set)}</div></div></div>
- ${pioggiaHTML(rows)}
+ ${pioggiaHTML(rows)}<div id="ensLive">${ensHTML()}</div>
  ${mis.length?`<div class="mis">Vento misurato: ${mis.join(' · ')}${tw.length?`<br>Acqua misurata: ${tw.join(' · ')} <span style="font-size:11px">(ISPRA)</span>`:''}</div>`:''}${lineaGiorno()}`}
 /* PIOGGIA nel pannello: dai punti di pesca (ora per ora), temporali, e avviso acqua torbida dalla griglia */
 const dn=ms=>{const d=dayStartOf(ms),t=dayStartOf(Date.now());return d===t?'':d-t<36*3600e3?'domani ':dayName(ms)+' '};
@@ -1222,6 +1302,7 @@ function comeFunziona(){const L=(c,t,d)=>`<div class="lg"><i style="${c}"></i><s
  ${(()=>{const S=OSS&&OSS.stats;if(!S||!S.i2c||S.n<10)return`<p><b>Verifica continua.</b> Ogni 30 minuti l'app confronta il vento previsto con quello misurato all'aeroporto di Reggio Calabria. Servono ancora alcuni giorni di confronti (finora ${S?S.tot:0}) per dare numeri affidabili.</p>`;
   return`<p><b>Verifica continua</b> (${S.n} confronti con il vento misurato all'aeroporto di Reggio Calabria, ultimi 90 giorni): direzione entro 45° nel <b>${S.i2c.dir45}%</b> dei casi con la correzione per lo Stretto (${S.i2.dir45}% senza; ECMWF ${S.ec?S.ec.dir45:'–'}%); errore tipico sulla forza ±${S.i2c.velRmse} kn.</p>`})()}
  <p><b>Vento e meteo.</b> Modello italiano ICON-2I (2 km) per i primi giorni, poi ECMWF (9 km). Quando i due non sono d'accordo il vento è segnato come incerto e l'indice usa il più forte. Dentro lo Stretto il vento viene incanalato tra Peloritani e Aspromonte: negli ultimi due anni gli anemometri ISPRA di Messina e Reggio l'hanno misurato lungo lo Stretto nel 70–85% delle ore con vento da 6 nodi in su. Su questi due anni ICON-2I indovina la direzione (entro 45°) nel 90–94% dei casi e lo lasciamo com'è; ECMWF, più grossolano, non vede lo Stretto e per i giorni in cui lo usiamo ne portiamo la direzione lungo lo Stretto, senza toccare la forza. Entrambi i modelli tendono a sottostimare un po' il vento nei porti (0–3 nodi). Nello Stretto il vento dei modelli è <b>corretto statisticamente</b> con 5 anni di misure degli anemometri ISPRA di Messina e Reggio (dicembre 2021 – novembre 2026): i modelli sottostimano soprattutto il vento incanalato da nord (fino a 4–6 nodi in meno, 8 con vento forte). La correzione tiene conto di modello, direzione e ora del giorno; provata su dati non usati per calcolarla, dimezza quasi l'errore di ECMWF e riduce di un terzo quello di ICON-2I a Messina.</p>
+ <p><b>Maltempo.</b> In cima al pannello compaiono le <b>allerte ufficiali</b> del Bollettino di criticità della Protezione Civile (zone di Messina e della costa calabrese, oggi e domani, licenza CC-BY 4.0). La <b>probabilità di pioggia</b> viene da 91 scenari dei modelli d'insieme ICON-EU ed ECMWF (Open-Meteo), a finestre di 3 ore. La <b>pioggia in arrivo</b> si stima confrontando le ultime due immagini radar (RainViewer, ~2 km): se la pioggia si muove verso lo Stretto ne calcola i minuti di arrivo; è indicativa. I <b>fulmini</b> vengono dal Lightning Imager del satellite Meteosat di terza generazione (EUMETSAT), aggiornato ogni 5 minuti: con fulmini entro 15 km l'app ti dice di uscire dall'acqua.</p>
  <p><b>Vento misurato.</b> Oltre all'aeroporto di Reggio Calabria, mostriamo il vento delle stazioni amatoriali di Torre Faro e San Saba (dati <a href="https://www.meteonetwork.it" target="_blank" rel="noopener">MeteoNetwork</a>, licenza CC-BY 4.0), aggiornati ogni 30 minuti. Sono stazioni private: utili per capire cosa succede adesso, ma la loro posizione può falsare un po' la misura.</p>
  <p><b>Onde.</b> Modello Copernicus del Mediterraneo (4 km, ogni ora); se manca, Open-Meteo Marine.</p>
  <p><b>Fondali.</b> Rilievi multibeam MaGIC (Protezione Civile / CNR-IGAG, griglia ~50 m), altrimenti EMODnet (~115 m). Sotto riva i colori sono estesi fino alla costa; la profondità indicata toccando un punto è solo quella misurata.</p>

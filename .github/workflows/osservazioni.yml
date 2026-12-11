@@ -16,7 +16,7 @@ jobs:
       - name: Registro precedente
         run: |
           mkdir -p out
-          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:ispra_log.json > out/ispra_log.json 2>/dev/null || true; git archive FETCH_HEAD archivio 2>/dev/null | tar -x -C out 2>/dev/null || true; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; git show FETCH_HEAD:pioggia.json > out/prev_pioggia.json 2>/dev/null || true; git show FETCH_HEAD:correnti.json > out/prev_correnti.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
+          if git fetch -q origin dati 2>/dev/null; then git show FETCH_HEAD:obs_log.json > out/obs_log.json 2>/dev/null || echo '[]' > out/obs_log.json; git show FETCH_HEAD:ispra_log.json > out/ispra_log.json 2>/dev/null || true; git archive FETCH_HEAD archivio 2>/dev/null | tar -x -C out 2>/dev/null || true; git show FETCH_HEAD:obs.json > out/prev_obs.json 2>/dev/null || true; git show FETCH_HEAD:pioggia.json > out/prev_pioggia.json 2>/dev/null || true; git show FETCH_HEAD:correnti.json > out/prev_correnti.json 2>/dev/null || true; git show FETCH_HEAD:allerte.json > out/prev_allerte.json 2>/dev/null || true; else echo '[]' > out/obs_log.json; fi
       - name: Misure e confronto con i modelli
         env:
           MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
@@ -30,6 +30,8 @@ jobs:
         run: |
           pip install -q pillow 2>/dev/null || pip install -q --break-system-packages pillow
           python3 tools/correnti.py out ${{ github.event_name == 'workflow_dispatch' && 'force' || '' }} || true
+      - name: Allerte Protezione Civile
+        run: python3 tools/allerte.py out || true
       - name: Pubblica sul ramo dati
         run: |
           cd out && rm -f prev_obs.json prev_pioggia.json prev_correnti.json
