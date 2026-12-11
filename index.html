@@ -1989,7 +1989,7 @@ async function pescaPunto(p){sel=p;setSheet('');await pesciLoad().catch(()=>null
   if(t.id==='bolentino'&&z!=null)return z<=30?'Fondale basso: bolentino leggero (saraghi, sparaglioni, tanute)':z<=150?`Fondale di ${Math.round(z)} m: bolentino di profondità (pagri, fragolini, scorfani)`:`Fondale di ${Math.round(z)} m: troppo profondo per il bolentino classico`;
   if(t.id==='surf'&&riva)return'Solo se la riva qui è una spiaggia di sabbia o ghiaia';if(t.id==='totanara')return riva?'Da riva: eging al tramonto e di notte':'Dalla barca con le luci, di notte';
   if((t.id==='traina'||t.id==='bolentino')&&riva)return'Dalla barca';return''};
- const lv=t=>{const r=rowAt(s,Date.now());return(t.id==='apnea'&&(amp||(z!=null&&z>25)))?-1:valuta(t.id,r,pCtx(p,s,r)).lv};
+ const lv=t=>{const r=rowAt(s,Date.now());return((t.id==='apnea'&&(amp||(z!=null&&z>25)))||(t.id==='bolentino'&&z!=null&&z>150))?-1:valuta(t.id,r,pCtx(p,s,r)).lv};
  const ord=[...lista].sort((a,b)=>lv(b)-lv(a));
  let h=`<div class="top" style="margin-top:10px"><div><h2>Pesca qui</h2><div class="sub">${esc(p.n||'Punto scelto')} · ${depthTxt(d)||'fondale non disponibile'} · ${dove}</div></div></div>`;
  h+=ord.map(t=>lv(t)<0?`<div class="tq" style="border-left-color:#8a9aa0;opacity:.75"><div class="tqh"><b>${t.n}</b><span class="lvb" style="background:#eef1f2;color:#5b707a">Non qui</span></div><div class="tqx">${nota(t)}</div></div>`:tecCard(p,s,t,nota(t))).join('');
