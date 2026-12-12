@@ -82,38 +82,44 @@ for k in ['i2', 'i2c', 'ec', 'ecc', 'eu']:
     stats[k] = {'n': len(pts), 'dirMed': errs[len(errs) // 2], 'dir45': round(100 * sum(x <= 45 for x in errs) / len(errs)),
                 'velBias': round(bias, 1), 'velRmse': round(rmse, 1)}
 
-# --- stazioni MeteoNetwork (dati CC-BY 4.0, serve il token personale nel segreto MNW_TOKEN; max 1 richiesta al secondo)
+# --- stazioni MeteoNetwork (dati CC-BY 4.0, serve il token personale nel segreto MNW_TOKEN).
+#     Col token STANDARD si legge una stazione per richiesta e al massimo 5 richieste al minuto: una ogni 13 secondi.
+#     Le prime due (Torre Faro, San Saba) le usa anche l'app; le altre sono pluviometri aggiunti per l'archivio della pioggia
+#     (scelti sulla mappa MeteoNetwork: quelli con pioggia validata più vicini allo Stretto).
 import os, time
 MNW = {'scl036': 'Torre Faro', 'scl135': 'San Saba'}
-mnw = {}
+PLUV = {'scl205': 'Messina SIAS (Curcuraci)', 'scl463': 'Messina San Michele', 'clb139': 'Catona',
+        'clb130': 'Reggio Calabria', 'clb145': 'Scilla Monte Scrisi'}
+mnw, pluvio = {}, {}
 tok = os.environ.get('MNW_TOKEN', '').strip()
+def mnw_read(code, name):
+    try:
+        req = urllib.request.Request(f'https://api.meteonetwork.it/v3/data-realtime/{code}',
+                                     headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/json',
+                                              'User-Agent': 'APescanelloStretto/1.0 (app pesca Stretto di Messina)'})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.loads(r.read().decode('utf-8', 'replace'))
+        d = d[0] if isinstance(d, list) and d else d
+        d = d.get('data', d) if isinstance(d, dict) else d
+        d = d[0] if isinstance(d, list) and d else d
+        if isinstance(d, dict) and d.get('error'):
+            return {'name': name, 'err': str(d.get('message') or d.get('error'))[:200]}
+        pick = lambda *ks: next((d[k] for k in ks if isinstance(d, dict) and d.get(k) not in (None, '')), None)
+        fl = lambda v, f=1: round(float(v) / f, 1) if v is not None else None
+        wd, ws = pick('wind_direction_degree', 'wind_direction', 'wind_dir'), pick('wind_speed', 'wind_speed_kmh')
+        gs = pick('wind_gust', 'wind_gust_kmh', 'gust')
+        return {'name': name, 't': pick('observation_time_utc', 'observation_time_local', 'observation_time', 'date'),
+                'wd': fl(wd), 'ws': fl(ws, 1.852), 'gust': fl(gs, 1.852),  # km/h -> nodi
+                'ta': fl(pick('temperature', 'temp')), 'rain': fl(pick('daily_rain', 'rain_daily', 'rain')),
+                'rr': fl(pick('rain_rate', 'rainrate')), 'p': fl(pick('smlp', 'pressure', 'pressure_msl')),
+                'lat': pick('latitude'), 'lon': pick('longitude')}
+    except Exception as e:
+        return {'name': name, 'err': str(e)[:200]}
 if tok:
-    for code, name in MNW.items():
-        try:
-            req = urllib.request.Request(f'https://api.meteonetwork.it/v3/data-realtime/{code}',
-                                         headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/json',
-                                                  'User-Agent': 'APescanelloStretto/1.0 (app pesca Stretto di Messina)'})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                d = json.loads(r.read().decode('utf-8', 'replace'))
-            d = d[0] if isinstance(d, list) and d else d
-            d = d.get('data', d) if isinstance(d, dict) else d
-            d = d[0] if isinstance(d, list) and d else d
-            pick = lambda *ks: next((d[k] for k in ks if isinstance(d, dict) and d.get(k) not in (None, '')), None)
-            wd, ws = pick('wind_direction_degree', 'wind_direction', 'wind_dir'), pick('wind_speed', 'wind_speed_kmh')
-            gs = pick('wind_gust', 'wind_gust_kmh', 'gust')
-            tt, rr, pp = pick('temperature', 'temp'), pick('daily_rain', 'rain_daily', 'rain'), pick('smlp', 'pressure', 'pressure_msl')
-            mnw[code] = {'name': name, 't': pick('observation_time_utc', 'observation_time_local', 'observation_time', 'date'),
-                         'wd': float(wd) if wd is not None else None,
-                         'ws': round(float(ws) / 1.852, 1) if ws is not None else None,  # km/h -> nodi
-                         'gust': round(float(gs) / 1.852, 1) if gs is not None else None,
-                         'ta': float(tt) if tt is not None else None, 'rain': float(rr) if rr is not None else None,
-                         'p': float(pp) if pp is not None else None,
-                         'lat': pick('latitude'), 'lon': pick('longitude')}
-            if isinstance(d, dict) and d.get('error'):
-                mnw[code] = {'name': name, 'err': str(d.get('message') or d.get('error'))[:200]}
-        except Exception as e:
-            mnw[code] = {'name': name, 'err': str(e)[:200]}
-        time.sleep(2.5)
+    for i, (code, name) in enumerate(list(MNW.items()) + list(PLUV.items())):
+        if i:
+            time.sleep(13)
+        (mnw if code in MNW else pluvio)[code] = mnw_read(code, name)
     # se una stazione non risponde (es. limite richieste) teniamo l'ultima lettura buona: l'app scarta comunque i dati vecchi
     try:
         prev = json.load(open(f'{OUT}/prev_obs.json')).get('mnw', {})
@@ -188,8 +194,8 @@ try:
     now = dt.datetime.now(dt.timezone.utc)
     slot = now.replace(minute=0 if now.minute < 30 else 30, second=0, microsecond=0)
     PTS = {'LICR': LICR, 'ME': (38.1958, 15.5638), 'RC': (38.1214, 15.6514)}
-    for c, v in mnw.items():
-        if v.get('lat') and v.get('lon'):
+    for c, v in list(mnw.items()) + list(pluvio.items()):
+        if v.get('lat') and v.get('lon') and 'err' not in v:
             PTS[c] = (float(v['lat']), float(v['lon']))
     names = list(PTS)
     qa = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(str(PTS[n][0]) for n in names) + '&longitude=' + ','.join(str(PTS[n][1]) for n in names) +
@@ -207,7 +213,8 @@ try:
         modp[n] = {mk: [h.get(f'{var}_{mn}', [None] * (i + 1))[i] for var in ('wind_direction_10m', 'wind_speed_10m', 'wind_gusts_10m', 'temperature_2m', 'pressure_msl', 'precipitation')]
                    for mk, mn in (('i2', 'italia_meteo_arpae_icon_2i'), ('ec', 'ecmwf_ifs'))}
     rec = {'t': slot.isoformat(), 'metar': {k: metar.get(k) for k in ('t', 'wd', 'ws', 'gust', 'raw')},
-           'mnw': {k: v for k, v in mnw.items() if 'err' not in v}, 'ispra': {k: v for k, v in ispra.items() if 'err' not in v},
+           'mnw': {k: v for k, v in mnw.items() if 'err' not in v and 'err_last' not in v},
+           'pluvio': {k: v for k, v in pluvio.items() if 'err' not in v}, 'ispra': {k: v for k, v in ispra.items() if 'err' not in v},
            'mod': modp, 'campi_mod': ['dir', 'vel_kn', 'raffica_kn', 'temp_aria', 'pressione', 'pioggia_mm']}
     os.makedirs(f'{OUT}/archivio', exist_ok=True)
     af = f'{OUT}/archivio/{slot:%Y-%m}.jsonl'
@@ -218,6 +225,6 @@ try:
 except Exception as e:
     print('archivio non aggiornato:', e, file=sys.stderr)
 
-json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'ispra': ispra, 'stats': stats},
+json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'pluvio': pluvio, 'ispra': ispra, 'stats': stats},
           open(f'{OUT}/obs.json', 'w'), ensure_ascii=False, indent=1)
 print(json.dumps({'metar': metar, 'mod': mod, 'stats': stats}, ensure_ascii=False))

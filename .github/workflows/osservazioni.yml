@@ -32,6 +32,10 @@ jobs:
           python3 tools/correnti.py out ${{ github.event_name == 'workflow_dispatch' && 'force' || '' }} || true
       - name: Allerte Protezione Civile
         run: python3 tools/allerte.py out || true
+      - name: Archivio pioggia (radar, previsioni emesse, totali giornalieri)
+        env:
+          MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
+        run: python3 tools/archivio_pioggia.py out || true
       - name: Pubblica sul ramo dati
         run: |
           cd out && rm -f prev_obs.json prev_pioggia.json prev_correnti.json
