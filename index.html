@@ -2059,7 +2059,7 @@ async function pescaPunto(p){sel=p;setSheet('');await pesciLoad().catch(()=>null
  h+=ord.map(t=>lv(t)<0?`<div class="tq" style="border-left-color:#8a9aa0;opacity:.75"><div class="tqh"><b>${t.n}</b><span class="lvb" style="background:#eef1f2;color:#5b707a">Non qui</span></div><div class="tqx">${nota(t)}</div></div>`:tecCard(p,s,t,nota(t))).join('');
  h+='<div id="pTempP"><p class="sub">Temperatura dell\'acqua in profondità: caricamento…</p></div>'+PQH;
  h+=`<div class="btns" style="margin-top:8px"><button type="button" class="btn p" id="dHere">📒 Segna un'uscita qui</button><button type="button" class="btn" id="pBack">← Consigli generali</button><button type="button" class="btn" id="pFull">Meteo e mare di questo punto</button><button type="button" class="btn p" id="pDb">Pesci dello Stretto</button></div>`+regoleNota;
- $('body').innerHTML=h;pescaBind();$('dHere').onclick=()=>diarioForm(null,{lat:p.lat,lon:p.lon,n:p.n||`Punto ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}`});
+ $('body').innerHTML=h;pescaBind();$('dHere').onclick=()=>diarioForm(null,{lat:p.lat,lon:p.lon,n:(p.n&&!/^Punto scelto/.test(p.n))?p.n:(()=>{const R=SPOTS.filter(q=>inStrait(q)).map(q=>[q,Math.hypot(q.lat-p.lat,(q.lon-p.lon)*.79)]).sort((a,b)=>a[1]-b[1])[0];return R?`Vicino a ${R[0].n}`:'Punto scelto'})()});
  tempProf(p,z).then(P=>{const el=$('pTempP');if(el&&sel===p)el.innerHTML=P?tempHTML(P,false):''})}
 /* =====================================================================
    SOLUNARE: periodi di maggiore attività dei pesci secondo la tradizione (teoria di J. A. Knight, 1926).
@@ -2107,7 +2107,7 @@ async function tempProf(p,zmax){const k=key(p)+'|'+dayStartOf(Date.now());if(TPc
   return null})();
  TPc.set(k,pr);pr.then(v=>{if(!v)TPc.delete(k)});return pr}
 function termoclino(P){let best=null;for(let i=1;i<P.length;i++){const g=(P[i-1].t-P[i].t)/(P[i].z-P[i-1].z);if(g>=.12&&(!best||g>best.g))best={g,z:Math.round((P[i].z+P[i-1].z)/2),da:P[i-1].t,a:P[i].t}}return best}
-function mutaPer(t){return t>=25?'1,5–3 mm':t>=22?'3–5 mm':t>=19?'5 mm':t>=16?'7 mm':'7 mm con cappuccio, guanti e calzari spessi'}
+function mutaPer(t){return t>=25?'1,5–3 mm':t>=22?'3–5 mm':t>=20?'5 mm':t>=17?'5–7 mm':t>=15?'7 mm':'7 mm con cappuccio, guanti e calzari spessi'}
 function tempHTML(P,compatto){if(!P||!P.length)return'';const s=P[0].t,fondo=P[P.length-1],tc=termoclino(P),c=v=>v.toFixed(1).replace('.',',');
  const ap=P.filter(o=>o.z>=5&&o.z<=23),tap=ap.length?Math.min(...ap.map(o=>o.t)):s;
  if(compatto)return `<div class="tline">🌡 Acqua oggi: <b>${c(s)}°</b> in superficie${fondo.z>1?`, <b>${c(fondo.t)}°</b> a ${fondo.z} m`:''}${tc?` · termoclino a ~${tc.z} m`:''}</div>`;
@@ -2134,7 +2134,7 @@ async function condAt(p,ms){let s=data.get(key(p)),r=s?rowAt(s,ms):null;
  if(r){const rd=v=>v==null?null:Math.round(v*10)/10;Object.assign(c,{ws:rd(r.ws),wd:r.wd==null?null:Math.round(r.wd),wg:rd(r.wg),hs:rd(r.hs),sst:rd(r.sst),pr:rd(r.pr),ta:rd(r.ta),cv:inStrait(p)?rd(r.cv):null,rm:r.rm||null})}
  try{const T=torbida();if(T&&Math.abs(ms-Date.now())<6*3600e3)c.torb=T[p.lon<15.62?0:1].liv}catch(e){}
  return c}
-const condTxt=c=>[c.gior,c.ws!=null?`vento ${Math.round(c.ws)} kn${c.wd!=null?' '+VENTI[oct(c.wd)]:''}`:'',c.hs!=null?`onda ${f1(c.hs)} m`:'',c.cv!=null?`rema ${f1(c.cv)} kn${c.rm?' '+c.rm:''}`:'',c.sst!=null?`acqua ${f1(c.sst)}°`:'',`${c.fase.toLowerCase()} (${c.luna}%)`,c.sol?(c.sol==='M'?'periodo solunare maggiore':'periodo solunare minore'):'',c.torb?'acqua torbida':''].filter(Boolean).join(' · ');
+const condTxt=c=>[c.gior,c.ws!=null?`vento ${Math.round(c.ws)} kn${c.wd!=null?' '+VENTI[oct(c.wd)]:''}`:'',c.hs!=null?`onda ${f1(c.hs)} m`:'',c.cv!=null?`rema ${f1(c.cv)} kn${c.rm?' '+c.rm:''}`:'',c.sst!=null?`acqua ${f1(c.sst)}°`:'',`${c.fase.toLowerCase()} (${c.luna}%)`,c.sol?(c.sol==='M'?'periodo solunare maggiore':'periodo solunare minore'):'',c.torb>=2?'acqua torbida':c.torb===1?'acqua velata':''].filter(Boolean).join(' · ');
 const nPesci=e=>(e.prese||[]).reduce((a,x)=>a+(x.q||1),0);
 function diarioStats(L){if(L.length<3)return`<p class="sub">Dopo 3 uscite qui compare il riepilogo: in quali condizioni prendi di più.</p>`;
  const G=[['Momento',e=>({alba:'alba',tramonto:'tramonto',giorno:'giorno',notte:'notte'})[e.cond.gior]||null],
