@@ -274,7 +274,7 @@ header h1{flex:none}
 .pq svg{width:96px;height:48px;flex:none}.pq b{font-size:15px}.pq i{color:var(--sea);font-size:13px}.pq small{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
 #radCtl{margin-top:6px}#radCtl .rcb{display:flex;gap:6px;align-items:center}#radCtl button{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 13px Barlow,sans-serif;min-width:36px;min-height:32px;cursor:pointer}#radCtl .rpl{background:#0a4d66;color:#fff;min-width:44px}#radCtl .rnow{margin-left:auto;padding:0 10px}
 #radR{width:100%;margin:8px 0 0;accent-color:#0a4d66;--fut:100%;background:linear-gradient(90deg,#cfe3ea var(--fut),#f3e3b8 var(--fut));height:6px;border-radius:3px;-webkit-appearance:none;appearance:none}#radR::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#0a4d66;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}#radR::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#0a4d66;border:2px solid #fff}
-#radTk{display:flex;justify-content:space-between;font-size:11px;color:#567;margin-top:3px}.radarL{transition:opacity .3s linear}
+#radTk{position:relative;display:flex;justify-content:space-between;font-size:11px;color:#567;margin-top:3px;min-height:15px}#radTk .rnw{position:absolute;top:0;transform:translateX(-50%);font-weight:600;color:#0a4d66}.radarL{transition:opacity .3s linear}
 #legP .rp{border:1px solid #0a4d66;background:#fff;color:#0a4d66;border-radius:8px;font:600 12px Barlow,sans-serif;padding:3px 8px;margin-left:4px;cursor:pointer;min-height:28px}
 /* finestre chiudibili */
 .leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font:400 26px/38px Barlow,sans-serif;color:#5b707a;top:2px;right:2px}
@@ -1921,7 +1921,7 @@ function radPlayStart(){radStop();const step=()=>{if(!map.hasLayer(radarL)||!RAD
   const N=radN(),nx=radI>=N-1?0:radI+1;radShow(nx);
   /* sosta più lunga sull'ultima immagine vera e sull'ultima stima, poi ricomincia */
   radPlay=setTimeout(step,nx===N-1?1800:nx===RADF.length-1?1400:450)};
- if(radI>=radN()-1)radShow(0);radPlay=setTimeout(step,450);radCtlUpd()}
+ if(radI>=RADF.length-1)radShow(0);radPlay=setTimeout(step,450);radCtlUpd()}
 function radToggle(){if(radPlay){radStop();radCtlUpd()}else radPlayStart()}
 window.radToggle=radToggle;window.radPlaying=()=>!!radPlay;
 map.on('layerremove',e=>{if(e.layer===radarL){radStop();map.getPane('radFutPane').style.transform=''}});
@@ -1937,7 +1937,8 @@ function radCtlUpd(){const d=$('radCtl');if(!d)return;const on=map.hasLayer(rada
  const N=radN(),r=$('radR');r.max=N-1;r.value=radI;r.style.setProperty('--fut',radFutOn()?(RADF.length-.5)/(N-1)*100+'%':'100%');
  d.querySelector('.rpl').textContent=radPlay?'❚❚':'▶';
  const ld=RADF.filter(o=>o.ok).length;
- $('radTk').innerHTML=`<span>${hm(RADF[0].ms)}</span><span>${ld<RADF.length?`caricamento ${ld}/${RADF.length}`:'adesso'}</span><span>${radFutOn()?`stima +${RFUT[RFUT.length-1]}′`:hm(RADF[RADF.length-1].ms)}</span>`}
+ const pn=(RADF.length-1)/(N-1)*100;
+ $('radTk').innerHTML=`<span>${hm(RADF[0].ms)}</span>${ld<RADF.length?`<span>caricamento ${ld}/${RADF.length}</span>`:''}<span class="rnw" style="left:${pn}%">▲ ${hm(RADF[RADF.length-1].ms)}</span>${radFutOn()?`<span>stima +${RFUT[RFUT.length-1]}′</span>`:'<span></span>'}`}
 new MutationObserver(()=>legPUpd()).observe($('tlab'),{childList:true,characterData:true,subtree:true});
 /* --- legende chiudibili: la × le nasconde finché non riaccendi il livello --- */
 [['leg',[torb]],['legP',[pioggiaL,radarL]]].forEach(([id,lys])=>{const el=$(id);if(!el)return;const b=document.createElement('button');b.type='button';b.className='xcl';b.setAttribute('aria-label','Chiudi la legenda');b.textContent='×';
