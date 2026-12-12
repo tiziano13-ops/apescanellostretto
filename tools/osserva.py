@@ -136,8 +136,8 @@ if tok:
         if r.get('code') == 429:
             print('MeteoNetwork: troppe richieste, mi fermo a', code, r['err'], file=sys.stderr)
             break
-    letti = [c for c in pk if c in pluvio and 'err' not in pluvio[c]]
-    rot = (rot + max(1, len(letti))) % len(pk)
+    provati = [c for c in pk if c in pluvio and pluvio[c].get('code') != 429]  # chi ha avuto "troppe richieste" ripassa per primo
+    rot = (rot + len(provati)) % len(pk)
     # se una stazione non risponde (es. limite richieste) teniamo l'ultima lettura buona: l'app scarta comunque i dati vecchi
     try:
         prev = json.load(open(f'{OUT}/prev_obs.json')).get('mnw', {})
