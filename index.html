@@ -698,7 +698,7 @@ async function nowcast(){try{const j=await (await fetch('https://api.rainviewer.
  const r3=Math.max(1,Math.round(3/kmPx));let arr=null;
  if(!near(r3)&&cnt>30&&sp>=5)for(let k=5;k<=90;k+=5){const ux=Math.round(px-vx*k),uy=Math.round(py-vy*k);let hit=false;for(let y=-r3;y<=r3&&!hit;y++)for(let x=-r3;x<=r3&&!hit;x++)if(A[(uy+y)*768+ux+x])hit=true;if(hit){arr=k;break}}
  const from=sp>=5?VENTI[oct((Math.atan2(-vx,vy)*180/Math.PI+360)%360)]:null;
- const dpp=360/(n*256);NOWC={t:fA.time*1000,ora:near(r3),vicino:near(Math.round(15/kmPx)),arr,sp:Math.round(sp),from,v:cnt>30&&sp>=5&&sp<=120?[-vy*dpp*Math.cos(la),vx*dpp]:null};radCtlUpd()}catch(e){NOWC=null}avvisiUpd()}
+ const dpp=360/(n*256);NOWC={t:fA.time*1000,ora:near(r3),vicino:near(Math.round(15/kmPx)),arr,sp:Math.round(sp),from,v:cnt>30&&sp>=5&&sp<=120?[-vy*dpp*Math.cos(la),vx*dpp]:null,dbg:[bx,by,dtMin,best,cnt]};if(window.__map)window.__nowc=NOWC;radCtlUpd()}catch(e){NOWC=null}avvisiUpd()}
 function nowcHTML(){if(!NOWC||Date.now()-NOWC.t>45*60e3)return'';const N=NOWC,o=hm(N.t);
  if(N.ora)return `<div class="piog">🌧 <b>Il radar vede pioggia sullo Stretto adesso</b>${N.from?` (si muove da ${N.from}, ~${N.sp} km/h)`:''} · radar delle ${o}</div>`;
  if(N.arr!=null)return `<div class="piog tz">🌧 <b>Pioggia in arrivo sullo Stretto tra circa ${N.arr} minuti</b> (da ${N.from}, ~${N.sp} km/h) · stima dal radar delle ${o}</div>`;
