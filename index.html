@@ -1938,7 +1938,7 @@ function radCtlUpd(){const d=$('radCtl');if(!d)return;const on=map.hasLayer(rada
  d.querySelector('.rpl').textContent=radPlay?'❚❚':'▶';
  const ld=RADF.filter(o=>o.ok).length;
  const pn=(RADF.length-1)/(N-1)*100;
- $('radTk').innerHTML=`<span>${hm(RADF[0].ms)}</span>${ld<RADF.length?`<span>caricamento ${ld}/${RADF.length}</span>`:''}<span class="rnw" style="left:${pn}%">▲ ${hm(RADF[RADF.length-1].ms)}</span>${radFutOn()?`<span>stima +${RFUT[RFUT.length-1]}′</span>`:'<span></span>'}`}
+ $('radTk').innerHTML=`<span>${hm(RADF[0].ms)}</span>${ld<RADF.length?`<span>caricamento ${ld}/${RADF.length}</span>`:''}<span class="rnw" style="left:${pn}%">▲ ${hm(RADF[RADF.length-1].ms)}</span>${radFutOn()?`<span>+${RFUT[RFUT.length-1]}′</span>`:'<span></span>'}`}
 new MutationObserver(()=>legPUpd()).observe($('tlab'),{childList:true,characterData:true,subtree:true});
 /* --- legende chiudibili: la × le nasconde finché non riaccendi il livello --- */
 [['leg',[torb]],['legP',[pioggiaL,radarL]]].forEach(([id,lys])=>{const el=$(id);if(!el)return;const b=document.createElement('button');b.type='button';b.className='xcl';b.setAttribute('aria-label','Chiudi la legenda');b.textContent='×';
