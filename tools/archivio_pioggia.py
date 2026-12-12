@@ -250,17 +250,17 @@ def giornaliera():
         e = G.setdefault(day, {}).get(code)
         if not e or e.get('f') != 'mnw':
             G[day][code] = {'mm': round(mm, 1), 'f': 'letture', 'n': n, 'ultima': ultima}
-    # b) dato giornaliero ufficiale MeteoNetwork per ieri (se il token standard lo consente); una volta sola al giorno
+    # b) dato giornaliero ufficiale MeteoNetwork per ieri (funziona col token standard): 3 stazioni per giro finché non ci sono tutte
     tok = os.environ.get('MNW_TOKEN', '').strip()
     ieri = giorni[0]
     manca = [c for c in GAUGES if (G.get(ieri, {}).get(c) or {}).get('f') != 'mnw']
     tent = G.setdefault('_tentativi', {})
-    if tok and manca and tent.get(ieri, 0) < 4 and NOW.astimezone(ROME).hour >= 1:
+    if tok and manca and tent.get(ieri, 0) < 8 and NOW.astimezone(ROME).hour >= 1:
         tent[ieri] = tent.get(ieri, 0) + 1
-        time.sleep(30)  # MeteoNetwork limita le richieste: si va piano
-        for i, code in enumerate(manca):
+        time.sleep(65)  # MeteoNetwork accetta circa una richiesta al minuto
+        for i, code in enumerate(manca[:3]):  # al massimo 3 per giro, le altre al giro dopo
             if i:
-                time.sleep(25)
+                time.sleep(65)
             try:
                 d = get(f'https://api.meteonetwork.it/v3/data-daily/{code}?observation_date={ieri}',
                         headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/json'}, tries=1)

@@ -83,7 +83,8 @@ for k in ['i2', 'i2c', 'ec', 'ecc', 'eu']:
                 'velBias': round(bias, 1), 'velRmse': round(rmse, 1)}
 
 # --- stazioni MeteoNetwork (dati CC-BY 4.0, serve il token personale nel segreto MNW_TOKEN).
-#     Col token STANDARD si legge una stazione per richiesta e al massimo 5 richieste al minuto: una ogni 13 secondi.
+#     Col token STANDARD si legge una stazione per richiesta, e MeteoNetwork accetta circa una richiesta al minuto
+#     (prove del 12/12/2026: alla quarta ravvicinata risponde "troppe richieste"). Quindi una richiesta ogni 65 secondi.
 #     Le prime due (Torre Faro, San Saba) le usa anche l'app; le altre sono pluviometri aggiunti per l'archivio della pioggia
 #     (scelti sulla mappa MeteoNetwork: quelli con pioggia validata più vicini allo Stretto).
 import os, time
@@ -126,10 +127,10 @@ if tok:
     except Exception:
         rot = 0
     pk = list(PLUV)
-    order = list(MNW) + [pk[(rot + i) % len(pk)] for i in range(len(pk))]
+    order = list(MNW) + [pk[(rot + i) % len(pk)] for i in range(min(2, len(pk)))]  # 2 pluviometri per giro, a turno
     for i, code in enumerate(order):
         if i:
-            time.sleep(25)
+            time.sleep(65)
         r = mnw_read(code, MNW.get(code) or PLUV[code])
         (mnw if code in MNW else pluvio)[code] = r
         if r.get('code') == 429:
