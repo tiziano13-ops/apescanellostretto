@@ -255,10 +255,10 @@ def giornaliera():
     ieri = giorni[0]
     manca = [c for c in GAUGES if (G.get(ieri, {}).get(c) or {}).get('f') != 'mnw']
     tent = G.setdefault('_tentativi', {})
-    if tok and manca and tent.get(ieri, 0) < 8 and NOW.astimezone(ROME).hour >= 1:
+    if tok and manca and tent.get(ieri, 0) < 30 and NOW.astimezone(ROME).hour >= 1:
         tent[ieri] = tent.get(ieri, 0) + 1
         time.sleep(65)  # MeteoNetwork accetta circa una richiesta al minuto
-        for i, code in enumerate(manca[:3]):  # al massimo 3 per giro, le altre al giro dopo
+        for i, code in enumerate(manca[:1]):  # una sola per giro (limite MeteoNetwork), le altre ai giri dopo
             if i:
                 time.sleep(65)
             try:

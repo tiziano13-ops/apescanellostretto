@@ -84,7 +84,7 @@ for k in ['i2', 'i2c', 'ec', 'ecc', 'eu']:
 
 # --- stazioni MeteoNetwork (dati CC-BY 4.0, serve il token personale nel segreto MNW_TOKEN).
 #     Col token STANDARD si legge una stazione per richiesta, e MeteoNetwork accetta circa una richiesta al minuto
-#     (prove del 12/12/2026: alla quarta ravvicinata risponde "troppe richieste"). Quindi una richiesta ogni 65 secondi.
+#     (prove del 12/12/2026: alla quarta risponde "troppe richieste"). Quindi una richiesta ogni 65 secondi e al massimo 3 per giro.
 #     Le prime due (Torre Faro, San Saba) le usa anche l'app; le altre sono pluviometri aggiunti per l'archivio della pioggia
 #     (scelti sulla mappa MeteoNetwork: quelli con pioggia validata più vicini allo Stretto).
 import os, time
@@ -127,7 +127,16 @@ if tok:
     except Exception:
         rot = 0
     pk = list(PLUV)
-    order = list(MNW) + [pk[(rot + i) % len(pk)] for i in range(min(2, len(pk)))]  # 2 pluviometri per giro, a turno
+    # MeteoNetwork col token standard accetta circa 3 richieste per giro (prove del 12/12: la quarta risponde sempre 429).
+    # Quindi: le 2 stazioni dell'app + 1 pluviometro a turno. Se mancano i totali ufficiali di ieri lascio libera la terza
+    # richiesta per archivio_pioggia.py (che ne usa una per giro).
+    try:
+        G = json.load(open(f'{OUT}/archivio/pioggia_giornaliera.json'))
+        ieri = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date() - dt.timedelta(days=1)
+        manca_ieri = any((G.get(ieri.isoformat(), {}).get(c) or {}).get('f') != 'mnw' for c in list(MNW) + pk)
+    except Exception:
+        manca_ieri = False
+    order = list(MNW) + ([] if manca_ieri else [pk[rot % len(pk)]])
     for i, code in enumerate(order):
         if i:
             time.sleep(65)
