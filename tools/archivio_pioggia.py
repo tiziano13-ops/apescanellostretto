@@ -25,7 +25,7 @@ NOW = dt.datetime.now(dt.timezone.utc)
 
 # pluviometri MeteoNetwork (gli stessi letti da osserva.py)
 GAUGES = {'scl036': ('Torre Faro', 38.2654, 15.6410), 'scl135': ('San Saba', 38.2819, 15.5081),
-          'scl205': ('Messina SIAS (Curcuraci)', 38.2585, 15.5613), 'scl463': ('Messina San Michele', 38.2240, 15.5270),
+          'scl463': ('Messina San Michele', 38.2240, 15.5270),
           'clb139': ('Catona', 38.1891, 15.6413), 'clb130': ('Reggio Calabria', 38.1078, 15.6509),
           'clb145': ('Scilla Monte Scrisi', 38.2350, 15.7158)}
 # zone della sezione "Messina città" dell'app
@@ -255,12 +255,12 @@ def giornaliera():
     ieri = giorni[0]
     manca = [c for c in GAUGES if (G.get(ieri, {}).get(c) or {}).get('f') != 'mnw']
     tent = G.setdefault('_tentativi', {})
-    if tok and manca and tent.get(ieri, 0) < 2 and NOW.astimezone(ROME).hour >= 1:
+    if tok and manca and tent.get(ieri, 0) < 4 and NOW.astimezone(ROME).hour >= 1:
         tent[ieri] = tent.get(ieri, 0) + 1
-        time.sleep(13)  # limite MeteoNetwork: 5 richieste al minuto
+        time.sleep(30)  # MeteoNetwork limita le richieste: si va piano
         for i, code in enumerate(manca):
             if i:
-                time.sleep(13)
+                time.sleep(25)
             try:
                 d = get(f'https://api.meteonetwork.it/v3/data-daily/{code}?observation_date={ieri}',
                         headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/json'}, tries=1)
@@ -278,6 +278,8 @@ def giornaliera():
                 if '401' in str(e) or '403' in str(e):
                     tent[ieri] = 9  # il token standard non lo consente: inutile riprovare oggi
                     break
+                if '429' in str(e):
+                    break  # troppe richieste: si riprova al giro dopo
     for k in list(tent):
         if k < giorni[-1]:
             del tent[k]

@@ -1,7 +1,7 @@
 """Raccolta automatica delle osservazioni (gira su GitHub ogni 30 minuti).
 Fonti pubbliche: METAR dell'aeroporto di Reggio Calabria (NOAA) e previsioni Open-Meteo (ICON-2I, ECMWF, ICON-EU).
 Confronta modelli e misura e tiene un registro di 90 giorni (statistiche) e un archivio completo mese per mese (cartella archivio/): ne ricava l'affidabilità di ciascun modello nello Stretto."""
-import json, math, re, sys, urllib.request, datetime as dt
+import json, math, re, sys, urllib.request, urllib.error, datetime as dt
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 LICR = (38.0712, 15.6516)
 AXIS = 5  # asse dello Stretto all'altezza dell'aeroporto (gradi, verso nord)
@@ -88,8 +88,8 @@ for k in ['i2', 'i2c', 'ec', 'ecc', 'eu']:
 #     (scelti sulla mappa MeteoNetwork: quelli con pioggia validata più vicini allo Stretto).
 import os, time
 MNW = {'scl036': 'Torre Faro', 'scl135': 'San Saba'}
-PLUV = {'scl205': 'Messina SIAS (Curcuraci)', 'scl463': 'Messina San Michele', 'clb139': 'Catona',
-        'clb130': 'Reggio Calabria', 'clb145': 'Scilla Monte Scrisi'}
+#     (scl205 Messina SIAS non è utilizzabile: la sua licenza non permette la distribuzione dei dati)
+PLUV = {'scl463': 'Messina San Michele', 'clb139': 'Catona', 'clb130': 'Reggio Calabria', 'clb145': 'Scilla Monte Scrisi'}
 mnw, pluvio = {}, {}
 tok = os.environ.get('MNW_TOKEN', '').strip()
 def mnw_read(code, name):
@@ -113,13 +113,30 @@ def mnw_read(code, name):
                 'ta': fl(pick('temperature', 'temp')), 'rain': fl(pick('daily_rain', 'rain_daily', 'rain')),
                 'rr': fl(pick('rain_rate', 'rainrate')), 'p': fl(pick('smlp', 'pressure', 'pressure_msl')),
                 'lat': pick('latitude'), 'lon': pick('longitude')}
+    except urllib.error.HTTPError as e:
+        hd = {k: v for k, v in e.headers.items() if 'rate' in k.lower() or 'retry' in k.lower()}
+        return {'name': name, 'err': f'HTTP {e.code} {hd}'[:200], 'code': e.code}
     except Exception as e:
         return {'name': name, 'err': str(e)[:200]}
 if tok:
-    for i, (code, name) in enumerate(list(MNW.items()) + list(PLUV.items())):
+    # prima le due stazioni dell'app, poi i pluviometri a turno (si riparte ogni volta da quello successivo):
+    # al primo "troppe richieste" ci si ferma fino al giro dopo, senza insistere.
+    try:
+        rot = int(json.load(open(f'{OUT}/prev_obs.json')).get('pluvio_rot', 0))
+    except Exception:
+        rot = 0
+    pk = list(PLUV)
+    order = list(MNW) + [pk[(rot + i) % len(pk)] for i in range(len(pk))]
+    for i, code in enumerate(order):
         if i:
-            time.sleep(13)
-        (mnw if code in MNW else pluvio)[code] = mnw_read(code, name)
+            time.sleep(25)
+        r = mnw_read(code, MNW.get(code) or PLUV[code])
+        (mnw if code in MNW else pluvio)[code] = r
+        if r.get('code') == 429:
+            print('MeteoNetwork: troppe richieste, mi fermo a', code, r['err'], file=sys.stderr)
+            break
+    letti = [c for c in pk if c in pluvio and 'err' not in pluvio[c]]
+    rot = (rot + max(1, len(letti))) % len(pk)
     # se una stazione non risponde (es. limite richieste) teniamo l'ultima lettura buona: l'app scarta comunque i dati vecchi
     try:
         prev = json.load(open(f'{OUT}/prev_obs.json')).get('mnw', {})
@@ -225,6 +242,6 @@ try:
 except Exception as e:
     print('archivio non aggiornato:', e, file=sys.stderr)
 
-json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'pluvio': pluvio, 'ispra': ispra, 'stats': stats},
+json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'pluvio': pluvio, 'pluvio_rot': rot if tok else 0, 'ispra': ispra, 'stats': stats},
           open(f'{OUT}/obs.json', 'w'), ensure_ascii=False, indent=1)
 print(json.dumps({'metar': metar, 'mod': mod, 'stats': stats}, ensure_ascii=False))
