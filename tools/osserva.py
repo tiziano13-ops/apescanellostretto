@@ -133,7 +133,7 @@ if tok:
     try:
         G = json.load(open(f'{OUT}/archivio/pioggia_giornaliera.json'))
         ieri = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date() - dt.timedelta(days=1)
-        manca_ieri = any((G.get(ieri.isoformat(), {}).get(c) or {}).get('f') != 'mnw' for c in list(MNW) + pk)
+        manca_ieri = any((G.get(ieri.isoformat(), {}).get(c) or {}).get('f') not in ('mnw', 'errore') for c in list(MNW) + pk)
     except Exception:
         manca_ieri = False
     order = list(MNW) + ([] if manca_ieri else [pk[rot % len(pk)]])

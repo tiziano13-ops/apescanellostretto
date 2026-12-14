@@ -248,12 +248,12 @@ def giornaliera():
                         b[2] = max(b[2] or '', t.astimezone(ROME).strftime('%H:%M'))
     for (day, code), (mm, n, ultima) in best.items():
         e = G.setdefault(day, {}).get(code)
-        if not e or e.get('f') != 'mnw':
+        if not e or e.get('f') not in ('mnw', 'errore'):
             G[day][code] = {'mm': round(mm, 1), 'f': 'letture', 'n': n, 'ultima': ultima}
     # b) dato giornaliero ufficiale MeteoNetwork per ieri (funziona col token standard): 3 stazioni per giro finché non ci sono tutte
     tok = os.environ.get('MNW_TOKEN', '').strip()
     ieri = giorni[0]
-    manca = [c for c in GAUGES if (G.get(ieri, {}).get(c) or {}).get('f') != 'mnw']
+    manca = [c for c in GAUGES if (G.get(ieri, {}).get(c) or {}).get('f') not in ('mnw', 'errore')]
     tent = G.setdefault('_tentativi', {})
     if tok and manca and tent.get(ieri, 0) < 30 and NOW.astimezone(ROME).hour >= 1:
         tent[ieri] = tent.get(ieri, 0) + 1
@@ -267,8 +267,13 @@ def giornaliera():
                 d = d[0] if isinstance(d, list) and d else d
                 d = d.get('data', d) if isinstance(d, dict) else d
                 d = d[0] if isinstance(d, list) and d else d
-                if i == 0:
-                    print('data-daily campi:', sorted(d.keys()) if isinstance(d, dict) else str(d)[:200], file=sys.stderr)
+                if isinstance(d, dict) and d.get('error'):
+                    # la stazione non è disponibile col nostro token (es. rete regionale con licenza diversa):
+                    # lo segno, così non blocca più gli altri pluviometri
+                    msg = str(d.get('message') or d.get('error'))[:150]
+                    print('data-daily', code, 'errore:', msg, file=sys.stderr)
+                    G.setdefault(ieri, {})[code] = {'mm': None, 'f': 'errore', 'msg': msg}
+                    continue
                 v = next((d[k] for k in ('rain', 'daily_rain', 'rain_daily', 'rain_total', 'precipitation')
                           if isinstance(d, dict) and d.get(k) not in (None, '')), None)
                 if v is not None:
