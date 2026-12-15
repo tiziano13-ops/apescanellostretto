@@ -42,4 +42,9 @@ jobs:
           git init -q && git checkout -q -b dati
           git config user.name "tiziano13-ops" && git config user.email "tiziano13-ops@users.noreply.github.com"
           git add -A && git commit -qm "osservazioni $(date -u +%FT%H:%MZ)"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" dati
+          # se GitHub risponde con un errore momentaneo (es. 403 di notte) riprovo fino a 4 volte
+          for i in 1 2 3 4; do
+            git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" dati && exit 0
+            echo "push non riuscito, riprovo tra $((i*30)) secondi"; sleep $((i*30))
+          done
+          exit 1

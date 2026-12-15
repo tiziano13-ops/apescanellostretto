@@ -246,18 +246,36 @@ def giornaliera():
                         b = best.setdefault((day, code), [0, 0, None])
                         b[0] = max(b[0], v['rain']); b[1] += 1
                         b[2] = max(b[2] or '', t.astimezone(ROME).strftime('%H:%M'))
+    # "No results found" di solito vuol dire che il dato del giorno non è ancora pronto: non è un errore definitivo
+    for day, row in G.items():
+        if not day.startswith('_') and isinstance(row, dict):
+            for code in [c for c, e in row.items() if isinstance(e, dict) and e.get('f') == 'errore' and 'No results' in str(e.get('msg'))]:
+                del row[code]
     for (day, code), (mm, n, ultima) in best.items():
         e = G.setdefault(day, {}).get(code)
-        if not e or e.get('f') not in ('mnw', 'errore'):
+        if not e or e.get('f') not in ('mnw', 'errore', 'nd'):
             G[day][code] = {'mm': round(mm, 1), 'f': 'letture', 'n': n, 'ultima': ultima}
     # b) dato giornaliero ufficiale MeteoNetwork per ieri (funziona col token standard): 3 stazioni per giro finché non ci sono tutte
     tok = os.environ.get('MNW_TOKEN', '').strip()
     ieri = giorni[0]
-    manca = [c for c in GAUGES if (G.get(ieri, {}).get(c) or {}).get('f') not in ('mnw', 'errore')]
+    manca = [c for c in GAUGES if (G.get(ieri, {}).get(c) or {}).get('f') not in ('mnw', 'errore', 'nd')]
+    # la terza richiesta del giro è libera solo se osserva.py non l'ha usata per un pluviometro
+    try:
+        chiamate = int(json.load(open(os.path.join(OUT, 'obs.json'))).get('mnw_calls', 0))
+    except Exception:
+        chiamate = 0
+    if chiamate >= 3:
+        manca = []
+    # dato non ancora pronto: si riprova fino alle 14 del giorno dopo, poi si segna come non disponibile (nd)
+    scade = dt.datetime.combine(dt.date.fromisoformat(ieri) + dt.timedelta(days=1), dt.time(14), ROME) < NOW
     tent = G.setdefault('_tentativi', {})
     if tok and manca and tent.get(ieri, 0) < 30 and NOW.astimezone(ROME).hour >= 1:
         tent[ieri] = tent.get(ieri, 0) + 1
         time.sleep(65)  # MeteoNetwork accetta circa una richiesta al minuto
+        dopo = tent.get('_dopo', [])
+        manca.sort(key=lambda c: (c in dopo, not c.startswith('scl')))
+        if manca and manca[0] in dopo:
+            tent['_dopo'] = []
         for i, code in enumerate(manca[:1]):  # una sola per giro (limite MeteoNetwork), le altre ai giri dopo
             if i:
                 time.sleep(65)
@@ -268,11 +286,16 @@ def giornaliera():
                 d = d.get('data', d) if isinstance(d, dict) else d
                 d = d[0] if isinstance(d, list) and d else d
                 if isinstance(d, dict) and d.get('error'):
-                    # la stazione non è disponibile col nostro token (es. rete regionale con licenza diversa):
-                    # lo segno, così non blocca più gli altri pluviometri
                     msg = str(d.get('message') or d.get('error'))[:150]
-                    print('data-daily', code, 'errore:', msg, file=sys.stderr)
-                    G.setdefault(ieri, {})[code] = {'mm': None, 'f': 'errore', 'msg': msg}
+                    print('data-daily', code, 'risposta:', msg, file=sys.stderr)
+                    if 'No results' in msg:
+                        if scade:
+                            G.setdefault(ieri, {})[code] = {'mm': None, 'f': 'nd', 'msg': 'dato giornaliero non disponibile'}
+                        else:
+                            # non pronto: la prossima volta si prova prima un'altra stazione
+                            tent.setdefault('_dopo', []).append(code) if code not in tent.get('_dopo', []) else None
+                    else:  # stazione non fornita col nostro token
+                        G.setdefault(ieri, {})[code] = {'mm': None, 'f': 'errore', 'msg': msg}
                     continue
                 v = next((d[k] for k in ('rain', 'daily_rain', 'rain_daily', 'rain_total', 'precipitation')
                           if isinstance(d, dict) and d.get(k) not in (None, '')), None)
@@ -286,7 +309,7 @@ def giornaliera():
                 if '429' in str(e):
                     break  # troppe richieste: si riprova al giro dopo
     for k in list(tent):
-        if k < giorni[-1]:
+        if not k.startswith('_') and k < giorni[-1]:
             del tent[k]
     G['_info'] = {'unita': 'mm nel giorno (ora italiana)', 'f': "mnw = dato giornaliero MeteoNetwork; letture = massimo della "
                   "pioggia cumulata letta durante il giorno (può mancare la pioggia caduta dopo l'ultima lettura)",

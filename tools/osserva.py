@@ -133,14 +133,18 @@ if tok:
     try:
         G = json.load(open(f'{OUT}/archivio/pioggia_giornaliera.json'))
         ieri = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date() - dt.timedelta(days=1)
-        manca_ieri = any((G.get(ieri.isoformat(), {}).get(c) or {}).get('f') not in ('mnw', 'errore') for c in list(MNW) + pk)
+        manca_ieri = any((G.get(ieri.isoformat(), {}).get(c) or {}).get('f') not in ('mnw', 'errore', 'nd') for c in list(MNW) + pk)
     except Exception:
         manca_ieri = False
+    # nelle ore pari la terza richiesta va al totale giornaliero (se manca), nelle dispari sempre a un pluviometro
+    manca_ieri = manca_ieri and (dt.datetime.now(dt.timezone.utc).hour + 1) % 2 == 0
     order = list(MNW) + ([] if manca_ieri else [pk[rot % len(pk)]])
+    mnw_calls = 0
     for i, code in enumerate(order):
         if i:
             time.sleep(65)
         r = mnw_read(code, MNW.get(code) or PLUV[code])
+        mnw_calls += 1
         (mnw if code in MNW else pluvio)[code] = r
         if r.get('code') == 429:
             print('MeteoNetwork: troppe richieste, mi fermo a', code, r['err'], file=sys.stderr)
@@ -252,6 +256,6 @@ try:
 except Exception as e:
     print('archivio non aggiornato:', e, file=sys.stderr)
 
-json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'pluvio': pluvio, 'pluvio_rot': rot if tok else 0, 'ispra': ispra, 'stats': stats},
+json.dump({'upd': dt.datetime.now(dt.timezone.utc).isoformat(timespec='minutes'), 'metar': metar, 'mnw': mnw, 'pluvio': pluvio, 'pluvio_rot': rot if tok else 0, 'mnw_calls': mnw_calls if tok else 0, 'ispra': ispra, 'stats': stats},
           open(f'{OUT}/obs.json', 'w'), ensure_ascii=False, indent=1)
 print(json.dumps({'metar': metar, 'mod': mod, 'stats': stats}, ensure_ascii=False))
