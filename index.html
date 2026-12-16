@@ -123,6 +123,8 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 .met3 .c3{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
 .met3 .c3 b{display:block;font-size:11px;color:var(--muted);font-weight:600}.met3 .c3 .v{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .met3 .c3 .x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.allok{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:#eaf6ef;color:#1d6b4a;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600}.allok span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f8a4c;color:#fff;font-size:12px}.allok small{flex-basis:100%;font-weight:400;color:#4f7a63;font-size:11.5px;padding-left:28px}
+body.mc #fx,body.mc .mkw{display:none}
 .allerta{border:2px solid;border-radius:12px;padding:8px 11px;margin:0 0 8px;font-size:13.5px;line-height:1.35}.allerta .fx,.ens .fx,.piog .fx{font-size:11px;color:var(--muted);font-weight:400}
 .ens{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 6px;font-size:13px;color:#16406e}.ens .er{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 4px}.ens .ec{text-align:center}.ens .eb{border-radius:6px;font-size:11.5px;font-weight:700;padding:5px 0}.ens .et{font-size:10.5px;color:#7a3d00;height:13px}.ens .eh{font-size:10.5px;color:var(--muted)}
 .piog{background:#e8f1fc;border:1px solid #c5d9f3;color:#16406e;border-radius:12px;padding:7px 10px;margin:0 0 6px;font-size:13px;line-height:1.35}.piog.no{background:#f6f8f8;border-color:var(--line);color:var(--muted)}.piog.tz{background:#fff1e0;border-color:#f3c98f;color:#7a3d00}.piog.tb{background:#f6efe6;border-color:#e2d2bd;color:#5b4126}
@@ -200,7 +202,7 @@ header h1{flex:none}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--sea);font-weight:700}
 .seg button:focus-visible,#lay button:focus-visible,#tdays button:focus-visible,.zc:focus-visible{outline:3px solid #ff8a5c;outline-offset:2px}
 #oldv{color:#fff;font:600 13px Barlow,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:0 10px;min-height:38px;display:none;align-items:center;white-space:nowrap}
-#nv{background:#fff6d6;color:#6b5200;font-size:13px;padding:6px 14px;border-bottom:1px solid #f0dfa0;line-height:1.35}
+#nv{background:#fff6d6;color:#6b5200;font-size:13px;padding:6px 40px 6px 14px;border-bottom:1px solid #f0dfa0;line-height:1.35;position:relative}#nv .nvx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:none;color:#6b5200;font-size:20px;cursor:pointer;border-radius:8px}#nv.mini{background:none;border:0;text-align:right;padding:4px 14px 0;font-size:12px}#nv.mini a{color:var(--muted)}
 #nv a{color:#0a4d66;font-weight:700}
 #body>#nv{margin:0 -14px}
 #anim,#meteoB{display:none}
@@ -236,9 +238,9 @@ header h1{flex:none}
 .ch p{margin:6px 0 0;font-size:15px;line-height:1.4}
 .ch svg{width:44px;height:44px;flex:none;margin-left:auto}
 .zl{display:grid;gap:6px;margin:8px 0}
-.zc{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;min-height:56px}
+.zc{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;min-height:56px}
 .zc.on{border:2px solid var(--sea);background:#f3fbfd;padding:8px 11px}
-.zc .n{font-weight:700;font-size:15px;line-height:1.2}.zc .s{font-size:12px;color:var(--muted);display:block;font-weight:500}
+.zc .n{font-weight:700;font-size:15px;line-height:1.2}.zc .s{font-size:12px;color:var(--muted);display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zc .c{text-align:center;line-height:1.15}.zc .c b{display:block;font-size:17px}.zc .c small{font-size:11px;color:var(--muted)}
 .zc .w b{font-size:15px}.zc .w.f b{color:#c2410c}.zc .p b{color:#1e5bb8}
 .hs{display:flex;gap:2px;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 4px}
@@ -678,6 +680,7 @@ function allerteHTML(){const G=allerteGiorni();if(!G)return'';const out=[];
   const dove=[...new Set(g.zone.filter(z=>z.liv).flatMap(z=>z.comuni))].join(', ');
   out.push({mx,h:`<b>${nm}: ${ALIV[mx]}</b> per rischio ${tipi} (${dove})`})}
  const mx=Math.max(...out.map(o=>o.mx));
+ if(!mx)return `<div class="allok"><span>✓</span> Nessuna allerta della Protezione Civile oggi e domani<small>${esc(ALL.nome||'')}</small></div>`;
  return `<div class="allerta" style="background:${ABG[mx]};border-color:${ACOL[mx]};color:${mx?ACOL[mx]:'var(--muted)'}">${mx?'⚠️ ':''}${out.map(o=>o.h).join(' · ')}<div class="fx">Protezione Civile · ${esc(ALL.nome||'')}</div></div>`}
 /* probabilità di pioggia e temporale dalle previsioni d'insieme (ICON-EU 40 scenari + ECMWF 51 scenari), finestre di 3 ore */
 async function loadEns(){try{let j=null;try{const c=JSON.parse(localStorage.getItem('ens_v1')||'null');if(c&&Date.now()-c.t<3600e3)j=c.j}catch(e){}
@@ -1374,7 +1377,7 @@ function showList(){
  const oggi=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
  const adesso=new Date().toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  const good=SPOTS.map(p=>{const s=data.get(key(p));return s?{p,r:rowAt(s,now)}:null}).filter(x=>x&&x.r&&x.r.ws!=null&&!zonaAMP(x.p)&&rate(x.r)===3);
- let h=`<div id="nv">${$('nvT').innerHTML}</div><div class="sub" style="font-size:13px;margin-top:8px">Adesso · ${adesso}</div>${nowSummary()}`;
+ let h=`${nvH()}<div class="sub" style="font-size:13px;margin-top:8px">Adesso · ${adesso}</div>${nowSummary()}`;
  h+=lunaStrip();
  h+=`<div class="okbar${good.length?'':' no'}"><span class="dot" style="background:${good.length?RC[3]:RC[1]}"></span>${good.length?`<span><b>${good.length} spot su ${SPOTS.length}</b> con condizioni buone adesso</span>`:'<span>Adesso nessuno spot con condizioni buone</span>'}</div>`;
  h+=`<div class="lh"><span></span><span>Spot adesso</span><span>Vento</span><span>Onda</span><span>Rema</span></div>`;
@@ -1882,12 +1885,12 @@ function cityMkUpd(){cityMk.clearLayers();if(!CITY)return;const now=Date.now();Z
  const m=L.marker([z.lat,z.lon],{icon:L.divIcon({className:'locw',html:`<span class="cmk${z.id===CSEL?' on':''}">${esc(z.n.split(' ')[0]==='Zona'?z.n:z.n.split(' ')[0])} <b>${f(r.ta)}°</b></span>`,iconSize:[0,0]}),zIndexOffset:900,keyboard:false});
  m.on('click',()=>{CSEL=z.id;cityMkUpd();cityShow()});cityMk.addLayer(m)})}
 function cityShow(){
- if(!CITY){$('body').innerHTML=`<div id="nv">${$('nvT').innerHTML}</div><p class="sub" style="margin-top:12px">Carico le previsioni delle zone di Messina…</p>`;
+ if(!CITY){$('body').innerHTML=`${nvH()}<p class="sub" style="margin-top:12px">Carico le previsioni delle zone di Messina…</p>`;
   if(!cityLoading)cityLoading=loadCity().catch(e=>{cityLoading=null;if(MODE==='citta')$('body').insertAdjacentHTML('beforeend',`<div class="err">Previsioni della città non disponibili ora (${esc(e.message)}).</div>`);throw e});
   cityLoading.then(()=>{if(MODE==='citta')cityShow()}).catch(()=>{});return}
  const now=Date.now(),zi=Math.max(0,ZC.findIndex(z=>z.id===CSEL)),Z=ZC[zi],r0=rowAt(CITY.H[0],now),d0=cityDays(0)[0];
  const oggi=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Rome'});
- let h=`<div id="nv">${$('nvT').innerHTML}</div><div style="height:8px"></div><div id="avvisiLive">${avvisiHTML()}</div>`;
+ let h=`${nvH()}<div style="height:8px"></div><div id="avvisiLive">${avvisiHTML()}</div>`;
  h+=`<div class="ch"><div class="l">Oggi a Messina · ${oggi}</div><div class="r1"><div class="t">${f(r0.ta)}°</div><div class="mm">${d0?`min ${f(d0.tn)}° · max ${f(d0.tx)}°<br>`:''}percepita ${f(r0.tp)}°</div>${wIco(r0.wc)}</div><p>${cityRiassunto()}</p></div>`;
  h+=`<h3>Zone della città <span class="sub" style="font-weight:500">· adesso · tocca per i dettagli</span></h3><div class="zl">`;
  ZC.forEach((z,i)=>{const r=rowAt(CITY.H[i],now),dd=cityDays(i)[0],forte=(r.ws??0)>=20||(r.wg??0)>=30;
@@ -1906,12 +1909,12 @@ function cityShow(){
  h+=`<p class="note">Ore e prossimi 2 giorni: modello italiano ICON-2I (2 km)${CITY.m==='i2'?'; vento sulla costa corretto con 5 anni di misure del porto di Messina':''}. Giorni successivi: ECMWF. Probabilità di pioggia: 91 scenari ICON-EU ed ECMWF, zona per zona (almeno 0,5 mm in 3 ore; per il giorno almeno 1 mm). Allerte: Protezione Civile. Onde: Copernicus Marine. Fonte dati: Open-Meteo.</p>`;
  $('body').innerHTML=h;
  $('body').querySelectorAll('.zc').forEach(b=>b.onclick=()=>{CSEL=b.dataset.z;cityMkUpd();cityShow();const z=ZC.find(x=>x.id===CSEL);if(z&&!map.getBounds().contains([z.lat,z.lon]))map.panTo([z.lat,z.lon])})}
-function setMode(m){MODE=m;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
+function setMode(m){MODE=m;document.body.classList.toggle('mc',m==='citta');document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
  if(m==='citta'){sel=null;cityMk.addTo(map);if(innerWidth<900)setSheet('');map.flyToBounds([[38.10,15.46],[38.28,15.66]],{duration:.8});cityShow()}
  else if(m==='pesca'){map.removeLayer(cityMk);sel=null;pescaShow()}
  else{map.removeLayer(cityMk);showList()}}
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{if(MODE!==b.dataset.m)setMode(b.dataset.m)});
-map.on('click',()=>{if(MODE==='citta'){MODE='mare';map.removeLayer(cityMk);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m==='mare')))}});
+map.on('click',()=>{if(MODE==='citta'){MODE='mare';document.body.classList.remove('mc');map.removeLayer(cityMk);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m==='mare')))}});
 setInterval(()=>{if(document.hidden)return;loadCity().then(()=>{if(MODE==='citta'&&!sel)cityShow()}).catch(()=>{})},30*60e3);
 if(/citta/.test(location.hash))setTimeout(()=>setMode('citta'),400);
 window.dbgCity=()=>CITY;
@@ -1967,6 +1970,7 @@ new MutationObserver(()=>legPUpd()).observe($('tlab'),{childList:true,characterD
 let SHOWFULL=false,PRIF=null;try{PRIF=localStorage.getItem('pescaRif')}catch(e){}
 const TECN=[{id:'apnea',n:'Pesca in apnea',dove:'riva'},{id:'scogli',n:'Pesca dagli scogli',dove:'riva'},{id:'spinning',n:'Spinning da riva',dove:'riva'},{id:'surf',n:'Surfcasting',dove:'riva'},
  {id:'bolentino',n:'Bolentino',dove:'barca'},{id:'traina',n:'Traina costiera',dove:'barca'},{id:'totanara',n:'Totanara ed eging',dove:'entrambi'}];
+const nvH=()=>{let ok=false;try{ok=localStorage.getItem('nv_ok')==='1'}catch(e){}return ok?'<div id="nv" class="mini"><a href="vecchia.html">versione precedente</a></div>':`<div id="nv">${$('nvT').innerHTML}<button type="button" class="nvx" aria-label="Chiudi l'avviso" onclick="try{localStorage.setItem('nv_ok','1')}catch(e){}this.parentNode.outerHTML='<div id=&quot;nv&quot; class=&quot;mini&quot;><a href=&quot;vecchia.html&quot;>versione precedente</a></div>'">×</button></div>`};
 const LV=['Sconsigliato','Difficile','Buono','Ottimo'],LVC=['#c62828','#b26a00','#1f8a4c','#0a6b3a'],LVB=['#fde3e3','#fff1d6','#e3f4ec','#cfeedd'];
 let pesciP=null;const pesciLoad=()=>pesciP||(pesciP=new Promise((res,rej)=>{if(window.PESCI&&window.PESCI_D)return res(window.PESCI);const add=(src,ok)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{pesciP=null;rej(new Error('schede non raggiungibili'))};document.head.appendChild(s)};add('pesca/pesci.js?v=8',()=>add('pesca/disegni.js?v=5',()=>{window.PESCI_D=1;res(window.PESCI)}))}));
 const f1=v=>v==null?'–':v.toFixed(1).replace('.',',');
@@ -2044,7 +2048,7 @@ function pesciQuiHTML(z,riva,tecOk){const L=pesciQui(z,riva,tecOk),S=L.filter(o=
 const regoleNota=`<p class="note">Consigli calcolati con regole iniziali (vento, onda, rema, torbidità, luna, ora del giorno): vanno verificati con chi pesca nello Stretto. Valgono sempre le ordinanze della Capitaneria. Pesca sportiva: massimo 5 kg di pescato a persona al giorno (salvo un singolo pesce più pesante); in apnea almeno 500 m dalle spiagge frequentate e boa segnasub.</p>`;
 async function pescaShow(){if(MODE!=='pesca')return;sel=null;await pesciLoad().catch(()=>null);if(MODE!=='pesca'||sel)return;
  const ref=SPOTS.filter(p=>inStrait(p)),cur=ref.find(p=>p.n===PRIF)||ref.find(p=>/Paradiso/.test(p.n))||ref[0],s=cur&&data.get(key(cur));
- let h=`<div id="nv">${$('nvT').innerHTML}</div><div class="top" style="margin-top:10px"><div><h2>Pesca</h2><div class="sub">Quale tecnica conviene con il meteo e il mare previsti. <b>Tocca un punto della mappa</b> per i consigli su quel punto.</div></div></div>
+ let h=`${nvH()}<div class="top" style="margin-top:10px"><div><h2>Pesca</h2><div class="sub">Quale tecnica conviene con il meteo e il mare previsti. <b>Tocca un punto della mappa</b> per i consigli su quel punto.</div></div></div>
  <label class="sub" style="display:flex;align-items:center;gap:8px;margin:10px 0">Zona<select id="pRif" style="flex:1;font:600 15px Barlow,sans-serif;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:#fff">${ref.map(p=>`<option${p===cur?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`;
  h+=`<form id="pCerca" style="display:flex;gap:6px;margin:0 0 10px"><input id="pCq" type="search" placeholder="Cerca un pesce: orata, beata, totano…" aria-label="Cerca un pesce" style="flex:1;font:16px Barlow,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px"><button class="btn p" type="submit">Cerca</button></form>`;
  if(s){const V=TECN.map((t,i)=>({t,i,v:tecVal(cur,s,t)})),best=Math.max(...V.map(o=>o.v.lv)),top=V.filter(o=>o.v.lv===best&&best>=2);
@@ -2052,7 +2056,7 @@ async function pescaShow(){if(MODE!=='pesca')return;sel=null;await pesciLoad().c
   h+=`<div class="pnow"><div class="pnh">Adesso a ${esc(cur.n.split(' – ')[0])}</div>
   <div class="pnb">${top.length?`<span style="color:${LVC[best]}">${LV[best]}</span> per ${top.map(o=>`<b>${o.t.n.toLowerCase()}</b>`).join(', ').replace(/, ([^,]*)$/,' e $1')}`:`Nessuna tecnica in buone condizioni adesso: guarda i momenti migliori qui sotto`}</div>
   <div class="pnc"><span id="pTemp" class="pc">🌡 acqua…</span><span class="pc">${sk.illum>=50?'🌕':'🌓'} ${esc(sk.name.toLowerCase())} ${sk.illum}%</span><span class="pc">🐟 ${sIn?`periodo ${sIn.tipo==='M'?'maggiore':'minore'} fino alle ${hm(sIn.b)}`:sNx?`periodo maggiore alle ${hm(sNx.a)}${dayStartOf(sNx.a)!==dayStartOf(now)?' domani':''}`:'solunare '+SOLV[sd.v]}</span></div></div>`;
-  h+=`<div class="ptools"><button type="button" class="btn" id="dOpen">📒 Diario${diarioGet().length?' · '+diarioGet().length:''}</button><button type="button" class="btn" id="pDb">🐠 Pesci dello Stretto · ${window.PESCI?window.PESCI.length:''}</button></div>`;
+  h+=`<div class="ptools"><button type="button" class="btn" id="dOpen">📒 Diario${diarioGet().length?' · '+diarioGet().length:''}</button><button type="button" class="btn" id="pDb">🐟 Pesci (${window.PESCI?window.PESCI.length:''})</button></div>`;
   h+=`<h3 class="ph3">Tecniche · dalla migliore adesso</h3>`+V.sort((x,y)=>y.v.lv-x.v.lv||x.i-y.i).map(o=>tecCard(cur,s,o.t,'',o.v)).join('')}
  else h+='<p class="sub">Previsioni in caricamento…</p>';
  h+=solHTML().replace('<details class="sec sol" open>','<details class="sec sol">')+lunaStrip().replace('id="lunaB"','id="lunaP"')+regoleNota;
