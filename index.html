@@ -956,10 +956,16 @@ async function remaFromIIM(){let j=null;const q=new URLSearchParams(location.sea
 /* zona secondaria più vicina (entro il suo raggio, 2 km se non indicato) */
 function zonaIIM(p){if(!REMA||REMA.src!=='iim'||!REMA.zone.length||!p)return null;let best=null,bd=1e9;
  REMA.zone.forEach(z=>{const d=distKm(p,z);if(d<=(z.raggio_km||2)&&d<bd){bd=d;best=z}});return best}
-/* curva della zona secondaria: ora spostata (montante e scendente separate) e velocità in proporzione */
-function ptsZona(z){const P=REMA.pts,dm=(z.dt_min&&z.dt_min.montante)||0,ds=(z.dt_min&&z.dt_min.scendente)||0,km=(z.k&&z.k.montante)||1,ks=(z.k&&z.k.scendente)||1;
- const sh=P.map(q=>({ms:q.ms+(q.v>=0?dm:ds)*60e3,v:q.v*(q.v>=0?km:ks)})).sort((a,b)=>a.ms-b.ms);
- return P.map(q=>{let i=1;while(i<sh.length&&sh[i].ms<q.ms)i++;const a=sh[i-1],b=sh[i]||a;return{ms:q.ms,v:b.ms>a.ms?a.v+(b.v-a.v)*(q.ms-a.ms)/(b.ms-a.ms):a.v}})}
+/* curva della zona secondaria (metodo delle tavole): ogni stanca e ogni massima di Punta Pezzo si spostano dei minuti della zona
+   (quelli della montante per la stanca che apre la montante e per la sua massima, idem per la scendente) e le velocità si moltiplicano
+   per il rapporto della zona; poi si ricostruisce la curva come per le tavole */
+function eventiDa(P){const E=[];for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1];
+  if((a.v<0&&b.v>=0)||(a.v>0&&b.v<=0))E.push({t:a.ms+(b.ms-a.ms)*(-a.v)/(b.v-a.v),tipo:'s',poi:b.v>0?1:-1});
+  if(Math.abs(b.v)>=Math.abs(a.v)&&Math.abs(b.v)>Math.abs(c.v)&&Math.abs(b.v)*MS2KN>0.3)E.push({t:b.ms,tipo:'m',v:b.v*MS2KN})}return E}
+function ptsZona(z){const dm=(z.dt_min&&z.dt_min.montante)||0,ds=(z.dt_min&&z.dt_min.scendente)||0,km=(z.k&&z.k.montante)||1,ks=(z.k&&z.k.scendente)||1;
+ const E=eventiDa(REMA.pts).map(e=>{const mont=e.tipo==='s'?e.poi>0:e.v>0;return{t:e.t+(mont?dm:ds)*60e3,tipo:e.tipo,v:e.tipo==='m'?e.v*(mont?km:ks):0}});
+ const C=curvaDaEventi(E);if(!C)return REMA.pts;
+ return REMA.pts.map(q=>{let i=1;while(i<C.length&&C[i].ms<q.ms)i++;const a=C[i-1],b=C[i]||a;return{ms:q.ms,v:b.ms>a.ms?a.v+(b.v-a.v)*(q.ms-a.ms)/(b.ms-a.ms):a.v}})}
 /* prova del percorso completo senza i dati veri: tavole ricavate dal nostro modello + una zona secondaria inventata */
 function remaProva(){const H=remaFromHarm(),ev=P=>{const E=[];for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1];
   if((a.v<0&&b.v>=0)||(a.v>0&&b.v<=0))E.push({t:a.ms+(b.ms-a.ms)*(-a.v)/(b.v-a.v),tipo:'s'});
@@ -1299,7 +1305,7 @@ function remaCard(p,fct,off=0){const now=Date.now(),o=off*60000,st=stanche(now,n
  <div class="chips">${st.length?st.map(x=>`<span class="chip">Stanca <b>${dayShort(x.ms).split(' ')[0]} ${hm(x.ms)}</b> <small>±${stancaErr(x.ms-o)} min</small>, poi ${x.poi}</span>`).join(''):'<span class="chip">Nessuna inversione nelle prossime 30 ore</span>'}</div>
  ${info}
  ${REMA&&REMA.obs?`<div class="win" style="margin-top:10px">Misurata dai mareografi alle <b>${hm(REMA.obs.ms)}</b>: <b>${REMA.obs.v>0?'montante':'scendente'} ${(Math.abs(REMA.obs.v)*MS2KN*fct).toFixed(1)} kn</b>${p?' qui':' sulla sella'}. Le prossime ore sono corrette con questo dato.</div>`:''}
- <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='iim'?`<b>Rema: previsioni dell'${esc(REMA.fonte)}</b>${REMA.edizione?' ('+esc(REMA.edizione)+')':''}, usate con autorizzazione${zonaIIM(sel)?`; zona secondaria «${esc(zonaIIM(sel).nome)}»`:''}. `:REMA&&REMA.src==='armonica'?'Previsione astronomica dall\'analisi armonica di un anno di misure dei mareografi ISPRA (RMN, CC-BY), tarata su quattro mesi di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina: stanche entro ~12 min nella metà dei casi, entro ~40 min in 9 casi su 10, raramente oltre un\'ora. Lato siciliano (Ganzirri) e lato calabro (Punta Pezzo) hanno curve diverse.':REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
+ <p class="note">${REMA&&REMA.obs?'Ore passate: misura dai mareografi ISPRA di Catania e Palinuro. ':''}${REMA&&REMA.src==='iim'?`<b>Rema: previsioni ufficiali</b> – ${esc(REMA.fonte)}${REMA.edizione?', '+esc(REMA.edizione):''}, usate con autorizzazione${zonaIIM(sel)?`; zona secondaria «${esc(zonaIIM(sel).nome)}»`:''}. `:REMA&&REMA.src==='armonica'?'Previsione astronomica dall\'analisi armonica di un anno di misure dei mareografi ISPRA (RMN, CC-BY), tarata su quattro mesi di previsioni per Punta Pezzo e Ganzirri basate sulle Tavole di marea della Marina: stanche entro ~12 min nella metà dei casi, entro ~40 min in 9 casi su 10, raramente oltre un\'ora. Lato siciliano (Ganzirri) e lato calabro (Punta Pezzo) hanno curve diverse.':REMA&&REMA.src==='livelli'?'Calcolata dalla marea di Tirreno e Ionio (Copernicus) e tarata sulle previsioni per Punta Pezzo basate sulle tavole della Marina: stanche di solito entro un\'ora.':'Stima dalla posizione della Luna (dati di marea non disponibili).'} Vicino a riva ci sono controcorrenti e vortici che il calcolo non vede: per la navigazione fanno fede le Tavole di marea dell'Istituto Idrografico della Marina.</p></div>`}
 function drawRemaFigs(){drawLineaA();document.querySelectorAll('.remafig').forEach(fig=>{
  const svg=fig.querySelector('svg'),W=fig.clientWidth||600,H=fig.clientHeight||180,fct=+fig.dataset.f||1,o=(+fig.dataset.o||0)*60000;
  if(!REMA){svg.innerHTML='';return}
