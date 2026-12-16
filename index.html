@@ -267,7 +267,15 @@ header h1{flex:none}
 .tq{background:#fff;border:1px solid var(--line);border-left:5px solid;border-radius:12px;padding:9px 12px;margin:0 0 8px}
 .tqh{display:flex;align-items:center;gap:8px;justify-content:space-between}.tqh b{font-size:16px}
 .lvb{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.tqx{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}.tqx .pl{color:#1f6b45;margin-right:8px;display:inline-block}.tqx .mi{color:#8a3b1c;margin-right:8px;display:inline-block}.tqx b{color:var(--ink)}
+.tqx{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}.tqx .pl{color:#1f6b45;margin-right:8px;display:inline-block}
+.tgs{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}.tg{font-size:12.5px;line-height:1.3;border-radius:7px;padding:2px 8px}.tg.pl{background:#e6f4ec;color:#1f6b45}.tg.mi{background:#fbeee6;color:#8a3b1c}
+.wrow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px;font-size:13px}.wl{color:var(--muted);margin-right:2px}.wch{border-radius:8px;padding:3px 8px;font-weight:600;font-size:12.5px;background:#eef3f5;color:#244}.wch.w3{background:#dff2e7;color:#0a5a30}.wch.w2{background:#eaf6ef;color:#1f6b45}.wno{color:var(--muted)}
+.pch.sm button{min-height:30px;padding:3px 10px;font-size:12.5px}.pch .piu{background:#fff;border-style:dashed}
+.tq.lv0{opacity:.82}
+.pnow{background:linear-gradient(135deg,#0c4f66,#0a3b4d);color:#fff;border-radius:16px;padding:12px 14px;margin:2px 0 10px}.pnh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;font-weight:600}.pnb{font-size:17px;line-height:1.35;margin:4px 0 8px}.pnb span{color:#9be7b9!important;font-weight:700}.pnb b{font-weight:700}
+.pnc{display:flex;flex-wrap:wrap;gap:6px}.pnc .pc{background:rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;font-size:13px}
+.ptools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}.ptools .btn{padding:0 10px;font-size:14px}
+.ph3{font-size:14px;color:var(--muted);font-weight:600;margin:12px 2px 6px;text-transform:none}.tqx .mi{color:#8a3b1c;margin-right:8px;display:inline-block}.tqx b{color:var(--ink)}
 .pch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pch button,.pch .tg{border:1px solid #b9d6df;background:#f1f8fa;color:var(--sea);border-radius:999px;padding:4px 11px;font:600 13px Barlow,sans-serif;min-height:32px;cursor:pointer}
 .pch button.on{background:var(--sea);color:#fff;border-color:var(--sea)}.pch .tg{cursor:default}
 .pgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -1960,7 +1968,7 @@ let SHOWFULL=false,PRIF=null;try{PRIF=localStorage.getItem('pescaRif')}catch(e){
 const TECN=[{id:'apnea',n:'Pesca in apnea',dove:'riva'},{id:'scogli',n:'Pesca dagli scogli',dove:'riva'},{id:'spinning',n:'Spinning da riva',dove:'riva'},{id:'surf',n:'Surfcasting',dove:'riva'},
  {id:'bolentino',n:'Bolentino',dove:'barca'},{id:'traina',n:'Traina costiera',dove:'barca'},{id:'totanara',n:'Totanara ed eging',dove:'entrambi'}];
 const LV=['Sconsigliato','Difficile','Buono','Ottimo'],LVC=['#c62828','#b26a00','#1f8a4c','#0a6b3a'],LVB=['#fde3e3','#fff1d6','#e3f4ec','#cfeedd'];
-let pesciP=null;const pesciLoad=()=>pesciP||(pesciP=new Promise((res,rej)=>{if(window.PESCI&&window.PESCI_D)return res(window.PESCI);const add=(src,ok)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{pesciP=null;rej(new Error('schede non raggiungibili'))};document.head.appendChild(s)};add('pesca/pesci.js?v=6',()=>add('pesca/disegni.js?v=3',()=>{window.PESCI_D=1;res(window.PESCI)}))}));
+let pesciP=null;const pesciLoad=()=>pesciP||(pesciP=new Promise((res,rej)=>{if(window.PESCI&&window.PESCI_D)return res(window.PESCI);const add=(src,ok)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{pesciP=null;rej(new Error('schede non raggiungibili'))};document.head.appendChild(s)};add('pesca/pesci.js?v=8',()=>add('pesca/disegni.js?v=5',()=>{window.PESCI_D=1;res(window.PESCI)}))}));
 const f1=v=>v==null?'–':v.toFixed(1).replace('.',',');
 let TBc=null,TBt=0;const SKc=new Map(),skyC=d=>{if(!SKc.has(d))SKc.set(d,sky(d));return SKc.get(d)};
 function pCtx(p,s,r){const ms=r.ms,sk=skyC(dayStartOf(ms)),ri=sk.sun.rise,se=sk.sun.set;let fase='giorno',ora='';
@@ -2005,13 +2013,18 @@ function finestre(p,s,t,ore=48){const now=Date.now(),R=s.filter(r=>r.ms>=now-180
  R.forEach(x=>{if(x.lv===best){if(cur&&x.ms-cur.b<=3600e3+1)cur.b=x.ms;else{cur={a:x.ms,b:x.ms};w.push(cur)}}else cur=null});return{best,w:w.slice(0,3)}}
 const quandoW=w=>{const e=w.b+3600e3,g=ms=>(dn(ms)||'oggi ').trim();return `${g(w.a)} ${hm(w.a)}–${dayStartOf(e)===dayStartOf(w.a)?'':g(e)+' '}${hm(e)}`};
 function pesciPer(t,n=4){const P=window.PESCI||[],m=new Date().getMonth()+1;return P.filter(x=>x.tec.includes(t)&&x.mesi.includes(m)).slice(0,n)}
-function tecCard(p,s,t,nota){const r=rowAt(s,Date.now()),c=pCtx(p,s,r),v=valuta(t.id,r,c),W=finestre(p,s,t.id),pp=pesciPer(t.id);
- return `<div class="tq" style="border-left-color:${LVC[v.lv]}"><div class="tqh"><b>${t.n}</b><span class="lvb" style="background:${LVB[v.lv]};color:${LVC[v.lv]}">${LV[v.lv]} adesso</span></div>
- ${v.why.length||v.plus.length?`<div class="tqx">${v.plus.map(x=>`<span class="pl">+ ${x}</span>`).join('')}${v.why.map(x=>`<span class="mi">– ${x}</span>`).join('')}</div>`:''}
+const giornoC=ms=>{const d=dayStartOf(ms),o=dayStartOf(Date.now());return d===o?'oggi':d===o+864e5?'domani':new Date(ms+OFF*1000).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',timeZone:'UTC'})};
+const hC=ms=>{const t=hm(ms);return t.endsWith(':00')?t.slice(0,2).replace(/^0/,''):t};
+const quandoC=w=>{const e=w.b+3600e3;return `${giornoC(w.a)} ${hC(w.a)}–${dayStartOf(e)===dayStartOf(w.a)?'':giornoC(e)+' '}${hC(e)}`};
+function tecVal(p,s,t){const r=rowAt(s,Date.now()),c=pCtx(p,s,r);return valuta(t.id,r,c)}
+function tecCard(p,s,t,nota,v){v=v||tecVal(p,s,t);const W=finestre(p,s,t.id),pp=pesciPer(t.id),MAXP=5;
+ const sol=w=>solDay(dayStartOf(w.a)).P.concat(solDay(dayStartOf(w.a)+864e5).P).some(x=>x.tipo==='M'&&x.a<w.b+3600e3&&x.b>w.a);
+ return `<div class="tq lv${v.lv}" style="border-left-color:${LVC[v.lv]}"><div class="tqh"><b>${t.n}</b><span class="lvb" style="background:${LVB[v.lv]};color:${LVC[v.lv]}">${LV[v.lv]} adesso</span></div>
+ ${v.why.length||v.plus.length?`<div class="tgs">${v.plus.map(x=>`<span class="tg pl">${x}</span>`).join('')}${v.why.map(x=>`<span class="tg mi">${x}</span>`).join('')}</div>`:''}
  ${nota?`<div class="tqx">${nota}</div>`:''}
- <div class="tqx"><b>Prossime 48 ore:</b> ${W.w.length?`${LV[W.best].toLowerCase()} ${W.w.map(w=>quandoW(w)+(solDay(dayStartOf(w.a)).P.concat(solDay(dayStartOf(w.a)+864e5).P).some(x=>x.tipo==='M'&&x.a<w.b+3600e3&&x.b>w.a)?' 🐟':'')).join(' · ')}`:'nessun momento buono'}</div>
- ${pp.length?`<div class="pch">${pp.map(x=>`<button type="button" data-pesce="${x.id}">${x.n}</button>`).join('')}</div>`:''}</div>`}
-function pescaBind(){if($('dOpen'))$('dOpen').onclick=()=>diarioShow();$('body').querySelectorAll('[data-pesce]').forEach(b=>b.onclick=()=>pesceShow(b.dataset.pesce,'consigli'));if($('pDb'))$('pDb').onclick=()=>pesciShow();
+ <div class="wrow"><span class="wl">${W.w.length?`Momenti ${LV[W.best].toLowerCase()}:`:'Prossime 48 ore:'}</span>${W.w.length?W.w.map(w=>`<span class="wch w${W.best}">${quandoC(w)}${sol(w)?' 🐟':''}</span>`).join(''):'<span class="wno">nessun momento buono</span>'}</div>
+ ${pp.length?`<div class="pch sm">${pp.slice(0,MAXP).map(x=>`<button type="button" data-pesce="${x.id}">${x.n}</button>`).join('')}${pp.length>MAXP?`<button type="button" class="piu" data-piu="${pp.slice(MAXP).map(x=>x.id+'|'+esc(x.n)).join(',')}">+${pp.length-MAXP}</button>`:''}</div>`:''}</div>`}
+function pescaBind(){if($('dOpen'))$('dOpen').onclick=()=>diarioShow();$('body').querySelectorAll('[data-piu]').forEach(b=>b.onclick=()=>{b.insertAdjacentHTML('beforebegin',b.dataset.piu.split(',').map(x=>{const[i,n]=x.split('|');return `<button type="button" data-pesce="${i}">${n}</button>`}).join(''));const par=b.parentNode;b.remove();par.querySelectorAll('[data-pesce]').forEach(c=>c.onclick=()=>pesceShow(c.dataset.pesce,'consigli'))});$('body').querySelectorAll('[data-pesce]').forEach(b=>b.onclick=()=>pesceShow(b.dataset.pesce,'consigli'));if($('pDb'))$('pDb').onclick=()=>pesciShow();
  if($('pRif'))$('pRif').onchange=e=>{PRIF=e.target.value;try{localStorage.setItem('pescaRif',PRIF)}catch(x){}pescaShow()};if($('pBack'))$('pBack').onclick=()=>{sel=null;pescaShow()};
  if($('pFull'))$('pFull').onclick=()=>{SHOWFULL=true;showSpot(sel)}}
 /* pesci possibili in un punto: mese, fondale, distanza da riva, tecniche praticabili lì */
@@ -2034,11 +2047,16 @@ async function pescaShow(){if(MODE!=='pesca')return;sel=null;await pesciLoad().c
  let h=`<div id="nv">${$('nvT').innerHTML}</div><div class="top" style="margin-top:10px"><div><h2>Pesca</h2><div class="sub">Quale tecnica conviene con il meteo e il mare previsti. <b>Tocca un punto della mappa</b> per i consigli su quel punto.</div></div></div>
  <label class="sub" style="display:flex;align-items:center;gap:8px;margin:10px 0">Zona<select id="pRif" style="flex:1;font:600 15px Barlow,sans-serif;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:#fff">${ref.map(p=>`<option${p===cur?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`;
  h+=`<form id="pCerca" style="display:flex;gap:6px;margin:0 0 10px"><input id="pCq" type="search" placeholder="Cerca un pesce: orata, beata, totano…" aria-label="Cerca un pesce" style="flex:1;font:16px Barlow,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px"><button class="btn p" type="submit">Cerca</button></form>`;
- h+=lunaStrip().replace('id="lunaB"','id="lunaP"');
- h+=`<button type="button" class="btn p" id="dOpen" style="width:100%;margin:0 0 8px">📒 Diario delle uscite${diarioGet().length?' · '+diarioGet().length:''}</button>`+solHTML()+'<div id="pTemp"></div>';
- h+=s?TECN.map(t=>tecCard(cur,s,t)).join(''):'<p class="sub">Previsioni in caricamento…</p>';
- h+=`<button type="button" class="btn p" id="pDb" style="width:100%;margin:6px 0 4px">Pesci dello Stretto · ${window.PESCI?window.PESCI.length:''} schede</button>`+regoleNota;
- $('body').innerHTML=h;pescaBind();if(cur)tempProf(cur,50).then(P=>{const el=$('pTemp');if(el&&MODE==='pesca'&&!sel)el.innerHTML=tempHTML(P,true)});if($('pCerca'))$('pCerca').onsubmit=e=>{e.preventDefault();const q=$('pCq').value.trim().toLowerCase();if(!q)return;const P=window.PESCI||[],hit=P.filter(x=>(x.n+' '+x.loc+' '+x.sci).toLowerCase().includes(q));if(hit.length===1)pesceShow(hit[0].id,'consigli');else{PQ=q;PFILT='tutti';pesciShow()}};if($('lunaP'))$('lunaP').onclick=()=>{$('body').insertAdjacentHTML('afterbegin','');const d=document.createElement('div');d.innerHTML=moonCard();$('lunaP').replaceWith(d.firstChild)}}
+ if(s){const V=TECN.map((t,i)=>({t,i,v:tecVal(cur,s,t)})),best=Math.max(...V.map(o=>o.v.lv)),top=V.filter(o=>o.v.lv===best&&best>=2);
+  const now=Date.now(),sd=solDay(dayStartOf(now)),sIn=sd.P.find(x=>now>=x.a&&now<=x.b),sNx=sd.P.concat(solDay(dayStartOf(now)+864e5).P).find(x=>x.tipo==='M'&&x.a>now),sk=sky(dayStartOf(now));
+  h+=`<div class="pnow"><div class="pnh">Adesso a ${esc(cur.n.split(' – ')[0])}</div>
+  <div class="pnb">${top.length?`<span style="color:${LVC[best]}">${LV[best]}</span> per ${top.map(o=>`<b>${o.t.n.toLowerCase()}</b>`).join(', ').replace(/, ([^,]*)$/,' e $1')}`:`Nessuna tecnica in buone condizioni adesso: guarda i momenti migliori qui sotto`}</div>
+  <div class="pnc"><span id="pTemp" class="pc">🌡 acqua…</span><span class="pc">${sk.illum>=50?'🌕':'🌓'} ${esc(sk.name.toLowerCase())} ${sk.illum}%</span><span class="pc">🐟 ${sIn?`periodo ${sIn.tipo==='M'?'maggiore':'minore'} fino alle ${hm(sIn.b)}`:sNx?`periodo maggiore alle ${hm(sNx.a)}${dayStartOf(sNx.a)!==dayStartOf(now)?' domani':''}`:'solunare '+SOLV[sd.v]}</span></div></div>`;
+  h+=`<div class="ptools"><button type="button" class="btn" id="dOpen">📒 Diario${diarioGet().length?' · '+diarioGet().length:''}</button><button type="button" class="btn" id="pDb">🐠 Pesci dello Stretto · ${window.PESCI?window.PESCI.length:''}</button></div>`;
+  h+=`<h3 class="ph3">Tecniche · dalla migliore adesso</h3>`+V.sort((x,y)=>y.v.lv-x.v.lv||x.i-y.i).map(o=>tecCard(cur,s,o.t,'',o.v)).join('')}
+ else h+='<p class="sub">Previsioni in caricamento…</p>';
+ h+=solHTML().replace('<details class="sec sol" open>','<details class="sec sol">')+lunaStrip().replace('id="lunaB"','id="lunaP"')+regoleNota;
+ $('body').innerHTML=h;pescaBind();if(cur)tempProf(cur,50).then(P=>{const el=$('pTemp');if(el&&MODE==='pesca'&&!sel){if(!P||!P.length){el.remove();return}const tc=termoclino(P);el.textContent=`🌡 acqua ${P[0].t.toFixed(1).replace('.',',')}°${P.length>1?' · '+P[P.length-1].t.toFixed(1).replace('.',',')+'° a '+P[P.length-1].z+' m':''}${tc?' · termoclino '+tc.z+' m':''}`}});if($('pCerca'))$('pCerca').onsubmit=e=>{e.preventDefault();const q=$('pCq').value.trim().toLowerCase();if(!q)return;const P=window.PESCI||[],hit=P.filter(x=>(x.n+' '+x.loc+' '+x.sci).toLowerCase().includes(q));if(hit.length===1)pesceShow(hit[0].id,'consigli');else{PQ=q;PFILT='tutti';pesciShow()}};if($('lunaP'))$('lunaP').onclick=()=>{$('body').insertAdjacentHTML('afterbegin','');const d=document.createElement('div');d.innerHTML=moonCard();$('lunaP').replaceWith(d.firstChild)}}
 async function pescaPunto(p){sel=p;setSheet('');await pesciLoad().catch(()=>null);
  let s=data.get(key(p));$('body').innerHTML=`<h2 style="margin-top:10px">Pesca qui</h2><p class="sub">Controllo fondale, distanza da riva e condizioni…</p>`;
  if(!s){try{s=applyRema(p,applyCanale(p,(await load([p]))[0]));data.set(key(p),s)}catch(e){$('body').innerHTML=`<div class="err">Errore: ${esc(e.message)}</div>`;return}}

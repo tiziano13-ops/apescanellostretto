@@ -141,6 +141,9 @@ marvizzo:{top:[[0,.04],[.03,-.02],[.08,-.075],[.16,-.12],[.27,-.145],[.4,-.15],[
 donzella:{top:[[0,.04],[.02,-.03],[.06,-.08],[.13,-.11],[.24,-.125],[.38,-.13],[.55,-.122],[.72,-.1],[.85,-.072],[.93,-.062],[1,-.06]],bot:[[1,.06],[.93,.062],[.85,.072],[.72,.095],[.55,.115],[.38,.122],[.24,.118],[.13,.1],[.06,.075],[.02,.055],[.003,.045]],
  eye:[.11,-.05,.026],bocca:{t:'piccola',e:[.04,.04]},pett:[[.25,.03],[.4,.05]],ventr:[[.3,.115],[.36,.16]],op:.22,sq:5,coda:{t:'l'},
  liv:{testaRighe:true,fasceCol:[{x:.3,w:.045,c:'#2a5fb0'}]},D:[{a:.26,b:.88,s:8,r:13,h:[.03,.035,.03,.035,.03],pk:2}],A:[{a:.55,b:.88,s:2,r:11,h:[.02,.03,.03,.035,.03]}]},
+donzellac:{top:[[0,.03],[.02,-.02],[.06,-.055],[.13,-.08],[.24,-.093],[.38,-.097],[.55,-.092],[.72,-.078],[.85,-.06],[.93,-.052],[1,-.05]],bot:[[1,.05],[.93,.052],[.85,.06],[.72,.074],[.55,.088],[.38,.094],[.24,.09],[.13,.078],[.06,.058],[.02,.042],[.003,.034]],
+ eye:[.1,-.035,.021],bocca:{t:'piccola',e:[.035,.03]},pett:[[.24,.025],[.37,.04]],ventr:[[.29,.088],[.34,.13]],op:.21,sq:4,coda:{t:'t'},
+ liv:{zigzag:'#e8742a',macchiaPett:true,ventreChiaro:true,dorsoVerde:true},D:[{a:.24,b:.9,s:9,r:12,h:[.075,.06,.025,.03,.025],pk:0}],A:[{a:.52,b:.9,s:3,r:11,h:[.018,.025,.025,.028,.025]}]},
 lecciastella:{top:[[0,.05],[.01,-.03],[.05,-.11],[.12,-.17],[.22,-.2],[.35,-.205],[.5,-.19],[.66,-.15],[.8,-.09],[.9,-.05],[1,-.035]],bot:[[1,.035],[.9,.05],[.8,.09],[.66,.14],[.5,.18],[.35,.19],[.22,.175],[.12,.14],[.06,.1],[.02,.07],[.002,.055]],
  eye:[.1,-.06,.03],bocca:{t:'piccola',e:[.04,.04]},pett:[[.24,.03],[.4,.05]],ventr:[[.28,.17],[.34,.22]],op:.21,sq:0,coda:{t:'f'},
  liv:{macchieLinea:[.32,.44,.56,.68],codaPunte:'#2c3335'},D:[{a:.3,b:.38,s:6,r:0,h:[.02,.025,.02,0,0],pk:2},{a:.42,b:.86,s:1,r:25,h:[.03,.03,.03,.14,.025],pk:0}],A:[{a:.45,b:.86,s:3,r:23,h:[.02,.03,.03,.13,.025]}]},
@@ -159,6 +162,9 @@ scorfanonero:{top:[[0,.05],[.03,-.045],[.08,-.13],[.15,-.175],[.25,-.192],[.36,-
 sardina:{top:[[0,.02],[.04,-.02],[.1,-.05],[.2,-.08],[.32,-.095],[.46,-.1],[.6,-.092],[.74,-.07],[.86,-.045],[.94,-.032],[1,-.03]],bot:[[1,.03],[.94,.034],[.86,.05],[.74,.075],[.6,.095],[.46,.105],[.32,.1],[.2,.085],[.1,.06],[.04,.04],[.01,.03]],
  eye:[.09,-.02,.03],bocca:{t:'piccola',e:[.04,.01]},pett:[[.22,.04],[.34,.05]],ventr:[[.48,.095],[.54,.12]],op:.2,sq:4,coda:{t:'f'},
  liv:{dorsoScuroT:'#2c5a6e',puntiniFila:true},D:[{a:.42,b:.56,s:0,r:16,h:[0,0,0,.06,.02],pk:0}],A:[{a:.78,b:.9,s:0,r:18,h:[0,0,0,.025,.015]}]},
+alaccia:{top:[[0,.02],[.04,-.02],[.1,-.046],[.2,-.072],[.32,-.086],[.46,-.09],[.6,-.083],[.74,-.064],[.86,-.042],[.94,-.03],[1,-.028]],bot:[[1,.028],[.94,.032],[.86,.046],[.74,.068],[.6,.086],[.46,.095],[.32,.09],[.2,.077],[.1,.055],[.04,.037],[.01,.028]],
+ eye:[.085,-.018,.028],bocca:{t:'piccola',e:[.04,.01]},pett:[[.22,.035],[.34,.045]],ventr:[[.48,.086],[.54,.11]],op:.2,sq:4,coda:{t:'f'},
+ liv:{dorsoScuroT:'#3a6a62',lineaOro:'#e3b93a',macchieOp:[{x:.195,y:-.03,r:.008}]},D:[{a:.4,b:.55,s:0,r:18,h:[0,0,0,.055,.02],pk:0}],A:[{a:.78,b:.9,s:0,r:18,h:[0,0,0,.022,.014]}]},
 perchia:{top:[[0,.03],[.03,-.02],[.08,-.07],[.16,-.11],[.27,-.135],[.4,-.14],[.56,-.13],[.72,-.1],[.85,-.075],[.93,-.065],[1,-.062]],bot:[[1,.062],[.93,.065],[.85,.075],[.72,.1],[.56,.12],[.4,.13],[.27,.125],[.16,.105],[.08,.08],[.03,.055],[0,.04]],
  eye:[.12,-.05,.032],bocca:{t:'grande',e:[.12,.035]},pett:[[.27,.03],[.45,.06]],ventr:[[.3,.125],[.37,.18]],op:.26,sq:4.5,coda:{t:'t'},
  liv:{bande:{n:8,da:.2,a:.9,w:.032,c:'#7a3a2a',alt:.55},righe:{n:2,c:'#e8b04a',w:2}},D:[{a:.3,b:.86,s:10,r:14,h:[.05,.07,.04,.06,.04],pk:3}],A:[{a:.6,b:.84,s:3,r:7,h:[.03,.05,.05,.06,.04]}]},
@@ -171,7 +177,7 @@ const CODA={sarago:{},pizzuto:{},fasciato:{},sparaglione:{},orata:{sf:1.05},dent
  triglia:{sf:1.05,fork:.5,len:.2},scorfano:{sf:.85,len:.17},cernia:{sf:.85,len:.17},lampuga:{sf:1.3,fork:.68,len:.26},tracina:{sf:.9,len:.13},aguglia:{sf:2.2,fork:.45,len:.1},
  spada:{sf:1.75,len:.24},imperiale:{sf:1.7,len:.22},pappagallo:{sf:.9,len:.16},boga:{sf:1.2,fork:.6,len:.21},pettine:{sf:.85,len:.15},castagnola:{sf:1.05,fork:.7,len:.24},
  lucertola:{sf:1.4,fork:.55,len:.18},carango:{sf:1.2,fork:.7,len:.24},
- balestra:{sf:.9,len:.17},barracuda:{sf:1.45,fork:.55,len:.2},mennola:{sf:1.15,fork:.62,len:.22},pavone:{sf:.95,len:.16},marvizzo:{sf:.9,len:.16},donzella:{sf:1.2,len:.18},lecciastella:{sf:1.3,fork:.72,len:.27},sanpietro:{sf:.6,len:.14},lucerna:{sf:.9,len:.15},civetta:{sf:1.0,len:.15},scorfanonero:{sf:.85,len:.17},sardina:{sf:1.3,fork:.65,len:.21},perchia:{sf:.95,len:.16}};
+ balestra:{sf:.9,len:.17},barracuda:{sf:1.45,fork:.55,len:.2},mennola:{sf:1.15,fork:.62,len:.22},pavone:{sf:.95,len:.16},marvizzo:{sf:.9,len:.16},donzella:{sf:1.2,len:.18},donzellac:{sf:.95,len:.15},lecciastella:{sf:1.3,fork:.72,len:.27},sanpietro:{sf:.6,len:.14},lucerna:{sf:.9,len:.15},civetta:{sf:1.0,len:.15},scorfanonero:{sf:.85,len:.17},sardina:{sf:1.3,fork:.65,len:.21},alaccia:{sf:1.3,fork:.66,len:.22},perchia:{sf:.95,len:.16}};
 for(const k in SP){const sp=SP[k],c=sp.coda;if(!c||c.t==='p'||!CODA[k])continue;const o=CODA[k];
  const tops=sp.top.filter(p=>p[0]>=.25&&p[0]<=.65).map(p=>p[1]),bots=sp.bot.filter(p=>p[0]>=.25&&p[0]<=.65).map(p=>p[1]),D=Math.max(...bots)-Math.min(...tops);
  const tipo=c.t,sf=o.sf||(tipo==='l'?1.4:tipo==='f'?1:.8),len=o.len||(tipo==='f'?.23:tipo==='l'?.22:.16),fork=o.fork??(tipo==='l'?.78:.55),half=sf*D/2;
@@ -227,6 +233,8 @@ function livrea(sp,f,X,Y,SL,yt,yb,W,H){const L=sp.liv||{},o=[];let seed=7;const 
  if(L.corsaletto)o.push(`<path d="M${X(.22)},${Y(-.06)} Q${X(.4)},${Y(-.06)} ${X(.5)},${Y(-.03)} Q${X(.42)},${Y(.03)} ${X(.24)},${Y(.05)}Z" fill="#fff" opacity=".18"/><path d="M${X(.22)},${Y(-.06)} Q${X(.4)},${Y(-.06)} ${X(.5)},${Y(-.03)} Q${X(.42)},${Y(.03)} ${X(.24)},${Y(.05)}" fill="none" stroke="#2a4458" stroke-width=".5" opacity=".6"/>`);
  if(L.scudettiDritti)o.push(`<path d="M${X(.25)},${Y(-.09)} Q${X(.42)},${Y(-.11)} ${X(.56)},${Y(-.01)}" stroke="#3b4d47" stroke-width="${.003*SL}" fill="none"/><path d="M${X(.56)},${Y(-.01)} L${X(1)},${Y(0)}" stroke="#4a5a52" stroke-width="${.012*SL}" stroke-dasharray="${.008*SL} ${.004*SL}" fill="none"/>`);
  if(L.bandeDorso){const q=L.bandeDorso;for(let i=0;i<q.n;i++){const u=.18+i*(.76/q.n);o.push(`<path d="M${X(u+.012)},${Y(yt(u)-.01)} L${X(u-.01)},${Y(yt(u)*.1)}" stroke="${q.c}" stroke-width="${.012*SL}" opacity=".6"/>`)}}
+ if(L.lineaOro)o.push(`<path d="M${X(.2)},${Y(-.022)} Q${X(.55)},${Y(-.036)} ${X(.99)},${Y(-.006)}" stroke="${L.lineaOro}" stroke-width="${.011*SL}" fill="none" stroke-linecap="round" opacity=".95"/>`);
+ if(L.zigzag){let d=`M${X(.12)},${Y(.005)}`;for(let i=0;i<15;i++){const u=.15+i*.056;d+=` L${X(u)},${Y(i%2?.022:-.012)}`}o.push(`<path d="${d}" stroke="${L.zigzag}" stroke-width="${.016*SL}" fill="none" stroke-linejoin="round" opacity=".95"/>`)}
  if(L.macchiaRett){const m=L.macchiaRett;o.push(`<rect x="${X(m.x)}" y="${Y(m.y0)}" width="${fx(m.w*SL)}" height="${fx((m.y1-m.y0)*SL)}" rx="${fx(.012*SL)}" fill="#11171c" opacity=".95"/>`)}
  if(L.testaRighe){[[.05,'#d8473a'],[.09,'#2f64c0'],[.13,'#d8473a'],[.17,'#2f64c0'],[.21,'#d8473a']].forEach(([u,c])=>o.push(`<path d="M${X(u)},${Y(yt(u)+.01)} Q${X(u+.02)},${Y(0)} ${X(u-.005)},${Y(yb(u)-.01)}" stroke="${c}" stroke-width="${.012*SL}" fill="none" opacity=".85"/>`))}
  if(L.fasceCol)L.fasceCol.forEach(q=>band(q.x,q.w,q.c,.9));
@@ -274,8 +282,8 @@ const OCCHI={sarago:{i:'#d3d7da',i2:'#7f888e',p:.52,sup:1},pizzuto:{i:'#cdd2d5',
  murena:{i:'#e6eced',i2:'#9fb0b6',p:.5,anello:'#f6f9f9'},grongo:{i:'#d3d8db',i2:'#808a8f',p:.62},tracina:{i:'#aab872',i2:'#55612c',p:.52},pappagallo:{i:'#f3bb4a',i2:'#c04a2c',p:.48,anello:'#d33b2c'},
  pettine:{i:'#eeac86',i2:'#b25a44',p:.52},castagnola:{i:'#7a6a58',i2:'#33291f',p:.64},lucertola:{i:'#b4ac7a',i2:'#625c38',p:.52,rad:1},
  balestra:{i:'#86aabb',i2:'#2f4a58',p:.5,rad:1},barracuda:{i:'#dcc576',i2:'#6a5a2a',p:.55},mennola:{i:'#dde2e6',i2:'#7d8a96',p:.6,sup:1},pavone:{i:'#e6844f',i2:'#3a7a4a',p:.5},marvizzo:{i:'#c8703e',i2:'#4a3020',p:.5},
- donzella:{i:'#de503e',i2:'#2a6a5a',p:.5},lecciastella:{i:'#e3e7e8',i2:'#8a959a',p:.6},sanpietro:{i:'#dcc676',i2:'#6a5a30',p:.6,anello:'#c9a54a'},lucerna:{i:'#a4aa80',i2:'#4a4a30',p:.5},civetta:{i:'#5a88bc',i2:'#1f3a5a',p:.55},
- scorfanonero:{i:'#be7a3e',i2:'#5a3020',p:.46,rad:1},sardina:{i:'#e4e8ea',i2:'#8a969c',p:.66},perchia:{i:'#e4a656',i2:'#8a4a2a',p:.55}};
+ donzella:{i:'#de503e',i2:'#2a6a5a',p:.5},donzellac:{i:'#e05a3a',i2:'#3a5a4a',p:.5},lecciastella:{i:'#e3e7e8',i2:'#8a959a',p:.6},sanpietro:{i:'#dcc676',i2:'#6a5a30',p:.6,anello:'#c9a54a'},lucerna:{i:'#a4aa80',i2:'#4a4a30',p:.5},civetta:{i:'#5a88bc',i2:'#1f3a5a',p:.55},
+ scorfanonero:{i:'#be7a3e',i2:'#5a3020',p:.46,rad:1},sardina:{i:'#e4e8ea',i2:'#8a969c',p:.66},alaccia:{i:'#e9e4cf',i2:'#8a8a6a',p:.66},perchia:{i:'#e4a656',i2:'#8a4a2a',p:.55}};
 /* ========== METODO 1: disegno di dettaglio (contorno lisciato a mano, pinne con membrane, testa con labbra, narici, opercolo) ========== */
 function m1(id){const sp=SP[id],f=PS.find(x=>x.id===id),[cd,cf,cv,cp]=sp.col||f.col,W=300,H=150,SL=id==='sanpietro'?135:id==='balestra'?160:id==='spada'?160:id==='aguglia'?170:id==='murena'||id==='grongo'?250:185,ox=id==='spada'?W*.03+.3*SL:id==='aguglia'?W*.04+.2*SL:W*.06,oy=H*.5,X=u=>fx(ox+u*SL),Y=v=>fx(oy+v*SL),P=p=>[ox+p[0]*SL,oy+p[1]*SL];
  const yt=u=>interp(sp.top,u),ybA=[...sp.bot].reverse(),yb=u=>interp(ybA,u),k='m1'+id;
