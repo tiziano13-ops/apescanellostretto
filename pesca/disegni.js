@@ -412,6 +412,9 @@ function speciale(id,met){const f=PS.find(x=>x.id===id),[a,b,c,d]=f.col,W=300,H=
  return ''}
 
 
+/* varianti di colore (maschio/femmina, giovane...): stesso disegno anatomico con colori e livrea diversi */
+window.disegnaVariante=(f,v,n)=>{const sp=SP[f.id];if(!sp)return '';const o={col:sp.col,liv:sp.liv};
+ try{if(v.col)sp.col=v.col;if(v.liv)sp.liv=v.liv;return m1(f.id).split('m1'+f.id).join('m1'+f.id+'v'+n)}catch(e){return ''}finally{sp.col=o.col;sp.liv=o.liv}};
 const prima=window.disegnaPesce;
 window.disegnaPesce=f=>{try{if(SP[f.id])return m1(f.id);const x=speciale(f.id,1);if(x)return x}catch(e){}return prima?prima(f):''};
 })();
