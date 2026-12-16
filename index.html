@@ -123,7 +123,7 @@ h3{font-size:15px;margin:16px 0 6px;color:var(--sea)}
 .met3 .c3{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
 .met3 .c3 b{display:block;font-size:11px;color:var(--muted);font-weight:600}.met3 .c3 .v{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .met3 .c3 .x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.allok{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:#eaf6ef;color:#1d6b4a;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600}.allok span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f8a4c;color:#fff;font-size:12px}.allok small{flex-basis:100%;font-weight:400;color:#4f7a63;font-size:11.5px;padding-left:28px}
+.allok{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:#eaf6ef;color:#1d6b4a;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600}.allok b{flex:1;min-width:0;font-weight:600}.allok span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1f8a4c;color:#fff;font-size:12px}.allok small{flex-basis:100%;font-weight:400;color:#4f7a63;font-size:11.5px;padding-left:28px}
 body.mc #fx,body.mc .mkw,body.mc #bw,body.mc #br,body.mc #bo,body.mc #lay .lt:first-child{display:none}
 .allerta{border:2px solid;border-radius:12px;padding:8px 11px;margin:0 0 8px;font-size:13.5px;line-height:1.35}.allerta .fx,.ens .fx,.piog .fx{font-size:11px;color:var(--muted);font-weight:400}
 .ens{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 6px;font-size:13px;color:#16406e}.ens .er{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 4px}.ens .ec{text-align:center}.ens .eb{border-radius:6px;font-size:11.5px;font-weight:700;padding:5px 0}.ens .et{font-size:10.5px;color:#7a3d00;height:13px}.ens .eh{font-size:10.5px;color:var(--muted)}
@@ -681,7 +681,7 @@ function allerteHTML(){const G=allerteGiorni();if(!G)return'';const out=[];
   const dove=[...new Set(g.zone.filter(z=>z.liv).flatMap(z=>z.comuni))].join(', ');
   out.push({mx,h:`<b>${nm}: ${ALIV[mx]}</b> per rischio ${tipi} (${dove})`})}
  const mx=Math.max(...out.map(o=>o.mx));
- if(!mx)return `<div class="allok"><span>✓</span> Nessuna allerta della Protezione Civile oggi e domani<small>${esc(ALL.nome||'')}</small></div>`;
+ if(!mx)return `<div class="allok"><span>✓</span><b>Nessuna allerta della Protezione Civile oggi e domani</b><small>${esc(ALL.nome||'')}</small></div>`;
  return `<div class="allerta" style="background:${ABG[mx]};border-color:${ACOL[mx]};color:${mx?ACOL[mx]:'var(--muted)'}">${mx?'⚠️ ':''}${out.map(o=>o.h).join(' · ')}<div class="fx">Protezione Civile · ${esc(ALL.nome||'')}</div></div>`}
 /* probabilità di pioggia e temporale dalle previsioni d'insieme (ICON-EU 40 scenari + ECMWF 51 scenari), finestre di 3 ore */
 async function loadEns(){try{let j=null;try{const c=JSON.parse(localStorage.getItem('ens_v1')||'null');if(c&&Date.now()-c.t<3600e3)j=c.j}catch(e){}
