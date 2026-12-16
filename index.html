@@ -263,6 +263,9 @@ header h1{flex:none}
 .sol .solr{margin:2px 0 8px}.solv{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;background:#eef3f5;color:#355}.sv3,.sv4{background:#e3f4ec;color:#0a6b3a}
 .solp{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.solp span{font-size:12.5px;border-radius:8px;padding:3px 8px;border:1px solid var(--line);background:#fff}.solp .maj{border-color:#1f8a4c;color:#0a6b3a;font-weight:600}.solp .min{color:#466}.solp .on{background:#1f8a4c;color:#fff}.solp .past{opacity:.45}
 .tline{font-size:13.5px;background:#eef6f8;border-radius:10px;padding:7px 10px;margin:0 0 8px;color:#123}.tprof{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin:4px 0}.tprof svg{width:100%;height:auto;display:block}
+.fths{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fth{position:relative;width:84px;padding:0;border:1px solid var(--line);border-radius:10px;background:#eef3f5;overflow:hidden;cursor:pointer;font:inherit;display:flex;flex-direction:column}.fth img{width:100%;height:84px;object-fit:cover;display:block;background:#dfe8ec}.fth small{font-size:11px;padding:2px 4px;color:#355;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fth.miss img{opacity:.3}
+.fths.ed .fth{width:104px;cursor:default}.fths.ed .fth img{height:96px}.fths.ed select{font:12px Barlow,sans-serif;border:0;border-top:1px solid var(--line);padding:4px;background:#fff;min-height:30px}.fth .fx{position:absolute;right:3px;top:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.fview{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.9);display:grid;place-items:center;padding:12px}.fview img{max-width:100%;max-height:100%;border-radius:8px}.fview button{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:26px;cursor:pointer}
 .dce{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 8px}.dcc{color:#567;font-size:12.5px}.dca{display:flex;gap:14px;justify-content:flex-end}.lnk{background:none;border:0;color:#0a4d66;font:600 13px Barlow,sans-serif;cursor:pointer;padding:6px 2px;min-height:32px}
 .dform label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#355;margin:0 0 10px}.dform input,.dform select,.dform textarea{font:16px Barlow,sans-serif;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;background:#fff;color:var(--ink)}.dform textarea{min-height:60px}
 .dlab{font-size:13px;color:#355;margin:2px 0 4px}.dpr{display:flex;align-items:center;gap:8px;background:#f5f8f9;border-radius:10px;padding:4px 8px;margin:0 0 6px}.dpr span{flex:1;font-weight:600}.dpr label{flex-direction:row;align-items:center;margin:0;gap:4px}.dpr input{width:62px;min-height:34px}.dadd select{width:100%;margin:0 0 10px}
@@ -2247,6 +2250,19 @@ function diarioStats(L){if(L.length<3)return`<p class="sub">Dopo 3 uscite qui co
  return G.map(([nome,fn])=>{const B=new Map();L.forEach(e=>{const k=fn(e);if(!k)return;const o=B.get(k)||{n:0,ok:0,p:0};o.n++;if(nPesci(e))o.ok++;o.p+=nPesci(e);B.set(k,o)});
   if(B.size<2)return'';const R=[...B.entries()].sort((a,b)=>b[1].p/b[1].n-a[1].p/a[1].n),mx=Math.max(...R.map(([,o])=>o.p/o.n),.01);
   return `<div class="dst"><b>${nome}</b>${R.map(([k,o])=>`<div class="dsr"><span>${k}</span><i style="width:${Math.round(o.p/o.n/mx*100)}%"></i><em>${(o.p/o.n).toFixed(1).replace('.',',')} pesci/uscita · ${o.n} usc.</em></div>`).join('')}</div>`}).join('')+`<p class="note">Media dei pesci presi per uscita in ogni condizione. Con poche uscite i numeri cambiano molto: più ne segni, più il riepilogo diventa affidabile.</p>`}
+/* --- foto del diario: salvate in IndexedDB sul telefono (localStorage non basta per le immagini) --- */
+const FDB=(()=>{let pr=null;const open=()=>pr||(pr=new Promise((res,rej)=>{const r=indexedDB.open('apesca_foto',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto');r.onsuccess=()=>res(r.result);r.onerror=()=>{pr=null;rej(r.error)}}));
+ const run=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('foto',mode),q=fn(t.objectStore('foto'));t.oncomplete=()=>res(q?q.result:undefined);t.onerror=t.onabort=()=>rej(t.error)})};
+ return{put:(id,b)=>run('readwrite',s=>s.put(b,id)),get:id=>run('readonly',s=>s.get(id)),del:id=>run('readwrite',s=>s.delete(id))}})();
+const FURL=new Map();
+async function fotoUrl(id){if(FURL.has(id))return FURL.get(id);const b=await FDB.get(id).catch(()=>null);if(!b)return null;const u=URL.createObjectURL(b);FURL.set(id,u);return u}
+/* riduce la foto (lato lungo 1600 px, JPEG) così occupa poco: circa 200–400 KB */
+async function fotoRidotta(file,max=1600){let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+ const w=src.width,h=src.height,k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+ return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',.82))}
+function fotoVedi(id,did){fotoUrl(id).then(u=>{if(!u)return;const d=document.createElement('div');d.className='fview';d.innerHTML=`<img src="${u}" alt="Foto della cattura"><button type="button" aria-label="Chiudi">×</button>`;d.onclick=()=>d.remove();document.body.appendChild(d)})}
+function fotoRiempi(root){root.querySelectorAll('img[data-fid]').forEach(async im=>{const u=await fotoUrl(im.dataset.fid);if(u)im.src=u;else im.closest('.fth')?.classList.add('miss')})}
+const blobUrl=b=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(b)});
 function diarioShow(){if(innerWidth<900)setSheet('big');const L=diarioGet().sort((a,b)=>b.ms-a.ms),P=window.PESCI||[];
  const tot=L.reduce((a,e)=>a+nPesci(e),0);
  let h=`<div class="top" style="margin-top:10px"><div><h2>Diario delle uscite</h2><div class="sub">${L.length?`${L.length} uscite · ${tot} pesci`:'Nessuna uscita segnata'} · salvato solo su questo telefono</div></div></div>
@@ -2255,20 +2271,24 @@ function diarioShow(){if(innerWidth<900)setSheet('big');const L=diarioGet().sort
  h+=L.map(e=>{const sp=e.prese&&e.prese.length?e.prese.map(x=>`${x.q>1?x.q+' ':''}${esc((P.find(y=>y.id===x.id)||{}).n||x.id)}${x.kg?` (${String(x.kg).replace('.',',')} kg)`:''}`).join(', '):'niente';
   return `<div class="dce"><div class="tqh"><b>${dayShort(e.ms)} · ${hm(e.ms)}</b><span class="lvb" style="background:${nPesci(e)?'#e3f4ec':'#eef1f2'};color:${nPesci(e)?'#0a6b3a':'#5b707a'}">${nPesci(e)?nPesci(e)+' pesci':'cappotto'}</span></div>
   <div class="tqx">${esc(e.luogo||'')} · ${(TECN.find(t=>t.id===e.tec)||{}).n||''}</div><div class="tqx"><b>Preso:</b> ${sp}</div>${e.note?`<div class="tqx"><i>${esc(e.note)}</i></div>`:''}
-  <div class="tqx dcc">${condTxt(e.cond)}</div><div class="dca"><button type="button" class="lnk" data-dmod="${e.id}">modifica</button><button type="button" class="lnk" data-ddel="${e.id}">elimina</button></div></div>`}).join('');
- h+=`<details class="sec"><summary>Copia di sicurezza</summary><div class="in"><p class="sub">Il diario sta solo in questo telefono: se cancelli i dati del browser o cambi telefono lo perdi. Scarica ogni tanto una copia e, se serve, ricaricala qui.</p>
- <div class="btns"><button type="button" class="btn" id="dExp">Scarica la copia</button><label class="btn" style="cursor:pointer">Carica una copia<input type="file" id="dImp" accept=".json,application/json" hidden></label></div><p class="sub" id="dMsg"></p></div></details>
+  ${e.foto&&e.foto.length?`<div class="fths">${e.foto.map(f=>`<button type="button" class="fth" data-fv="${f.id}"><img data-fid="${f.id}" alt="Foto${f.pesce?' di '+esc((P.find(y=>y.id===f.pesce)||{}).n||''):''}">${f.pesce?`<small>${esc((P.find(y=>y.id===f.pesce)||{}).n||'')}</small>`:''}</button>`).join('')}</div>`:''}<div class="tqx dcc">${condTxt(e.cond)}</div><div class="dca"><button type="button" class="lnk" data-dmod="${e.id}">modifica</button><button type="button" class="lnk" data-ddel="${e.id}">elimina</button></div></div>`}).join('');
+ h+=`<details class="sec"><summary>Copia di sicurezza</summary><div class="in"><p class="sub">Il diario e le foto stanno solo in questo telefono: se cancelli i dati del browser o cambi telefono li perdi. Scarica ogni tanto una copia e, se serve, ricaricala qui. La copia con le foto è più pesante (circa 0,3 MB a foto).</p>
+ <div class="btns"><button type="button" class="btn" id="dExp">Scarica la copia</button><button type="button" class="btn" id="dExpF">Copia con le foto</button><label class="btn" style="cursor:pointer">Carica una copia<input type="file" id="dImp" accept=".json,application/json" hidden></label></div><p class="sub" id="dMsg"></p></div></details>
  <div class="btns" style="margin-top:8px"><button type="button" class="btn" id="pBack">← Consigli di pesca</button></div>`;
  $('body').innerHTML=h;$('body').scrollTop=0;pescaBind();
- $('dNew').onclick=()=>diarioForm(null);
+ $('dNew').onclick=()=>diarioForm(null);fotoRiempi($('body'));$('body').querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>fotoVedi(b.dataset.fv));
  $('body').querySelectorAll('[data-dmod]').forEach(b=>b.onclick=()=>diarioForm(diarioGet().find(e=>e.id===b.dataset.dmod)));
- $('body').querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>{if(b.dataset.ok){diarioSet(diarioGet().filter(e=>e.id!==b.dataset.ddel));diarioShow()}else{b.dataset.ok=1;b.textContent='conferma: elimina';b.style.color='#c62828'}});
+ $('body').querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>{if(b.dataset.ok){const e0=diarioGet().find(e=>e.id===b.dataset.ddel);(e0&&e0.foto||[]).forEach(f=>FDB.del(f.id).catch(()=>{}));diarioSet(diarioGet().filter(e=>e.id!==b.dataset.ddel));diarioShow()}else{b.dataset.ok=1;b.textContent='conferma: elimina';b.style.color='#c62828'}});
  $('dExp').onclick=()=>{const bl=new Blob([JSON.stringify({app:'APescanelloStretto',diario:diarioGet()},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=`diario-pesca-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
- $('dImp').onchange=async ev=>{const fl=ev.target.files[0];if(!fl)return;try{const j=JSON.parse(await fl.text()),N=Array.isArray(j)?j:j.diario;if(!Array.isArray(N))throw 0;const cur=diarioGet(),ids=new Set(cur.map(e=>e.id)),add=N.filter(e=>e&&e.id&&e.ms&&!ids.has(e.id));diarioSet(cur.concat(add));$('dMsg').textContent=`Caricate ${add.length} uscite nuove.`;setTimeout(diarioShow,900)}catch(e){$('dMsg').textContent='File non valido.'}}}
+ $('dExpF').onclick=async()=>{$('dMsg').textContent='Preparo la copia con le foto…';const F={};for(const e of diarioGet())for(const f of e.foto||[]){const b=await FDB.get(f.id).catch(()=>null);if(b)F[f.id]=await blobUrl(b)}
+  const bl=new Blob([JSON.stringify({app:'APescanelloStretto',diario:diarioGet(),foto:F})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=`diario-pesca-con-foto-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('dMsg').textContent=`Copia pronta: ${Object.keys(F).length} foto.`};
+ $('dImp').onchange=async ev=>{const fl=ev.target.files[0];if(!fl)return;try{const j=JSON.parse(await fl.text()),N=Array.isArray(j)?j:j.diario;if(!Array.isArray(N))throw 0;const cur=diarioGet(),ids=new Set(cur.map(e=>e.id)),add=N.filter(e=>e&&e.id&&e.ms&&!ids.has(e.id));
+  if(j.foto)for(const[id,du]of Object.entries(j.foto)){if(typeof du==='string'&&du.startsWith('data:image/')){const b=await (await fetch(du)).blob();await FDB.put(id,b).catch(()=>{})}}
+  diarioSet(cur.concat(add));$('dMsg').textContent=`Caricate ${add.length} uscite nuove.`;setTimeout(diarioShow,900)}catch(e){$('dMsg').textContent='File non valido.'}}}
 function diarioForm(e,pt){const P=(window.PESCI||[]).slice().sort((a,b)=>a.n.localeCompare(b.n,'it')),ref=SPOTS.filter(p=>inStrait(p));
  const ms=e?e.ms:Date.now(),loc=new Date(ms+OFF*1000).toISOString().slice(0,16);
  const pt0=e&&e.lat?{lat:e.lat,lon:e.lon,n:e.luogo}:pt||null;
- DFORM={pt:pt0,prese:e?JSON.parse(JSON.stringify(e.prese||[])):[],id:e?e.id:null};
+ DFORM={pt:pt0,prese:e?JSON.parse(JSON.stringify(e.prese||[])):[],id:e?e.id:null,foto:e?JSON.parse(JSON.stringify(e.foto||[])):[],via:[]};
  const opts=`${pt0&&!ref.some(p=>p.n===pt0.n)?`<option value="_pt" selected>${esc(pt0.n||'Punto scelto sulla mappa')}</option>`:''}${ref.map(p=>`<option${pt0&&pt0.n===p.n?' selected':''}>${esc(p.n)}</option>`).join('')}`;
  $('body').innerHTML=`<div class="top" style="margin-top:10px"><div><h2>${e?'Modifica uscita':'Nuova uscita'}</h2><div class="sub">Vento, onda, rema, luna e solunare li aggiungo io per quell'ora e quel posto.</div></div></div>
  <form id="dF" class="dform">
@@ -2277,17 +2297,32 @@ function diarioForm(e,pt){const P=(window.PESCI||[]).slice().sort((a,b)=>a.n.loc
  <label>Tecnica<select id="dTec">${TECN.map(t=>`<option value="${t.id}"${e&&e.tec===t.id?' selected':''}>${t.n}</option>`).join('')}</select></label>
  <div class="dlab">Cosa hai preso</div><div id="dPr"></div>
  <div class="dadd"><select id="dPs"><option value="">Aggiungi un pesce…</option>${P.map(x=>`<option value="${x.id}">${x.n}${x.loc?' – '+esc(x.loc):''}</option>`).join('')}</select></div>
+ <div class="dlab">Foto della cattura</div><div id="dFo" class="fths ed"></div>
+ <div class="btns" style="margin:4px 0 10px"><label class="btn">📷 Scatta<input type="file" id="dCam" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Dalla galleria<input type="file" id="dGal" accept="image/*" multiple hidden></label></div><p class="sub" id="dFoMsg"></p>
  <label>Note<textarea id="dN" rows="2" placeholder="esca, profondità, cosa hai notato…">${e?esc(e.note||''):''}</textarea></label>
  <div class="btns"><button type="submit" class="btn p" id="dSave">Salva</button><button type="button" class="btn" id="dCanc">Annulla</button></div><p class="sub" id="dMsg"></p></form>`;
  const drawPr=()=>{$('dPr').innerHTML=DFORM.prese.length?DFORM.prese.map((x,i)=>`<div class="dpr"><span>${esc((P.find(y=>y.id===x.id)||{}).n||x.id)}</span><label>n.<input type="number" min="1" max="99" value="${x.q||1}" data-pi="${i}" data-k="q"></label><label>kg<input type="number" min="0" step="0.05" value="${x.kg||''}" placeholder="–" data-pi="${i}" data-k="kg"></label><button type="button" class="lnk" data-prm="${i}" aria-label="Togli">✕</button></div>`).join(''):'<p class="sub">Niente (cappotto). Aggiungi i pesci dal menu qui sotto.</p>';
   $('dPr').querySelectorAll('input').forEach(i=>i.oninput=()=>{const o=DFORM.prese[+i.dataset.pi];o[i.dataset.k]=i.value===''?null:+i.value});
-  $('dPr').querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>{DFORM.prese.splice(+b.dataset.prm,1);drawPr()})};
- drawPr();$('dPs').onchange=ev=>{if(ev.target.value){DFORM.prese.push({id:ev.target.value,q:1});ev.target.value='';drawPr()}};
+  $('dPr').querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>{DFORM.prese.splice(+b.dataset.prm,1);drawPr();if(typeof drawFo==='function')drawFo()})};
+ const drawFo=()=>{const pp=DFORM.prese.filter(x=>x.id);$('dFo').innerHTML=DFORM.foto.map((f,i)=>`<div class="fth"><img ${f.url?`src="${f.url}"`:`data-fid="${f.id}"`} alt="Foto ${i+1}"><button type="button" class="fx" data-frm="${i}" aria-label="Togli la foto">×</button>
+   <select data-fp="${i}" aria-label="Quale pesce"><option value="">— pesce —</option>${pp.map(x=>`<option value="${x.id}"${f.pesce===x.id?' selected':''}>${esc((P.find(y=>y.id===x.id)||{}).n||x.id)}</option>`).join('')}</select></div>`).join('');
+  fotoRiempi($('dFo'));$('dFo').querySelectorAll('[data-frm]').forEach(b=>b.onclick=()=>{const f=DFORM.foto.splice(+b.dataset.frm,1)[0];if(f&&!f.blob)DFORM.via.push(f.id);drawFo()});
+  $('dFo').querySelectorAll('[data-fp]').forEach(sl=>sl.onchange=()=>{DFORM.foto[+sl.dataset.fp].pesce=sl.value||null})};
+ const addFo=async files=>{const fs=[...files].slice(0,Math.max(0,6-DFORM.foto.length));if(!fs.length){$('dFoMsg').textContent='Al massimo 6 foto per uscita.';return}$('dFoMsg').textContent='Preparo la foto…';
+  for(const fl of fs){try{const b=await fotoRidotta(fl),pp=DFORM.prese.filter(x=>x.id);DFORM.foto.push({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),blob:b,url:URL.createObjectURL(b),pesce:pp.length===1?pp[0].id:null,lm:fl.lastModified})}catch(e){$('dFoMsg').textContent='Questa foto non si riesce a leggere.'}}
+  const lm=fs.map(f=>f.lastModified).filter(Boolean).sort()[0];$('dFoMsg').innerHTML='';
+  if(!e&&lm&&Math.abs(lm-Date.now())>20*60e3){$('dFoMsg').innerHTML=`<button type="button" class="lnk" id="dUseT">Usa data e ora della foto (${dayShort(lm)} ${hm(lm)})</button>`;$('dUseT').onclick=()=>{$('dT').value=new Date(lm+OFF*1000).toISOString().slice(0,16);$('dFoMsg').textContent='Ora della foto impostata.'}}
+  drawFo()};
+ $('dCam').onchange=ev=>{addFo(ev.target.files);ev.target.value=''};$('dGal').onchange=ev=>{addFo(ev.target.files);ev.target.value=''};
+ drawPr();drawFo();$('dPs').onchange=ev=>{if(ev.target.value){DFORM.prese.push({id:ev.target.value,q:1});ev.target.value='';drawPr();drawFo()}};
  $('dCanc').onclick=()=>diarioShow();
  $('dF').onsubmit=async ev=>{ev.preventDefault();const v=$('dT').value;if(!v)return;const[Y,Mo,D]=v.slice(0,10).split('-').map(Number),t=Date.UTC(Y,Mo-1,D,+v.slice(11,13),+v.slice(14,16))-OFF*1000;
   const lv=$('dL').value,p=lv==='_pt'?DFORM.pt:ref.find(x=>x.n===lv)||ref[0];$('dSave').disabled=true;$('dMsg').textContent='Registro le condizioni di quel momento…';
   const cond=await condAt(p,t);const rec={id:DFORM.id||('u'+Date.now().toString(36)),ms:t,lat:+p.lat.toFixed(4),lon:+p.lon.toFixed(4),luogo:p.n||'Punto scelto',tec:$('dTec').value,
    prese:DFORM.prese.filter(x=>x.id).map(x=>({id:x.id,q:Math.max(1,Math.round(x.q||1)),...(x.kg?{kg:x.kg}:{})})),note:$('dN').value.trim().slice(0,500),cond};
+  try{for(const f of DFORM.foto)if(f.blob)await FDB.put(f.id,f.blob);for(const id of DFORM.via)await FDB.del(id).catch(()=>{});if(DFORM.foto.some(f=>f.blob)&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+  catch(err){$('dMsg').textContent='Non riesco a salvare le foto (spazio del telefono pieno o navigazione privata).';$('dSave').disabled=false;return}
+  rec.foto=DFORM.foto.map(f=>({id:f.id,...(f.pesce?{pesce:f.pesce}:{})}));
   const L=diarioGet().filter(x=>x.id!==rec.id);L.push(rec);if(!diarioSet(L)){$('dMsg').textContent='Non riesco a salvare (memoria del browser piena o disattivata).';$('dSave').disabled=false;return}diarioShow()}}
 /* --- schede dei pesci --- */
 let PFILT='tutti',PQ='';
