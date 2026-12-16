@@ -1,0 +1,37 @@
+DATI UFFICIALI DELLA REMA – Istituto Idrografico della Marina (pubblicazione I.I. 3133)
+
+Questa cartella è vuota di proposito. NON mettere qui dati dell'Istituto senza la sua autorizzazione scritta
+(il catalogo dell'Istituto vieta la riproduzione anche parziale, comprese le elaborazioni numeriche, senza autorizzazione).
+
+Quando l'autorizzazione arriva, basta creare il file  rema.json  in questa cartella: l'app lo usa da sola al posto
+del suo modello (e torna al modello se il file manca o se le tavole sono scadute). Nell'app compare la fonte.
+
+Formato di rema.json (si può usare A oppure B per ogni punto):
+
+{
+  "fonte": "Istituto Idrografico della Marina",
+  "edizione": "I.I. 3133 – 2027",
+  "riferimento": {                       // Punta Pezzo (lato calabro della sella)
+    "nome": "Punta Pezzo",
+
+    // A) TAVOLE: un evento per riga, ora con fuso orario
+    //    tipo "s" = stanca (inversione), tipo "m" = massima, v in nodi (+ montante verso nord, – scendente verso sud)
+    "eventi": [ {"t":"2027-02-01T03:12+01:00","tipo":"s"}, {"t":"2027-02-01T06:20+01:00","tipo":"m","v":3.4}, ... ]
+
+    // B) COSTANTI ARMONICHE della corrente lungo l'asse dello Stretto
+    // "costanti": {"M2":[ampiezza_kn, fase_gradi], "S2":[...], "K1":[...], ...},
+    // "z0": 0,             // corrente media in nodi
+    // "fuso_fasi_h": 1     // ore del fuso a cui sono riferite le fasi (0 = UTC, 1 = ora solare italiana)
+  },
+  "ganzirri": { "nome":"Ganzirri", ... stesso formato, facoltativo ... },
+  "secondarie": [                        // zone secondarie, facoltative
+    {"nome":"Paradiso","lat":38.226,"lon":15.589,"raggio_km":1.5,
+     "dt_min":{"montante":20,"scendente":-10},   // minuti di differenza rispetto a Punta Pezzo
+     "k":{"montante":0.8,"scendente":0.7}}       // rapporto di velocità
+  ]
+}
+
+Componenti armoniche riconosciute: M2 S2 N2 K2 K1 O1 P1 Q1 2N2 MU2 NU2 L2 T2 LAM2 2Q1 RHO1 M1 J1 OO1 S1 M3 MK3 M4 MS4 MN4 M6 2MS6 MSF
+(argomenti astronomici di Doodson e correzioni nodali di Schureman).
+
+Prova del percorso senza dati veri: aprire l'app con  ?annota&remaprova  (usa tavole finte ricavate dal nostro modello).
