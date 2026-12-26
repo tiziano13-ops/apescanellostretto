@@ -1,0 +1,391 @@
+{
+"2026-12-11": {
+"scl036": {
+"mm": 9.2,
+"f": "mnw"
+},
+"scl135": {
+"mm": 22.6,
+"f": "mnw"
+},
+"scl463": {
+"mm": 13.4,
+"f": "mnw"
+}
+},
+"2026-12-12": {
+"scl135": {
+"mm": 7.9,
+"f": "mnw"
+},
+"scl036": {
+"mm": 1.8,
+"f": "mnw"
+},
+"scl463": {
+"mm": 6.8,
+"f": "mnw"
+}
+},
+"2026-12-13": {
+"scl036": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl135": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl463": {
+"mm": 0.0,
+"f": "mnw"
+}
+},
+"2026-12-14": {
+"scl135": {
+"mm": 11.7,
+"f": "mnw"
+},
+"scl036": {
+"mm": 5.2,
+"f": "mnw"
+},
+"scl463": {
+"mm": 12.0,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-15": {
+"scl036": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl135": {
+"mm": 0.2,
+"f": "mnw"
+},
+"scl463": {
+"mm": 0.2,
+"f": "mnw"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-16": {
+"scl036": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl135": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl463": {
+"mm": 0.0,
+"f": "mnw"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-17": {
+"scl036": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl135": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"scl463": {
+"mm": 0.2,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-18": {
+"scl036": {
+"mm": 0.2,
+"f": "mnw"
+},
+"scl135": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"scl463": {
+"mm": 0.0,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-19": {
+"scl036": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl135": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl463": {
+"mm": 0.0,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-20": {
+"scl135": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl036": {
+"mm": 0.6,
+"f": "mnw"
+},
+"scl463": {
+"mm": 0.4,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-21": {
+"scl036": {
+"mm": 13.6,
+"f": "mnw"
+},
+"scl135": {
+"mm": 15.5,
+"f": "mnw"
+},
+"scl463": {
+"mm": 15.6,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-22": {
+"scl036": {
+"mm": 2.8,
+"f": "mnw"
+},
+"scl135": {
+"mm": 13.0,
+"f": "mnw"
+},
+"scl463": {
+"mm": 6.8,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-23": {
+"scl036": {
+"mm": 2.0,
+"f": "mnw"
+},
+"scl135": {
+"mm": 1.3,
+"f": "mnw"
+},
+"scl463": {
+"mm": 2.4,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-24": {
+"scl036": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl135": {
+"mm": 0.0,
+"f": "mnw"
+},
+"scl463": {
+"mm": 0.2,
+"f": "mnw"
+},
+"clb139": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb130": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+},
+"clb145": {
+"mm": null,
+"f": "nd",
+"msg": "dato giornaliero non disponibile"
+}
+},
+"2026-12-25": {
+"scl036": {
+"mm": 0.4,
+"f": "mnw"
+},
+"scl135": {
+"mm": 0,
+"f": "letture",
+"n": 22,
+"ultima": "22:07"
+},
+"scl463": {
+"mm": 2.0,
+"f": "letture",
+"n": 3,
+"ultima": "21:04"
+}
+},
+"_info": {
+"unita": "mm nel giorno (ora italiana)",
+"f": "mnw = dato giornaliero MeteoNetwork; letture = massimo della pioggia cumulata letta durante il giorno (può mancare la pioggia caduta dopo l'ultima lettura)",
+"stazioni": {
+"scl036": "Torre Faro",
+"scl135": "San Saba",
+"scl463": "Messina San Michele",
+"clb139": "Catona",
+"clb130": "Reggio Calabria",
+"clb145": "Scilla Monte Scrisi"
+}
+},
+"_tentativi": {
+"_dopo": [],
+"2026-12-23": 11,
+"2026-12-24": 11,
+"2026-12-25": 7
+}
+}
